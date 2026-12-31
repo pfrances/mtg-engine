@@ -150,6 +150,7 @@ func All() []*model.OracleCard {
 		misleadingSignpost(),
 		bladeOfSelves(),
 		opt(),
+		hostageTaker(),
 	}
 }
 
@@ -2462,6 +2463,29 @@ func palaceJailer() *model.OracleCard {
 			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(theirs), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.ExileUntilOpponentBecomesMonarch(targets...)
 			})).Paragraph(2),
+		},
+	})
+}
+
+// "For as long as it remains exiled" is the exiled object itself (400.7).
+func hostageTaker() *model.OracleCard {
+	theirsOrMine := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Another: true}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Hostage Taker",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Pirate"),
+		Power:     2,
+		Toughness: 3,
+		Oracle:    "When this creature enters, exile another target creature or artifact until this creature leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(theirsOrMine), func(ctx model.Ctx, targets []model.ObjectID) {
+				exiled := model.Became(ctx.ExileUntilSourceLeaves(targets...))
+				ctx.Create(model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+					Scope: model.TheseObjects(exiled),
+					Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, Spend: model.SpendAsThoughAnyType},
+				}}})
+			})).Paragraph(1),
 		},
 	})
 }

@@ -176,6 +176,30 @@ func TestRule603_8_AStateTriggerTriggersOnALifeTotalThatHoldsOnlyBetweenTwoInstr
 	}
 }
 
+// TestRule603_8_AStateTriggerTriggersOnTheStateBetweenADepartureAndTheReturnItCauses checks 603.8, 610.3: as Hostage Taker dies, there is no creature on the battlefield
+// until the card it exiled returns, immediately after, which Drop of Honey's state trigger sees.
+func TestRule603_8_AStateTriggerTriggersOnTheStateBetweenADepartureAndTheReturnItCauses(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, dropOfHoney())}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Hostage Taker"}}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "Drop of Honey"}, {Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}},
+	})
+	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, model.ColorBlue, model.ColorBlack, model.ColorColorless, model.ColorColorless)
+	passAll(g) // Hostage Taker resolves
+	passAll(g) // its ability exiles Grizzly Bears
+
+	mustCastTestSpell(t, g, model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) }),
+		mustPermanentNamed(t, g, "Hostage Taker"))
+	passAll(g)
+
+	mustPermanentNamed(t, g, "Grizzly Bears")
+	if got := len(g.Stack()); got != 1 {
+		t.Errorf("len(Stack()) = %d though Grizzly Bears is back, want 1", got)
+	}
+}
+
 // TestRule603_8_AStateTriggerDoesntTriggerAgainWhileItWaitsOrIsOnTheStack checks 603.8: the ability doesn't trigger again as the game changes,
 // while it waits to be put on the stack, during the resolution that made its state true, nor once on it.
 func TestRule603_8_AStateTriggerDoesntTriggerAgainWhileItWaitsOrIsOnTheStack(t *testing.T) {

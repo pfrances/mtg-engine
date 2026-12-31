@@ -1,6 +1,6 @@
 // Package eventbatch keeps the batch of events happening now, what happens at once (603.2, 704.3), checks them for the triggered abilities they trigger as it closes,
 // settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
-// attachments to what left (701.3d), what a player who left controls (800.4c) and what was exiled until an event that has occurred (610.3), and then has the state triggers checked (603.8). It reads the game through the interfaces it declares, and asks for each thing that is another's through [Closing].
+// attachments to what left (701.3d) and what a player who left controls (800.4c). Then it has the state triggers checked (603.8), and only then returns what was exiled until an event that has occurred (610.3). It reads the game through the interfaces it declares, and asks for each thing that is another's through [Closing].
 package eventbatch
 
 import (
@@ -68,7 +68,6 @@ type settlement interface {
 	control
 	combat
 	leaving
-	returning
 }
 
 // Closing is what closing a batch asks: whatever records an event or ends what happens at once passes it on.
@@ -78,6 +77,7 @@ type Closing interface {
 	triggering
 	attachments
 	settlement
+	returning
 }
 
 // writer is what the batch writes its state in, for the game's fingerprint.
@@ -163,7 +163,8 @@ func (b *Batch) End(w reading, g Closing) {
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
 //
 // Once settled, the game is checked for the state triggers (603.8), so that one triggers as soon as its state holds, to be put on the stack as the others are.
-// TODO(#471): a change no batch closes on, such as to the cards in a hand, is seen only by the next batch that does.
+// What was exiled until an event that has occurred returns immediately after it (610.3), so after that check, which sees the state between the two;
+// the game then settles and is checked again.
 //
 // It does nothing while an act is unwound, for a choice nobody has made: what was in progress is never gone on with, and a close could ask a choice nobody waits for.
 func (b *Batch) close(w reading, g Closing) {
@@ -171,22 +172,35 @@ func (b *Batch) close(w reading, g Closing) {
 		return
 	}
 	b.simultaneousDepth++
-	for len(b.events) > 0 || b.Unsettled(w.Changes()) {
-		b.before = nil
-		events := b.events
-		b.events = nil              // a batch of its own for what triggered, which keeps the events
-		g.NoteEntered(events)       // before what triggers on an entry counts it
-		hosts := g.NoteLeft(events) // before what triggers on a departure counts it
-		g.CollectTriggered(events)
-		if len(hosts) > 0 {
-			g.UnattachFrom(hosts)
+	for {
+		changed := false
+		for b.pending(w) {
+			changed = true
+			b.before = nil
+			events := b.events
+			b.events = nil              // a batch of its own for what triggered, which keeps the events
+			g.NoteEntered(events)       // before what triggers on an entry counts it
+			hosts := g.NoteLeft(events) // before what triggers on a departure counts it
+			g.CollectTriggered(events)
+			if len(hosts) > 0 {
+				g.UnattachFrom(hosts)
+			}
+			b.settle(w, g)
 		}
-		b.settle(w, g)
+		g.CollectStateTriggers() // 603.8: read of the settled game, between the instructions of a resolution too
+		if changed {             // only a change can be the event something left until
+			g.ReturnWhatLeftUntil() // 610.3: a batch of its own, which the loop closes in turn
+		}
+		if !b.pending(w) {
+			break
+		}
 	}
-	g.CollectStateTriggers() // 603.8: read of the settled game, between the instructions of a resolution too
-	b.before = nil           // a batch that recorded no event read its replacements too
+	b.before = nil // a batch that recorded no event read its replacements too
 	b.simultaneousDepth--
 }
+
+// pending reports whether an event is left to check or something is left to settle.
+func (b *Batch) pending(w reading) bool { return len(b.events) > 0 || b.Unsettled(w.Changes()) }
 
 // Unsettled reports whether something the layers read changed since the game last settled, given how many changes there have been ([layers.Layers.Changes]).
 func (b *Batch) Unsettled(changes int) bool { return changes != b.settledAt }
@@ -195,8 +209,7 @@ func (b *Batch) Unsettled(changes int) bool { return changes != b.settledAt }
 //   - the effects whose condition no longer holds end and those of the resolution in progress whose condition now holds begin (611.2b), and those with nothing left to apply to are dropped (400.7);
 //   - what changed controllers is noted (permanents.Permanents.NoteControlChanges, 302.6) and leaves combat (506.4);
 //   - what a player who left the game is left controlling is exiled (leaving.ExileWhatLeftPlayersControl), 800.4c;
-//   - what stopped being a creature or a planeswalker leaves combat (506.4);
-//   - what was exiled until a permanent left the battlefield or an opponent became the monarch returns, that having occurred (610.3).
+//   - what stopped being a creature or a planeswalker leaves combat (506.4).
 //
 // [Batch.close] calls it again while it ended or began an effect, which changes the layers again: another effect's condition may depend on that effect.
 // Each such pass ends or begins one, and an effect does each at most once, so it ends.
@@ -209,7 +222,6 @@ func (b *Batch) settle(w reading, g settlement) {
 	}
 	g.ExileWhatLeftPlayersControl(changed)
 	g.RemoveWhatStoppedBeing()
-	g.ReturnWhatLeftUntil() // a batch of its own, which the close checks in turn
 }
 
 // KeptBefore returns the battlefield as it was before the batch's event, as [Batch.KeepBefore] kept it, or nil.
