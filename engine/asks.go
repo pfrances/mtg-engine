@@ -5,7 +5,10 @@ import (
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
+	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/leaving"
+	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/resolving"
@@ -23,7 +26,10 @@ var (
 	_ continuous.Asks = (*asks)(nil)
 	_ counters.Asks   = (*asks)(nil)
 	_ damage.Asks     = (*asks)(nil)
+	_ discarding.Asks = (*asks)(nil)
 	_ leaving.Asks    = (*asks)(nil)
+	_ libraries.Asks  = (*asks)(nil)
+	_ opening.Asks    = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)
 	_ phasing.Asks    = (*asks)(nil)
 	_ resolving.Asks  = (*asks)(nil)

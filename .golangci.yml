@@ -395,6 +395,7 @@ linters:
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/discarding$
+            - mtg-engine/engine/internal/world$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
         # A double-faced permanent turns over to a face of its compiled card, with a new timestamp.
@@ -421,6 +422,8 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/libraries$
+            - mtg-engine/engine/internal/eventbatch$
+            - mtg-engine/engine/internal/world$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/replacement$
         # The opening puts the compiled cards of a deck in their zones, moves hands and names the choice of a mulligan.
@@ -437,6 +440,7 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/opening$
+            - mtg-engine/engine/internal/world$
         # The paying of costs checks and pays the payments of costs, reads mana abilities among characteristics, names the choices it has a player make and returns the errors shared.
         "paying mechanic":
           files:

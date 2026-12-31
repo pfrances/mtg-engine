@@ -94,11 +94,11 @@ func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared(
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p model.PlayerID) { g.permanents.Untap(&g.world, (*asks)(g), p) }
-func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p, nil) }
+func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw(&g.world, (*asks)(g), p, nil) }
 func (g *turnPort) AddLoreCounters(p model.PlayerID) {
 	sagas.AddLoreCounters(&g.world, (*asks)(g), p)
 }
 func (g *turnPort) DiscardToHandSize(p model.PlayerID) {
-	discarding.ToMaximumHandSize((*discardingPort)(g), p)
+	discarding.ToMaximumHandSize(&g.world, (*asks)(g), p)
 }
 func (g *turnPort) RemoveDamage() { g.world.Objects.RemoveDamage() }

@@ -103,7 +103,7 @@ func (g *payingPort) IsSummoningSick(id model.ObjectID) bool {
 }
 func (g *payingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.world.Objects.Hand(p) }
 func (g *payingPort) Discard(ids ...model.ObjectID) {
-	discarding.Cards((*discardingPort)(g), model.DiscardCauseCost, ids...)
+	discarding.Cards(&g.world, (*asks)(g), model.DiscardCauseCost, ids...)
 }
 
 func (g *payingPort) Exile(id model.ObjectID) {

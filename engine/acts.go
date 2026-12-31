@@ -21,8 +21,8 @@ type act interface {
 type drawingHands struct{}
 
 func (drawingHands) do(g *Game) error {
-	opening.DrawHands((*openingPort)(g)) // 103.5
-	g.world.Players.ResetTurnTallies()   // they are drawn in no turn
+	opening.DrawHands(&g.world, (*asks)(g)) // 103.5
+	g.world.Players.ResetTurnTallies()      // they are drawn in no turn
 	g.world.Turn.BeginStep((*turnPort)(g), model.StepUntap)
 	return nil
 }

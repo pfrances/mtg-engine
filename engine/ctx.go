@@ -707,7 +707,7 @@ func (r *resolution) Discard(how model.Discarding, players ...model.PlayerID) []
 	if r.over {
 		return nil
 	}
-	return discarding.Instructed((*discardingPort)(r.g), r, r.g.world.Players.APNAP(r.g.world.Turn.Active(), players), how, r.object)
+	return discarding.Instructed(&r.g.world, (*asks)(r.g), r, r.g.world.Players.APNAP(r.g.world.Turn.Active(), players), how, r.object)
 }
 
 func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
@@ -721,7 +721,7 @@ func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				drawn = libraries.Draw((*librariesPort)(r.g), p, drawn)
+				drawn = libraries.Draw(&r.g.world, (*asks)(r.g), p, drawn)
 			}
 		}
 	}
@@ -943,11 +943,11 @@ func (r *resolution) Search(p model.PlayerID, n int, f model.ObjectFilter) []mod
 	if !r.g.world.Players.InGame(p) {
 		return nil // their library left the game with them (800.4a)
 	}
-	return libraries.Search((*librariesPort)(r.g), p, n, f, r.object)
+	return libraries.Search(&r.g.world, (*asks)(r.g), p, n, f, r.object)
 }
 
 func (r *resolution) Shuffle(players ...model.PlayerID) {
-	r.each(players, func(p model.PlayerID) { libraries.Shuffle((*librariesPort)(r.g), p) })
+	r.each(players, func(p model.PlayerID) { libraries.Shuffle(&r.g.world, (*asks)(r.g), p) })
 }
 
 func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {

@@ -306,7 +306,7 @@ func Simultaneously(g *Game, do func()) {
 // Draw has the player draw a card.
 func Draw(g *Game, p model.PlayerID) {
 	setUp(g)
-	libraries.Draw((*librariesPort)(g), p, nil)
+	libraries.Draw(&g.world, (*asks)(g), p, nil)
 }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
