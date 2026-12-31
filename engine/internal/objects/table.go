@@ -471,8 +471,13 @@ func (t *Table) SetControlledSinceTurn(id model.ObjectID, turn int) {
 	t.byID[id].controlledSinceTurn = turn
 }
 
-// SetEnteredBeforeTheGame notes that the object has been in its zone since before the game began, so that it entered during no turn.
+// SetEnteredBeforeTheGame notes that the object has been in its zone since before the game began, or before its first turn (103.6a), so that it entered during no turn.
 func (t *Table) SetEnteredBeforeTheGame(id model.ObjectID) { t.byID[id].enteredTurn = 0 }
+
+// SetControlledSinceBeforeTheGame notes that the permanent has been under its controller's control since before any turn (103.6a, 302.6).
+func (t *Table) SetControlledSinceBeforeTheGame(id model.ObjectID) {
+	t.byID[id].controlledSinceTurn = 0
+}
 
 // EnteredIn reports whether the object entered its zone during the turn of the number.
 func (t *Table) EnteredIn(id model.ObjectID, turn int) bool { return t.byID[id].enteredTurn == turn }

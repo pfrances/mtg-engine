@@ -42,10 +42,11 @@ func leyline() *model.OracleCard {
 	})
 }
 
-// leylineOfTheVoid is Leyline of the Void. TODO(#280, 103.6a): beginning the game with it on the battlefield from an opening hand isn't wired.
+// leylineOfTheVoid is Leyline of the Void.
 func leylineOfTheVoid() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: leylineOfTheVoidName, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		MayBeginOnBattlefield: true,
 		Oracle: "If this card is in your opening hand, you may begin the game with it on the battlefield.\n" +
 			"If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
 		Abilities: []model.Ability{

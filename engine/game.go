@@ -107,7 +107,7 @@ type Deck struct {
 
 // NewGame starts a game as configured, between players with the decks, in turn order: player 0 takes the first turn (101.4).
 // Every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
-// then player 0 begins their first turn. The game may ask for a choice already (see [Game.Question]).
+// and begins with the cards of it on the battlefield that they may and choose to (103.6a), then player 0 begins their first turn. The game may ask for a choice already (see [Game.Question]).
 // It returns [ErrTooFewPlayers] for fewer than two players, [ErrNoFormat] for the configuration's format, [ErrUnknownCard] for a card the catalog doesn't hold,
 // and for a player's commanders what [CheckCommanders] does: [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for.
 // It also returns an error for checks that have no [Checks.Report] to tell, and for [Checks.Replay] in a game that keeps nothing to do its acts again from ([Config.Unreplayable]).

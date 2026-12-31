@@ -42,6 +42,9 @@ func (v *CopiableValues) check() error {
 	if v.Types.Has(CardTypeInstant) && v.Types.Has(CardTypeSorcery) {
 		return errors.New("both an instant and a sorcery")
 	}
+	if v.isSpell && v.MayBeginOnBattlefield {
+		return errors.New("an instant or sorcery that begins the game on the battlefield") // 103.6a, 110.4
+	}
 	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
 	}

@@ -143,4 +143,7 @@ const (
 	ActionChooseCardType
 	// ActionCreateTokenFor is choosing the players for each of whom you create a token, as myriad has you (702.116a), with an option of choices.OptionKindPlayer for each.
 	ActionCreateTokenFor
+	// ActionBeginOnBattlefield is a player choosing, once opening hands are kept, the cards of theirs they begin the game with on the battlefield (103.6, 103.6a):
+	// the options are those that allow it, any of them chosen, put onto the battlefield one at a time in the order chosen.
+	ActionBeginOnBattlefield
 )

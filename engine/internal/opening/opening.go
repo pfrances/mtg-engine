@@ -1,5 +1,5 @@
 // Package opening starts the game (103): each player's commanders go to their command zone (103.2c, 903.6) and the rest of their deck, shuffled, becomes their library (103.3),
-// then each player draws a hand and takes the mulligans they choose (103.5).
+// then each player draws a hand and takes the mulligans they choose (103.5), then begins with what they may from it (103.6).
 // It keeps nothing: the mulligans taken matter only until the opening hands are kept, and the zones are kept by the game's table of objects.
 // It reads and writes the state the mechanics share, and asks for what is another's through [Asks].
 package opening
@@ -98,6 +98,31 @@ func countedMulligans(w *world.State, g Asks, n int) int {
 		return n - 1
 	}
 	return n
+}
+
+// BeginOnBattlefield has each player, in turn order from the starting player (101.4e), begin the game with the cards of their opening hand they choose among those that allow it (103.6, 103.6a),
+// put onto the battlefield one at a time, in the order chosen.
+// They are there before the first turn, so they entered during none. The starting player, whose turn is the first to begin, has controlled theirs since before it began;
+// another player has had no turn, so their creatures are summoning sick until their first (302.6).
+func BeginOnBattlefield(w *world.State, g Asks) {
+	for p := range w.Count() {
+		var allowing []model.ObjectID
+		for _, id := range w.Objects.Hand(p) {
+			if w.Characteristics(id).Values.MayBeginOnBattlefield {
+				allowing = append(allowing, id)
+			}
+		}
+		chosen := g.Choose(choices.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionBeginOnBattlefield}, Options: choosing.ObjectOptions(allowing), Most: len(allowing)})
+		for _, o := range chosen {
+			enters := layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}
+			for _, left := range g.MoveAll([]objects.ZoneChange{{ID: o.Object, Enters: enters}}) {
+				w.Objects.SetEnteredBeforeTheGame(left.Became)
+				if p == w.Turn.Active() {
+					w.Objects.SetControlledSinceBeforeTheGame(left.Became)
+				}
+			}
+		}
+	}
 }
 
 // declaresMulligan asks player p whether they take a mulligan (103.5): choosing nothing is keeping their hand.
