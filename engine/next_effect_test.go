@@ -24,7 +24,7 @@ func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *te
 		{"no rules", func(model.ObjectID) model.Continuous { return model.Continuous{} }},
 		{"a replacement effect beside a cost effect", func(model.ObjectID) model.Continuous {
 			return model.Continuous{
-				Rules:        []model.ScopedRulesMod{{Mod: model.CostLess(1, func(model.View, model.Casting) bool { return true })}},
+				Rules:        []model.ScopedRulesMod{{Mod: model.CostLess(1, func(model.View, model.AnnouncedCasting) bool { return true })}},
 				Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{Text: "A replacement.", Applies: func(model.View, model.ProposedZoneChange) bool { return true }, Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange { return m }}}},
 			}
 		}},
@@ -63,7 +63,7 @@ func TestRule611_2f_ACostEffectForTheTurnIsNotUsedUpByTheSpellItReduces(t *testi
 
 	g := mustNewGameInMainPhaseWith(t, nil)
 	source := engine.PutOntoBattlefield(g, 0, bears)
-	engine.Create(g, source, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}})
+	engine.Create(g, source, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.AnnouncedCasting) bool { return c.Player == v.You() })}}})
 	mustCastWith(t, g, 0, bears, engine.CastChoices{}, G)
 
 	wantCastCost(t, g, engine.PutInHand(g, 0, "Heroic Intervention")[0], manaCost(0, G))

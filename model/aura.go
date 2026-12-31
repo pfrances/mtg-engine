@@ -28,7 +28,8 @@ func Equip(cost Cost) ActivatedAbility {
 // enchantment with enchant creature (702.103b), and the engine ends that effect once it is no longer bestowed (702.103e-f).
 func Bestow(cost Cost) AlternativeCost {
 	a := alternative(AlternativeCostKindBestow, cost)
-	a.becomes = []Mod{SetTypes{bestowedTypeLine()}, AddEnchant{*EnchantCreature()}}
+	aura := TypeLine{Types: NewTypeSet(CardTypeEnchantment), Subtypes: ListOf(SubtypeAura)}
+	a.becomes = []Mod{SetTypes{aura}, AddEnchant{*EnchantCreature()}}
 	return a
 }
 

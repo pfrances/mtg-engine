@@ -633,7 +633,7 @@ func (r Replacement[E]) check() error {
 	return nil
 }
 
-// Check returns why the rules can't be applied, if they can't (601.3): a part lacks, or a filter reads X ([CastFilter]).
+// Check returns why the rules can't be applied, if they can't (601.3): a part lacks.
 // A catalog checks the rules its cards hold; the engine checks those a resolving spell or ability creates.
 func (rs *CastRules) Check() error {
 	for _, p := range rs.Permissions {
@@ -643,33 +643,20 @@ func (rs *CastRules) Check() error {
 		if err := p.checkCost(); err != nil {
 			return err
 		}
-		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
-			return fmt.Errorf("a permission: %w", err)
-		}
 	}
 	for _, p := range rs.PlayLands {
 		if p.Lands == nil {
 			return errors.New("a permission to play lands without the cards it covers") // 116.2a
-		}
-		if err := blindToRules(p.Lands, nil); err != nil {
-			return fmt.Errorf("a permission to play lands: %w", err)
 		}
 	}
 	for _, p := range rs.Prohibitions {
 		if p.Spells == nil || p.Text == "" {
 			return errors.New("a prohibition without the spells it covers or its text")
 		}
-		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
-			return fmt.Errorf("prohibition %q: %w", p.Text, err)
-		}
 	}
 	for _, a := range rs.AsThoughFlash {
-		f := a.Spells
-		if f == nil {
+		if a.Spells == nil {
 			return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
-		}
-		if err := blindToX(f); err != nil {
-			return fmt.Errorf("an \"as though it had flash\": %w", err)
 		}
 	}
 	return nil
@@ -706,14 +693,6 @@ func (p CastPermission) checkCost() error {
 		return errors.New("a permission to cast the card transformed using an alternative cost, which the engine can't") // 712.8a, 712.8d
 	}
 	return nil
-}
-
-// blindToRules returns why the filter of a rule about casting, or the mana values it names, reads X.
-func blindToRules(spells CastFilter, mv ManaValues) error {
-	if err := blindToX(spells); err != nil {
-		return err
-	}
-	return blindToX(mv)
 }
 
 func (c *Characteristics) check() error {

@@ -998,7 +998,7 @@ func TestCreateRefusesAShieldThatIsNotTheWholeOfItsEffect(t *testing.T) {
 		}},
 		{"a shield and a rule", func(giant model.ObjectID) model.Continuous {
 			c := model.PreventTheNext(shieldText, 3, model.RecipientObject(giant))
-			c.Rules = []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}
+			c.Rules = []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.AnnouncedCasting) bool { return c.Player == v.You() })}}
 			return c
 		}},
 		{"a negative shield", func(giant model.ObjectID) model.Continuous {

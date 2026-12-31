@@ -58,7 +58,7 @@ func (c *Casting) landFaces(w *world.State, cc *castCtx) []model.Form {
 		land := w.ObjectWith(cc.id, c.castAs(w, cc, spellcast.Way{Form: face}))
 		land.Form = face
 		playing := model.Casting{
-			Player: cc.p, Spell: land, From: z, Active: active, Turn: turnNum, Step: step, SorceryTiming: sorcery,
+			Player: cc.p, Spell: land.SpellQualities(), From: z, Active: active, Turn: turnNum, Step: step, SorceryTiming: sorcery,
 		}
 		for i := range in.lands {
 			if permission := &in.lands[i]; permission.Mod.From == z && permission.View.You() == cc.p && !permission.Ref.OfOtherFace(face) && permission.Mod.Lands(permission.View, playing) {

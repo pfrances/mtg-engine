@@ -16,7 +16,7 @@ func dragonsYouControl(v model.View, _ model.ObjectID) int {
 
 // dragonSpellsCostLess is "Dragon spells you cast cost {n} less to cast.".
 func dragonSpellsCostLess(n int) model.Static {
-	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(n, youCastSpellOf(subtypeDragon))}}}}
+	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(n, model.CostFilterOf(youCastSpellOf(subtypeDragon)))}}}}
 }
 
 // dragonToken is a red Dragon creature token with flying, of the power and toughness given.

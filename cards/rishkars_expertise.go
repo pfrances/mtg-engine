@@ -7,7 +7,7 @@ func rishkarsExpertise() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Draw(greatestPower(ctx), ctx.You())
-				ctx.MayCastOneWithoutPaying(ctx.Hand(ctx.You(), model.ObjectFilter{}), func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() <= 5 })
+				ctx.MayCastOneWithoutPaying(ctx.Hand(ctx.You(), model.ObjectFilter{}), model.AnySpell, model.AtMost(5))
 			})},
 		},
 	}))

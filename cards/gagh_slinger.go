@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func gaghSlinger() *model.OracleCard {
-	discounted := func(v model.View, c model.Casting) bool {
+	discounted := func(v model.View, c model.AnnouncedCasting) bool {
 		return c.Player == v.You() && isKlingonOrWarrior(c.Spell)
 	}
 	return creatureCard(face("Gagh Slinger", model.CopiableValues{

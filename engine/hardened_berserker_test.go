@@ -157,7 +157,7 @@ func TestRule608_2g_ASpellCastAsAnotherResolvesUsesUpHardenedBerserkersReduction
 	engine.PutInGraveyard(g, 0, "Heartless Act")
 	mustCastWith(t, g, 0, "Shiko, Paragon of the Way", engine.CastChoices{}, model.ColorBlue, model.ColorRed, model.ColorWhite, model.ColorColorless, model.ColorColorless)
 	passAll(g) // Shiko resolves, and its trigger is put on the stack
-	engine.Create(g, g.Permanents(0)[0], 0, model.Next(model.UntilEndOfTurn), model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}})
+	engine.Create(g, g.Permanents(0)[0], 0, model.Next(model.UntilEndOfTurn), model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.AnnouncedCasting) bool { return c.Player == v.You() })}}})
 	passAll(g) // the trigger resolves, and player 0 casts the copy
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Heartless Act"}) {
 		t.Fatalf("Stack() = %q, want a copy of Heartless Act", got)

@@ -13,7 +13,7 @@ func theImmortalSun() *model.OracleCard {
 				},
 			}}}},
 			model.Whenever(model.BeginningOf(model.You(), model.StepDraw), model.Do(drawACard)).Paragraph(2),
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, youCast)}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, model.CostFilterOf(youCast))}}}},
 			getsPlusOnePlusOne(creatureYouControl()),
 		},
 	}))

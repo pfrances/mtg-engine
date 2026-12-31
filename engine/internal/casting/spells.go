@@ -131,7 +131,7 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 }
 
 // readCosts reads the costs of the candidate, the spell it would be given, unless they were read, so that a cost an effect computes is computed once.
-func (*Casting) readCosts(w *world.State, cand *candidate, casting model.Casting) {
+func (*Casting) readCosts(w *world.State, cand *candidate, casting model.AnnouncedCasting) {
 	if cand.costs.read {
 		return
 	}
@@ -292,23 +292,23 @@ func (c *Casting) checkChosen(w *world.State, g Asks, cc *castCtx, cand *candida
 // checkStages checks the candidate, the spell with its X as s has it, through the stages 1 and 2 of 601.3: the permission ([Casting.permits]) with
 // the mana values it allows, for the value of X chosen or, X still to be chosen, for some value; then the timing ([timing]).
 // It returns the prohibitions that would forbid it, for stage 3.
-func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidate, casting model.Casting, s spellX) (candidateCheck, error) {
+func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidate, casting model.AnnouncedCasting, s spellX) (candidateCheck, error) {
 	in := c.rules(w, cc)
-	k := candidateCheck{s: s, limit: permissionLimit(cand.permission, casting), withX: casting.Spell.ManaCost.X > 0}
+	k := candidateCheck{s: s, limit: permissionLimit(cand.permission, casting.Casting), withX: casting.Spell.ManaCost.X > 0}
 	switch {
-	case !c.permits(cand.permission, casting) || !s.allows(k.limit) || !cand.alt.Allowed(func() model.View { return w.View(cand.id, cc.p) }):
+	case !c.permits(cand.permission, casting.Casting) || !s.allows(k.limit) || !cand.alt.Allowed(func() model.View { return w.View(cand.id, cc.p) }):
 		return k, refused(spellcast.StagePermission, ErrNoPermission)
 	case cand.costs.unpayable != nil:
 		if g.ChecksCards() { // no catalog could check the cost another effect computes
 			w.Checks.Report(fmt.Errorf("casting %s: %w", spellFace(w, cand.id, cand.Way).Name, cand.costs.unpayable))
 		}
 		return k, refused(spellcast.StageCost, cand.costs.unpayable) // 601.2h: what can't be paid
-	case !cc.duringResolution() && !timing(casting, asThoughFlash(cc.p, cand, spellFace(w, cand.id, cand.Way), casting, in.flash)):
+	case !cc.duringResolution() && !timing(casting.Casting, asThoughFlash(cc.p, cand, spellFace(w, cand.id, cand.Way), casting.Casting, in.flash)):
 		return k, refused(spellcast.StageTiming, ErrCantCastNow)
 	case cand.x > 0 && xIsZero(cand, casting):
 		return k, refused(spellcast.StageCost, rules.ErrIllegalX) // 107.3b
 	}
-	k.forbids = forbiddingRules(in.prohibitions, casting)
+	k.forbids = forbiddingRules(in.prohibitions, casting.Casting)
 	return k, nil
 }
 
@@ -540,7 +540,7 @@ func (c *Casting) chooseAdditional(w *world.State, g Asks, cc *castCtx, begin []
 
 // ownCost returns the cost of the candidate but for the mana of its additional cost ([candidateCosts]), its mana that of its mana cost or alternative cost (118.9),
 // and that cost as the card's own Cast changes it (118.9d).
-func (*Casting) ownCost(w *world.State, cc *castCtx, cand candidate, casting model.Casting) (printed, changed model.Cost) {
+func (*Casting) ownCost(w *world.State, cc *castCtx, cand candidate, casting model.AnnouncedCasting) (printed, changed model.Cost) {
 	printed = cand.costs.paid
 	changed = printed
 	if def := spellFace(w, cand.id, cand.Way); def.Cast != nil {
@@ -549,17 +549,20 @@ func (*Casting) ownCost(w *world.State, cc *castCtx, cand candidate, casting mod
 	return printed, changed
 }
 
-// casting returns the candidate as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b),
-// and the modes and targets chosen, once they are (601.2b-c).
+// casting returns the candidate as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b), which only what reads the cost
+// is given ([model.AnnouncedCasting]), and the modes and targets chosen, once they are (601.2b-c).
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
-func (c *Casting) casting(w *world.State, cc *castCtx, cand candidate) model.Casting {
+func (c *Casting) casting(w *world.State, cc *castCtx, cand candidate) model.AnnouncedCasting {
 	p := cc.p
 	as := c.castAs(w, cc, cand.Way)
 	spell := w.ObjectIn(cand.id, &as, c.castState(w, cand.id, p, cand.Way))
 	spell.X = cand.x
-	return model.Casting{
-		Player: p, Spell: spell, From: cand.Way.From, AlternativeCost: cand.Way.AlternativeCost, Modes: cc.modes, Targets: cc.targets,
-		Active: w.Turn.Active(), Turn: w.Turn.Number(), Step: w.Turn.Step(), SorceryTiming: w.CanActAtSorcerySpeed(p),
+	return model.AnnouncedCasting{
+		Casting: model.Casting{
+			Player: p, Spell: spell.SpellQualities(), From: cand.Way.From, AlternativeCost: cand.Way.AlternativeCost, Modes: cc.modes, Targets: cc.targets,
+			Active: w.Turn.Active(), Turn: w.Turn.Number(), Step: w.Turn.Step(), SorceryTiming: w.CanActAtSorcerySpeed(p),
+		},
+		Spell: spell,
 	}
 }
 

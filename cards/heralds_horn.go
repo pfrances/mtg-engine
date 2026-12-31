@@ -23,6 +23,6 @@ func heraldsHorn() *model.OracleCard {
 }
 
 // yourCreatureSpellsOfChosenType is "creature spells you cast of the chosen type".
-func yourCreatureSpellsOfChosenType(v model.View, c model.Casting) bool {
+func yourCreatureSpellsOfChosenType(v model.View, c model.AnnouncedCasting) bool {
 	return c.Player == v.You() && ofChosenType(creature()).Matches(v, c.Spell)
 }

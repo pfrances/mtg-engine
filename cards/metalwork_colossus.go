@@ -5,7 +5,7 @@ import "mtg-engine/model"
 func metalworkColossus() *model.OracleCard {
 	noncreatureArtifact := artifact()
 	noncreatureArtifact.ExcludedTypes = model.NewTypeSet(model.CardTypeCreature)
-	lessByTheirManaValue := func(v model.View, _ model.Casting, cost model.Cost) model.Cost {
+	lessByTheirManaValue := func(v model.View, _ model.AnnouncedCasting, cost model.Cost) model.Cost {
 		x := 0
 		for _, id := range v.Permanents(youControl(noncreatureArtifact)) {
 			x += v.Object(id).ManaValue()

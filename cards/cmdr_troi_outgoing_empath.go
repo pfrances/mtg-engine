@@ -15,7 +15,7 @@ func cmdrTroiOutgoingEmpath() *model.OracleCard {
 // You may choose new targets for the copy. If they don't, you draw a card.".
 func letThemCastAndCopy(ctx model.Ctx, opponents []model.PlayerID) {
 	for _, p := range opponents {
-		if spell := ctx.LetCastOneWithoutPaying(p, ctx.Hand(p, model.ObjectFilter{}), model.AnySpell); spell != 0 {
+		if spell := ctx.LetCastOneWithoutPaying(p, ctx.Hand(p, model.ObjectFilter{}), model.AnySpell, model.AtLeast(0)); spell != 0 {
 			ctx.CopySpellWithNewTargets(spell)
 		} else {
 			ctx.Draw(1, ctx.You())

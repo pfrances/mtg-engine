@@ -8,7 +8,7 @@ import (
 
 func magnificentEnd() *model.OracleCard {
 	return model.Instant(face("Magnificent End", model.CopiableValues{
-		Cast: model.CostsLessIf(3, func(v model.View, c model.Casting) bool {
+		Cast: model.CostsLessIf(3, func(v model.View, c model.AnnouncedCasting) bool {
 			return slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object != 0 && v.Object(t.Object).Tapped })
 		}),
 		Abilities: []model.Ability{

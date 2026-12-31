@@ -5,7 +5,7 @@ import "mtg-engine/model"
 func hazoretsMonument() *model.OracleCard {
 	return model.Permanent(face("Hazoret's Monument", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, creatureSpellYouCast(red))}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, model.CostFilterOf(creatureSpellYouCast(red)))}}}},
 			model.Whenever(model.Cast(model.You(), model.A(creature())), model.Do(mayDiscardThenDraw(1))).Paragraph(2),
 		},
 	}))

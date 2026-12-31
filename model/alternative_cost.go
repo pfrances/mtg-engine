@@ -2,7 +2,6 @@ package model
 
 import (
 	"fmt"
-	"iter"
 	"slices"
 )
 
@@ -32,8 +31,6 @@ const (
 	AlternativeCostKindRatherThanPayingManaCost
 	// AlternativeCostKindMorph is {3} to cast the card face down (702.37c), which [CopiableValues.CostsThrough] gives a face with [Morph].
 	AlternativeCostKindMorph
-
-	alternativeCostKindLast = AlternativeCostKindMorph // the last member: [alternativeCostKinds] walks up to it
 )
 
 // String returns the name the rules give the cost, "none" for the mana cost.
@@ -90,17 +87,6 @@ func (k AlternativeCostKind) usable() bool {
 		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
 	}
 	return false
-}
-
-// alternativeCostKinds returns every kind of alternative cost, from the first to the last.
-func alternativeCostKinds() iter.Seq[AlternativeCostKind] {
-	return func(yield func(AlternativeCostKind) bool) {
-		for k := AlternativeCostKindWarp; k <= alternativeCostKindLast; k++ {
-			if !yield(k) {
-				return
-			}
-		}
-	}
 }
 
 // AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9): one listed in a card's text, which a face has ([CopiableValues].AlternativeCosts),
@@ -197,12 +183,6 @@ func discardedThisTurn(_ View, c Casting) bool { return c.Spell.DiscardedTurn ==
 // CastUsing returns "You may cast this card from [zone] using its [keyword] ability": a permission of the card's own, for the cost of that keyword of the face cast.
 func CastUsing(from Zone, k AlternativeCostKind) CastPermission {
 	return CastPermission{From: from, Spells: AnySpell, Using: k}
-}
-
-// bestowedTypeLine returns what a spell cast bestowed becomes, besides gaining enchant creature: an Aura enchantment (702.103b).
-// [Bestow]'s becomes and the bestow sample ([sampleCastings]) read it.
-func bestowedTypeLine() TypeLine {
-	return TypeLine{Types: NewTypeSet(CardTypeEnchantment), Subtypes: ListOf(SubtypeAura)}
 }
 
 // CostsThrough returns the costs the permission lets a spell with these values be cast for (118.9, 601.2b):

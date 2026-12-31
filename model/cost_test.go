@@ -96,12 +96,12 @@ func TestRule118_7_ASpellCostsLessIfItsConditionHolds(t *testing.T) {
 		{name: "another_amount", n: 2, from: model.ZoneHand, want: twoLess},
 		{name: "condition_fails", n: 3, from: model.ZoneGraveyard, want: cost},
 	}
-	fromHand := func(_ model.View, c model.Casting) bool { return c.From == model.ZoneHand }
+	fromHand := func(_ model.View, c model.AnnouncedCasting) bool { return c.From == model.ZoneHand }
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := model.CostsLessIf(tc.n, fromHand)(watching{}, model.Casting{From: tc.from}, cost); got != tc.want {
+			if got := model.CostsLessIf(tc.n, fromHand)(watching{}, model.AnnouncedCasting{From: tc.from}, cost); got != tc.want {
 				t.Errorf("CostsLessIf(%d)() = %+v, want %+v", tc.n, got, tc.want)
 			}
 		})
@@ -113,7 +113,7 @@ func TestRule118_7_ASpellCostsLessIfItsConditionHolds(t *testing.T) {
 func TestRule601_2f_CostLessAndCostMoreChangeTheGenericMana(t *testing.T) {
 	t.Parallel()
 
-	fromHand := func(_ model.View, c model.Casting) bool { return c.From == model.ZoneHand }
+	fromHand := func(_ model.View, c model.AnnouncedCasting) bool { return c.From == model.ZoneHand }
 	tests := []struct {
 		name string
 		got  model.SpellCostEffect
@@ -129,10 +129,10 @@ func TestRule601_2f_CostLessAndCostMoreChangeTheGenericMana(t *testing.T) {
 			if tc.got.CostChange != tc.want {
 				t.Errorf("CostChange = %+v, want %+v", tc.got.CostChange, tc.want)
 			}
-			if !tc.got.Spells(watching{}, model.Casting{From: model.ZoneHand}) {
+			if !tc.got.Spells(watching{}, model.AnnouncedCasting{From: model.ZoneHand}) {
 				t.Error("Spells(cast from the hand) = false, want true")
 			}
-			if tc.got.Spells(watching{}, model.Casting{From: model.ZoneGraveyard}) {
+			if tc.got.Spells(watching{}, model.AnnouncedCasting{From: model.ZoneGraveyard}) {
 				t.Error("Spells(cast from the graveyard) = true, want false")
 			}
 		})

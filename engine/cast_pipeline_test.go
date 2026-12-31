@@ -97,13 +97,11 @@ func withLife(c model.Cost, n int) model.Cost {
 }
 
 // xSorcery returns a noncreature spell with mana value 2 + X, which no card of the catalog is.
-func xSorcery() *model.OracleCard { return xSorceryWith(model.CopiableValues{}) }
-
-// xSorceryWith returns xSorcery with the rules the values have about casting it.
-func xSorceryWith(v model.CopiableValues) *model.OracleCard {
-	v.Name, v.ManaCost = "X Sorcery", model.ManaCost{Symbols: model.Mana{U: 2}, X: 1}
-	v.Abilities = append([]model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}, v.Abilities...)
-	return model.Sorcery(v)
+func xSorcery() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name: "X Sorcery", ManaCost: model.ManaCost{Symbols: model.Mana{U: 2}, X: 1},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+	})
 }
 
 const (
@@ -800,35 +798,6 @@ func TestRule601_2e_RefusalNamesEveryProhibition(t *testing.T) {
 	wantProhibitedBy(t, g, err, "Void Winnower", winnower)
 	err = g.CastSpell(0, id, engine.CastChoices{X: 3}) // mana value 5: odd
 	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia)
-}
-
-// TestRule601_3a_FilterThatReadsXIsACardWrittenWrong checks 601.3a: a card whose rule reads X in its filter, rather than saying the mana values
-// it covers, is malformed, however high the threshold.
-func TestRule601_3a_FilterThatReadsXIsACardWrittenWrong(t *testing.T) {
-	t.Parallel()
-
-	def := xSorceryWith(model.CopiableValues{Own: model.CastRules{Prohibitions: []model.CastProhibition{
-		{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."},
-	}}})
-	if err := def.Check(); err == nil {
-		t.Error("Check() of a card whose prohibition reads X = nil, want an error")
-	}
-}
-
-// TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong checks 601.3a: a card whose rule reads X only as it is cast
-// for one of its own alternative costs is malformed too (118.9).
-func TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong(t *testing.T) {
-	t.Parallel()
-
-	def := xSorceryWith(model.CopiableValues{
-		AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})},
-		Own: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(_ model.View, c model.Casting) bool {
-			return c.AlternativeCost == model.AlternativeCostKindBestow && c.Spell.ManaValue() >= 500
-		}}}},
-	})
-	if err := def.Check(); err == nil {
-		t.Error("Check() of a card whose filter reads X for its own alternative cost = nil, want an error")
-	}
 }
 
 // TestRule601_3_ProhibitionThatCounts checks 601.3: Rule of Law: a prohibition that counts.

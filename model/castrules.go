@@ -16,8 +16,8 @@ package model
 // Casting is a spell a player proposes to cast, as the permissions and prohibitions see it (601.3).
 type Casting struct {
 	Player PlayerID // who casts it
-	// Spell is the card as it would be on the stack, with the choices being considered (601.3a-b): its X counts in Spell.ManaValue().
-	Spell Object
+	// Spell is the spell with the choices being considered (601.3a-b), but for what the value of X changes.
+	Spell SpellQualities
 	From  Zone // the zone it is cast from (601.2a)
 	// AlternativeCost is which alternative cost it is cast for, or 0 for its mana cost (601.2b).
 	AlternativeCost AlternativeCostKind
@@ -36,7 +36,8 @@ type Casting struct {
 }
 
 // CastFilter says which castings a rule covers, seen from the rule's source, whose controller its "you" is.
-// It doesn't read the spell's mana value, nor X: a rule says the mana values it covers with a [ManaValues], which the engine solves for X (601.3a).
+// It can't read the spell's mana value, nor X, which a [SpellQualities] doesn't have: a rule says the mana values it covers with a [ManaValues],
+// which the engine solves for X (601.3a).
 type CastFilter func(v View, c Casting) bool
 
 // AnySpell is the filter of every casting: "spells", "a spell", or, for a card's own rule, the card itself.
@@ -48,7 +49,7 @@ func InstantOrSorcery(_ View, c Casting) bool {
 }
 
 // ManaValues says which mana values a rule covers, seen from the rule's source: "4 or greater", "greater than the number of lands that player controls".
-// It may read the game, not X.
+// It may read the game; the casting doesn't give it X.
 type ManaValues func(v View, c Casting) Numbers
 
 // Always returns the mana values ns, whatever the game: "with mana value 2 or less" is Always(AtMost(2)).

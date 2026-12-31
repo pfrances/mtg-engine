@@ -19,5 +19,5 @@
 // is a spellcast.Announced (601.2b-d). The engine chooses none of them.
 // [Casting.propose] checks the choices once made (601.2e). [Casting.canBegin] lists, for [Casting.Spells], what the player may begin to cast (601.3):
 // every way, permission, additional cost and optional cost paid once there is, as there are few, with the values of X it may be cast with.
-// The rules say the mana values they cover as data (model.Numbers) and the rest as filters, which don't read X: the engine solves for X (601.3a).
+// The rules say the mana values they cover as data (model.Numbers) and the rest as filters, which can't read X: the engine solves for X (601.3a).
 package casting

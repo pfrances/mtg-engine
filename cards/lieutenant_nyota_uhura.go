@@ -11,7 +11,7 @@ func lieutenantNyotaUhura() *model.OracleCard {
 					for _, p := range players {
 						x := differentlyNamed(ctx, ctx.Permanents(youControl(land())))
 						exiled := model.Became(ctx.ExileTop(x, p))
-						ctx.MayCastOneWithoutPaying(exiled, model.InstantOrSorcery)
+						ctx.MayCastOneWithoutPaying(exiled, model.InstantOrSorcery, model.AtLeast(0))
 						ctx.PutIntoLibrary(onTheBottomInARandomOrder(), exiled...) // the rest: the one cast is no longer that object (400.7)
 					}
 				}),

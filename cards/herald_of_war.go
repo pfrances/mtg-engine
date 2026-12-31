@@ -3,8 +3,8 @@ package cards
 import "mtg-engine/model"
 
 func heraldOfWar() *model.OracleCard {
-	angelOrHumanYouCast := func(v model.View, c model.Casting) bool {
-		return youCast(v, c) && (c.Spell.Subtypes.Has("Angel") || c.Spell.Subtypes.Has("Human"))
+	angelOrHumanYouCast := func(v model.View, c model.AnnouncedCasting) bool {
+		return youCast(v, c.Casting) && (c.Spell.Subtypes.Has("Angel") || c.Spell.Subtypes.Has("Human"))
 	}
 	return model.Permanent(face("Herald of War", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),
