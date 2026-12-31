@@ -8,6 +8,7 @@ import (
 
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
@@ -76,11 +77,22 @@ func Perform(w *world.State, g Asks, s model.Step) {
 }
 
 // EmptyPools empties each player's mana pool, as a step or phase ends (500.5, 703.4q);
-// as the cleanup step ends, the mana kept until end of turn empties too (514.2). A player keeps the mana a rule in force says they don't lose (613.11).
+// as the cleanup step ends, the mana kept until end of turn empties too (514.2). A player keeps the mana a rule in force says they don't lose (613.11),
+// and what one says they would lose becomes colorless instead (614.1a).
 func EmptyPools(w *world.State) {
-	// Read once, and only if a pool holds mana to lose.
+	// Each read once, and only if a pool holds mana to lose.
 	keeping := sync.OnceValue(func() []rules.Rule[model.KeepUnspentMana] { return rules.InForce[model.KeepUnspentMana](w) })
-	w.Players.EmptyPools(w.Turn.Step() == model.StepCleanup, func(p model.PlayerID, c model.Color) bool {
-		return slices.ContainsFunc(keeping(), func(r rules.Rule[model.KeepUnspentMana]) bool { return r.Mod.Color == c && r.Mod.About(r.View, p) })
+	colorless := sync.OnceValue(func() []rules.Rule[model.UnspentManaBecomesColorless] {
+		return rules.InForce[model.UnspentManaBecomesColorless](w)
 	})
+	w.Players.EmptyPools(w.Turn.Step() == model.StepCleanup, func(p model.PlayerID, c model.Color) model.Color {
+		switch {
+		case slices.ContainsFunc(keeping(), func(r rules.Rule[model.KeepUnspentMana]) bool { return r.Mod.Color == c && r.Mod.About(r.View, p) }):
+			return c
+		case slices.ContainsFunc(colorless(), func(r rules.Rule[model.UnspentManaBecomesColorless]) bool { return r.Mod.About(r.View, p) }):
+			return model.ColorColorless
+		}
+		return 0
+	})
+	w.Layers.ChangedIfRead(layers.ManaPools)
 }

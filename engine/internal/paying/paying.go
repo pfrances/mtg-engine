@@ -239,7 +239,7 @@ func PayCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay pa
 // It returns the colors of the mana spent.
 func payMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost model.ManaCost, pay payment.Payment) model.Colors {
 	use := pay.Use()
-	spendMana(w, g, p, cost.Symbols, use)
+	spendMana(w, g, p, id, cost.Symbols, use)
 	if cost.Generic == 0 {
 		return colorsOf(cost.Symbols)
 	}
@@ -259,19 +259,35 @@ func payMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost m
 	for _, o := range g.Choose(c) {
 		generic[o.Color]++
 	}
-	spendMana(w, g, p, generic, use)
+	spendMana(w, g, p, id, generic, use)
 	return colorsOf(cost.Symbols) | colorsOf(generic)
 }
 
-// spendMana takes the mana out of player p's pool, spent on the use, and has the riders it triggers wait to be put on the stack (603.3).
-func spendMana(w *world.State, g Asks, p model.PlayerID, m model.Mana, use model.ManaUse) {
+// spendMana takes the mana out of player p's pool, spent on the use, the cost of the object, has the riders it triggers wait to be put on the stack (603.3) and gives the spell what it grants (106.6).
+func spendMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, m model.Mana, use model.ManaUse) {
+	// The pool loses mana between what reads the game as it is spent, so each of those reads is told first (613.4c).
+	told := func() { w.Layers.ChangedIfRead(layers.ManaPools) }
 	w.Players.SpendMana(p, m, players.Spending{
-		Allows:   func(t model.ManaTerms) bool { return allows(w, p, t, use) },
-		Triggers: func(r *model.ManaRider, source model.ObjectID) bool { return r.On(w.View(source, p), use) },
+		Allows: func(t model.ManaTerms) bool {
+			told()
+			return allows(w, p, t, use)
+		},
+		Triggers: func(r *model.ManaRider, source model.ObjectID) bool {
+			told()
+			return r.On(w.View(source, p), use)
+		},
 		Fire: func(r *model.ManaRider, source model.ObjectID) {
 			g.TriggerReflexive(source, p, r.Triggering())
 		},
+		Grants: func(gr *model.ManaGrant, source model.ObjectID) bool {
+			told()
+			return use.Spell != nil && gr.On(w.View(source, p), use)
+		},
+		Grant: func(gr *model.ManaGrant, source model.ObjectID) {
+			g.CreateEffect(source, p, gr.Until, model.Continuous{Objects: model.TheseObjects{id}, Mods: gr.Mods})
+		},
 	})
+	w.Layers.ChangedIfRead(layers.ManaPools)
 }
 
 // colorsOf returns the colors of the mana, colorless being none (105.2c).

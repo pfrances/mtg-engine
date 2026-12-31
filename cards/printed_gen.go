@@ -120,6 +120,7 @@ func generatedNames() []string {
 		"Captain Kirk, Boldly Going",
 		"Careful Study",
 		"Carnage Tyrant",
+		"Carnelian Orb of Dragonkind",
 		"Carrion Feeder",
 		"Cascade Bluffs",
 		"Castle Locthwain",
@@ -598,6 +599,7 @@ func generatedNames() []string {
 		"Ob Nixilis, the Ascended",
 		"Occult Epiphany",
 		"Okoye, Mighty and Adored",
+		"Omnath, Locus of the Void",
 		"Omniscience",
 		"On the Shoulders of Giants",
 		"One, Borg Evolved",
@@ -606,6 +608,7 @@ func generatedNames() []string {
 		"Open the Vaults",
 		"Opt",
 		"Optimization Annex",
+		"Orb of Dragonkind",
 		"Ornithopter of Paradise",
 		"Outpost Siege",
 		"Overlord of the Mistmoors",
@@ -1859,6 +1862,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     7,
 			Toughness: 6,
 		}, Oracle: "This spell can't be countered.\nTrample, hexproof"}, true
+	case "Carnelian Orb of Dragonkind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Carnelian Orb of Dragonkind",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn."}, true
 	case "Carrion Feeder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Carrion Feeder",
@@ -5541,6 +5550,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "When Okoye enters, you become the monarch.\nAt the beginning of combat on your turn, put a +1/+1 counter on target creature. Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn."}, true
+	case "Omnath, Locus of the Void":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Omnath, Locus of the Void",
+			ManaCost:   model.ManaCost{Generic: 7},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elemental"),
+			Power:      6,
+			Toughness:  6,
+		}, Oracle: "Omnath gets +1/+1 for each unspent mana you have.\nIf you would lose unspent mana, that mana becomes colorless instead.\nLandfall — Whenever a land you control enters, add {C}{C}."}, true
 	case "Omniscience":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Omniscience",
@@ -5596,6 +5615,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead."}, true
+	case "Orb of Dragonkind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Orb of Dragonkind",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.\n{R}, {T}, Sacrifice this artifact: Look at the top seven cards of your library. You may reveal a Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order."}, true
 	case "Ornithopter of Paradise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ornithopter of Paradise",
@@ -9276,6 +9301,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Hexproof", "Trample"},
 		}, true
+	case "Carnelian Orb of Dragonkind":
+		return printed{
+			Name: "Carnelian Orb of Dragonkind", Layout: "normal",
+			Faces:         []string{"Carnelian Orb of Dragonkind"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Carrion Feeder":
 		return printed{
 			Name: "Carrion Feeder", Layout: "normal",
@@ -12708,6 +12740,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
+	case "Omnath, Locus of the Void":
+		return printed{
+			Name: "Omnath, Locus of the Void", Layout: "normal",
+			Faces:     []string{"Omnath, Locus of the Void"},
+			ManaValue: 7,
+			Keywords:  []string{"Landfall"},
+		}, true
 	case "Omniscience":
 		return printed{
 			Name: "Omniscience", Layout: "normal",
@@ -12764,6 +12803,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Optimization Annex"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Orb of Dragonkind":
+		return printed{
+			Name: "Orb of Dragonkind", Layout: "normal",
+			Faces:         []string{"Orb of Dragonkind"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Ornithopter of Paradise":
 		return printed{

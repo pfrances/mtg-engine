@@ -64,7 +64,7 @@ func couldProduce(w *world.State, id model.ObjectID) (types manaTypes, looks []l
 		switch a.Kind {
 		case model.ManaAbilityKindFixed:
 			types |= typesWhere(func(c model.Color) bool { return a.Mana[c] > 0 })
-		case model.ManaAbilityKindAnyColor:
+		case model.ManaAbilityKindAnyColor, model.ManaAbilityKindAnyCombination:
 			types |= allFiveColors()
 		case model.ManaAbilityKindCommanderIdentity:
 			types |= commanderIdentityColors(w, w.Controller(id))

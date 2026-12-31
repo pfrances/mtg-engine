@@ -1119,6 +1119,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Carnelian Orb of Dragonkind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Carrion Feeder": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5899,6 +5909,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Omnath, Locus of the Void": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Omniscience": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5975,6 +5995,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Orb of Dragonkind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

@@ -946,6 +946,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("keepUnspentMana")
 		w.num(int(m.Players))
 		w.num(int(m.Color))
+	case model.UnspentManaBecomesColorless:
+		w.text("unspentManaBecomesColorless")
+		w.num(int(m.Players))
 	}
 }
 
@@ -1100,6 +1103,10 @@ func (w *writer) choice(c *choices.Choice) {
 		w.num(int(o.Counter))
 		w.num(int(o.Form))
 		w.text(o.Text)
+		if o.Mana != (model.Mana{}) { // a combination offered
+			w.text("mana")
+			ints(w, o.Mana[:])
+		}
 	}
 	w.close()
 	w.num(c.Least)

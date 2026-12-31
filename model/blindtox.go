@@ -176,6 +176,7 @@ func (v sampleView) OpponentsIncludingLeft() []PlayerID {
 func (v sampleView) Players() []PlayerID    { return v.players }
 func (v sampleView) InGame(p PlayerID) bool { return slices.Contains(v.players, p) }
 func (sampleView) Life(PlayerID) int        { return 40 }
+func (sampleView) UnspentMana(PlayerID) int { return 1 }
 func (sampleView) StartingLife() int        { return 40 }
 func (v sampleView) LifeGained(PlayerID) int {
 	if v.held {

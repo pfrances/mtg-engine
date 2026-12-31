@@ -1,10 +1,6 @@
 package cards
 
-import (
-	"slices"
-
-	"mtg-engine/model"
-)
+import "mtg-engine/model"
 
 func adaptiveOmnitool() *model.OracleCard {
 	return model.Permanent(face("Adaptive Omnitool", model.CopiableValues{
@@ -17,14 +13,7 @@ func adaptiveOmnitool() *model.OracleCard {
 				})}},
 			}},
 			model.Whenever(model.Attacks(model.A(model.ObjectFilter{AttachedToSource: true})), model.Do(func(ctx model.Ctx) {
-				top := ctx.LookAtTop(ctx.You(), 6)
-				artifacts := slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return !artifact().Matches(ctx, ctx.Object(id)) })
-				if chosen, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutIntoHand}, artifacts); ok {
-					ctx.Reveal(chosen)
-					ctx.PutIntoHand(chosen)
-					top = slices.DeleteFunc(top, func(id model.ObjectID) bool { return id == chosen })
-				}
-				ctx.PutIntoLibrary(onTheBottomInARandomOrder(), top...)
+				revealFromTheTop(ctx, 6, artifact())
 			})).Paragraph(2),
 			model.Equip(model.Cost{Mana: cost(3)}),
 		},

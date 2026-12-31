@@ -260,6 +260,9 @@ func (a ManaAbility) check() error {
 			return fmt.Errorf("a mana rider: %w", err)
 		}
 	}
+	if gr := a.Terms.Grant; gr != nil && (gr.On == nil || len(gr.Mods) == 0) {
+		return errors.New("a mana grant that no spell is given or that gives nothing")
+	}
 	rest := a.Cost
 	rest.Tap, rest.SacrificeSelf, rest.Life = false, false, 0
 	rest.Mana.Generic, rest.Mana.Symbols, rest.Mana.Hybrid = 0, Mana{}, HybridMana{}
@@ -471,7 +474,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 	case AdditionalTriggerOnEntering, AdditionalTriggerOnAttacking:
 		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife,
-		CantLoseGame, CantWinGame, PlayerKeywords, PlayerProtection, SpendMana, KeepUnspentMana, CantGetCounters, AdditionalLandPlays,
+		CantLoseGame, CantWinGame, PlayerKeywords, PlayerProtection, SpendMana, KeepUnspentMana, UnspentManaBecomesColorless, CantGetCounters, AdditionalLandPlays,
 		MayLookAtTopCard, TopCardRevealed:
 		return checkRuleThatSaysWhatItCovers(r)
 	}

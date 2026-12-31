@@ -55,7 +55,7 @@ func fundsFor(w *world.State, p model.PlayerID, use model.ManaUse, sources []man
 }
 
 // markReserved marks, in new lists, the ways of the sources whose mana no ability of them that asks mana may be paid with (106.6).
-// A way that asks mana or life is left unmarked: the catalog has none whose mana carries terms.
+// A way that asks life is left unmarked: the catalog has none whose mana carries terms.
 func markReserved(w *world.State, p model.PlayerID, sources []manaSource) {
 	var asking []model.ManaUse
 	for _, s := range sources {
@@ -73,14 +73,15 @@ func markReserved(w *world.State, p model.PlayerID, sources []manaSource) {
 		options := slices.Clone(sources[i].options)
 		for j, o := range options {
 			allows := func(use model.ManaUse) bool { return allows(w, p, *o.terms, use) }
-			options[j].reserved = o.terms != nil && !o.asksMana() && o.life == 0 && !slices.ContainsFunc(asking, allows)
+			options[j].reserved = o.terms != nil && o.life == 0 && !slices.ContainsFunc(asking, allows)
 		}
 		sources[i].options = options
 	}
 }
 
 // canPayReserving reports what [canPayWith] does, the reserved mana, that of the pool and that the sources add, paying the cost alone and nothing the other sources ask
-// (106.6, 601.2h). It tries each way of activating a source that reserves mana, and leaving it for its other ways, then searches the sources left.
+// (106.6, 601.2h). It tries each way of activating a source that reserves mana and asks nothing, and leaving it for its other ways, then searches the sources left:
+// where one of them asks mana and reserves what it adds, [canPayChaining] keeps that apart.
 // Sources alike are tried in one order only ([tapLimit.after]), so what it tries grows with how many are alike as the choices of that many ways among theirs.
 func canPayReserving(pool funds, cost model.ManaCost, allows allowance, sources []manaSource, limit tapLimit) bool {
 	i := slices.IndexFunc(sources, manaSource.reserves)
@@ -91,7 +92,7 @@ func canPayReserving(pool funds, cost model.ManaCost, allows allowance, sources 
 	others := slices.Delete(slices.Clone(sources), i, i+1)
 	for j, o := range s.options {
 		left, within := allows.take(o)
-		if o.reserved && within && canPayReserving(pool.with(o), cost, left, limit.after(others, s, j), limit.tapping(s.id)) {
+		if o.reservedAskingNothing() && within && canPayReserving(pool.with(o), cost, left, limit.after(others, s, j), limit.tapping(s.id)) {
 			return true
 		}
 	}

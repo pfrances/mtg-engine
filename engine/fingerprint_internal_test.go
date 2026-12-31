@@ -42,7 +42,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 		"triggering.pendingTrigger.ability", "triggering.permanentBefore.abilities", "model.Triggering.sample", "model.TriggeredAbility.paragraph", "model.Static.anchor",
 	},
 	"code, or what it works out, but for whether there is any where writtenInPart says so": {
-		"model.ManaTerms.Only", "model.ManaTerms.Spent", "model.ManaAbility.Terms", "model.ManaAbility.Amount", "model.ManaAbility.Condition",
+		"model.ManaTerms.Only", "model.ManaTerms.Spent", "model.ManaTerms.Grant", "model.ManaAbility.Terms", "model.ManaAbility.Amount", "model.ManaAbility.Condition",
 		"model.ActivatedAbility.CostChange", "model.ActivatedAbility.Condition", "model.Effect.resolve", "model.Effect.once", "model.Effect.counting", "model.count.of", "model.Value.of",
 		"model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
 		"model.ObjectFilter.Where", "continuous.duration.asLongAs",
@@ -70,10 +70,11 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 // writtenInPart are the fields of leftOut of which the fingerprint still writes a part: each entry sets v to another value the fingerprint writes the same, so that two in a row
 // are told apart only if more than that part is written.
 var writtenInPart = map[string]func(c *changer, v reflect.Value){ //nolint:gochecknoglobals // a read-only table of the test
-	// whether there is one: a value or a count that reads the game, what spending the mana triggers, an effect done only once each turn or that counts its resolutions
+	// whether there is one: a value or a count that reads the game, what spending the mana triggers or grants, an effect done only once each turn or that counts its resolutions
 	"model.count.of":        another,
 	"model.Value.of":        another,
 	"model.ManaTerms.Spent": another,
+	"model.ManaTerms.Grant": another,
 	"model.Effect.once":     another,
 	"model.Effect.counting": another,
 	// whether the layers were told of changes since the batch settled
@@ -159,7 +160,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](), reflect.TypeFor[model.AdditionalTriggerOnEntering](), reflect.TypeFor[model.AdditionalTriggerOnAttacking](),
-		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.Goaded](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.MaximumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.KeepUnspentMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](), reflect.TypeFor[model.MayLookAtTopCard](), reflect.TypeFor[model.TopCardRevealed](),
+		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.Goaded](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.MaximumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.KeepUnspentMana](), reflect.TypeFor[model.UnspentManaBecomesColorless](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](), reflect.TypeFor[model.MayLookAtTopCard](), reflect.TypeFor[model.TopCardRevealed](),
 		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](), reflect.TypeFor[model.MayExert](),
 		reflect.TypeFor[model.CantBlockUnlessPaid](),
 		reflect.TypeFor[model.CantAttackPlaneswalkers](),

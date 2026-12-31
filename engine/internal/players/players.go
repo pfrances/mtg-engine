@@ -191,7 +191,7 @@ func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms) b
 	return ps[p].pool.spendable(spends)
 }
 
-// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a), and fires the riders of that mana that trigger.
+// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a), fires the riders of that mana that trigger and has what that mana grants given, once for each mana (106.6).
 func (ps Players) SpendMana(p model.PlayerID, mana model.Mana, spending Spending) {
 	ps[p].pool.spend(mana, spending)
 }
@@ -202,11 +202,11 @@ func (ps Players) SavePool(p model.PlayerID) (restore func()) {
 	return func() { ps[p].pool = was }
 }
 
-// EmptyPools empties every player's mana pool of the unspent mana, as a step ends (500.5), but for the mana of a color kept reports the player doesn't lose;
-// turnEnds is whether the effects that last until end of turn have ended (514.2).
-func (ps Players) EmptyPools(turnEnds bool, kept func(model.PlayerID, model.Color) bool) {
+// EmptyPools empties every player's mana pool of the unspent mana, as a step ends (500.5): becomes says of what type the player's unspent mana of a type is from then on,
+// 0 if they lose it. turnEnds is whether the effects that last until end of turn have ended (514.2).
+func (ps Players) EmptyPools(turnEnds bool, becomes func(model.PlayerID, model.Color) model.Color) {
 	for p := range ps {
-		ps[p].pool.empty(turnEnds, func(c model.Color) bool { return kept(model.PlayerID(p), c) })
+		ps[p].pool.empty(turnEnds, func(c model.Color) model.Color { return becomes(model.PlayerID(p), c) })
 	}
 }
 

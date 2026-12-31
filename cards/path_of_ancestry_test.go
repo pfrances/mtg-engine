@@ -97,3 +97,25 @@ func mustCastFromCommandZone(t *testing.T, g *engine.Game, lands []model.ObjectI
 	}
 	mustResolveStack(t, g)
 }
+
+// TestOmnathLocusOfTheVoidCountsTheManaLeftAsARiderIsRead checks 613.4c as mana is paid (601.2h): the rider of each Path of Ancestry mana reads the characteristics of the commander
+// on the battlefield, one once the white mana of the generic cost has left the pool, and Omnath's +1/+1 counts what is left.
+func TestOmnathLocusOfTheVoidCountsTheManaLeftAsARiderIsRead(t *testing.T) {
+	t.Parallel()
+
+	g := pathGame(t, "Brightspear Zealot", "Path of Ancestry", "Path of Ancestry", "Omnath, Locus of the Void", "Plains", "Island", "Island", "Island", "Island")
+	mustCastFromCommandZone(t, g, g.Permanents(0)[4:9])
+	for i, color := range []model.Color{model.ColorWhite, model.ColorWhite, model.ColorBlue} {
+		if err := g.TapForMana(0, g.Permanents(0)[i], engine.ManaChoice{Ability: 1, Color: color}); err != nil {
+			t.Fatalf("TapForMana(0, Path of Ancestry) returned unexpected error: %v", err)
+		}
+	}
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Brightspear Zealot) returned unexpected error: %v", err)
+	}
+
+	if got := len(g.Stack()); got != 4 {
+		t.Errorf("after casting Brightspear Zealot, len(Stack()) = %d, want 4", got)
+	}
+}

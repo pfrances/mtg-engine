@@ -20,7 +20,7 @@ type Asks interface {
 	RetainPriority()
 }
 
-// manaAbilities is what the rules say of activating a mana ability, and what it triggers (605, 603.3).
+// manaAbilities is what the rules say of activating a mana ability, and what it triggers (605, 603.3) and what spending its mana grants (106.6).
 type manaAbilities interface {
 	ActivationAllowance(p model.PlayerID) func(model.ObjectID) bool // 602.5, 605.3
 	WaitingTriggers() int
@@ -28,6 +28,7 @@ type manaAbilities interface {
 	HeldEvents() int                    // how many events wait to be told to the game's observer
 	ForgetHeldEvents(from, to int)      // 734.1
 	TriggerReflexive(source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering)
+	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) // 106.6, 611.2
 }
 
 // permanentUsing is what telling whether a permanent pays a cost, and tapping it, ask (107.5, 302.6).

@@ -58,12 +58,20 @@ func ActivateChoosing(w *world.State, g Asks, p model.PlayerID, id model.ObjectI
 	}
 	if err := activateWithPriority(w, g, p, id, ability, func() model.Mana {
 		// One of the colors offered, or none offered: the ability then adds no mana, and manaAdded's refusal of no color is not one (903.4f, 106.5).
-		added, _ := manaAdded(w, p, id, ability, ManaChoice{Ability: index, Color: chooseColor(w, g, p, id, ability)})
+		added, _ := manaAdded(w, p, id, ability, chooseMana(w, g, p, id, ability, index))
 		return added
 	}); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, err)
 	}
 	return nil
+}
+
+// chooseMana has player p make the choices of the mana the ability of the index adds as it resolves (605.3b).
+func chooseMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, index int) ManaChoice {
+	if ability.Kind == model.ManaAbilityKindAnyCombination {
+		return ManaChoice{Ability: index, Combination: chooseCombination(g, p, id, timesAdded(w, p, id, ability))}
+	}
+	return ManaChoice{Ability: index, Color: chooseColor(w, g, p, id, ability)}
 }
 
 // chooseColor has player p choose the color, or type of mana (106.1b), the ability adds, among those it can add mana of; 0, which is no choice, if it has them choose none.
@@ -77,6 +85,11 @@ func chooseColor(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, ab
 	if len(options) == 0 {
 		return 0
 	}
+	return askColor(g, p, id, options)
+}
+
+// askColor has player p choose, among the options, the color of a mana the permanent's ability adds.
+func askColor(g Asks, p model.PlayerID, id model.ObjectID, options []choices.Option) model.Color {
 	return g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionAddMana}, Options: options, Least: 1, Most: 1})[0].Color
 }
 
@@ -321,7 +334,7 @@ func activateManaAbilities(w *world.State, g Asks, p model.PlayerID, spell model
 		}
 		o := chosen[0]
 		ability := manaAt(w.Characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
-		added, _ := manaAdded(w, p, o.Object, ability, ManaChoice{Ability: o.Number, Color: o.Color})
+		added, _ := manaAdded(w, p, o.Object, ability, ManaChoice{Ability: o.Number, Color: o.Color, Combination: o.Mana})
 		activation := abilityPayment(o.Object, ability, spendOn(w, p, ability)).Keeping(want.Symbols)
 		activation = announceHybrid(g, p, o.Object, activation, func(half payment.Payment, _ model.Color) int {
 			return rankPayable(offer.helpsPaying(o, half.Cost().Mana))
@@ -398,7 +411,7 @@ func (f offering) waysWhere(wanted func(model.ObjectID, manaOption, funds) bool)
 		others := f.without(i) // once for all its ways
 		for _, o := range s.options {
 			if f.helps(s.id, others, o, o.asks, wanted) {
-				options = append(options, choices.Option{Kind: choices.OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
+				options = append(options, o.offered(s.id))
 			}
 		}
 		if f.limit.stays != nil {
@@ -415,7 +428,7 @@ func (f offering) helpsPaying(offered choices.Option, asks model.ManaCost) bool 
 			continue
 		}
 		return slices.ContainsFunc(s.options, func(o manaOption) bool {
-			return o.ability == offered.Number && o.color == offered.Color && f.helps(s.id, f.without(i), o, asks, func(model.ObjectID, manaOption, funds) bool { return true })
+			return o.offered(s.id) == offered && f.helps(s.id, f.without(i), o, asks, func(model.ObjectID, manaOption, funds) bool { return true })
 		})
 	}
 	return false
@@ -510,18 +523,18 @@ func preventing(g Asks, ways []manaOption, d model.ProposedDamage) {
 	}
 }
 
-// appendWays appends the ways player p can activate the mana ability of the index: one for each color, or type of mana (106.1b), it lets them choose, with the mana it then adds (605.3b),
-// and one for an ability that makes no choice.
+// appendWays appends the ways player p can activate the mana ability of the index: one for each color, or type of mana (106.1b), it lets them choose, or for each combination of colors for one that adds
+// mana in any combination of them, with the mana it then adds (605.3b), and one for an ability that makes no choice.
 func appendWays(ways []manaOption, w *world.State, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef, index int) []manaOption {
 	if !permitted(w, p, id, a) {
 		return ways
 	}
-	for color := model.Color(0); color <= model.ColorColorless; color++ {
-		added, err := manaAdded(w, p, id, a, ManaChoice{Ability: index, Color: color})
+	for choice := range manaChoices(w, p, id, a, index) {
+		added, err := manaAdded(w, p, id, a, choice)
 		if err != nil {
 			continue
 		}
-		way := manaOption{ability: index, color: color, mana: added, life: a.Cost.LifeFor(0), damage: a.Damage, sacrifice: a.Cost.SacrificeSelf, irreversible: irreversible(a)}
+		way := manaOption{ability: index, color: choice.Color, combination: choice.Combination, mana: added, life: a.Cost.LifeFor(0), damage: a.Damage, sacrifice: a.Cost.SacrificeSelf, irreversible: irreversible(a)}
 		if !a.Terms.IsZero() {
 			way.terms = &a.Terms
 		}
@@ -555,6 +568,9 @@ func CheckTap(w *world.State, g Asks, id model.ObjectID) error {
 
 // manaAdded returns the mana the ability of the permanent adds for player p with the choice they made, or why the choice is illegal.
 func manaAdded(w *world.State, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
+	if ability.Kind == model.ManaAbilityKindAnyCombination {
+		return inCombination(choice.Combination, timesAdded(w, p, id, ability))
+	}
 	mana, err := manaOfKind(w, p, id, ability, choice)
 	if err != nil {
 		return model.Mana{}, err
@@ -600,6 +616,7 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 			return model.Mana{}, nil // 607.5a: it chose no color, so the ability adds nothing
 		}
 		return oneOf(colors, choice.Color)
+	case model.ManaAbilityKindAnyCombination: // [manaAdded] reads the mana chosen, not a kind added several times over
 	}
 	return model.Mana{}, nil
 }
@@ -647,6 +664,7 @@ func activateManaAbility(w *world.State, g Asks, p model.PlayerID, id model.Obje
 // addMana adds the mana to player p's pool, and notes it in additions, if it isn't nil.
 func addMana(w *world.State, p model.PlayerID, a manaAddition, additions *[]manaAddition) {
 	w.Players.AddMana(p, a.mana, a.terms, a.source)
+	w.Layers.ChangedIfRead(layers.ManaPools)
 	if additions != nil {
 		*additions = append(*additions, a)
 	}

@@ -110,6 +110,7 @@ Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
 Carnage Tyrant
+Carnelian Orb of Dragonkind
 Carrion Feeder
 Cascade Bluffs
 Castle Locthwain
@@ -588,6 +589,7 @@ Nyxborn Rollicker
 Ob Nixilis, the Ascended
 Occult Epiphany
 Okoye, Mighty and Adored
+Omnath, Locus of the Void
 Omniscience
 On the Shoulders of Giants
 One, Borg Evolved
@@ -596,6 +598,7 @@ Open the Graves
 Open the Vaults
 Opt
 Optimization Annex
+Orb of Dragonkind
 Ornithopter of Paradise
 Outpost Siege
 Overlord of the Mistmoors
