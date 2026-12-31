@@ -55,6 +55,11 @@ type AddTypes struct{ Types TypeSet }
 
 func (AddTypes) isMod() {}
 
+// NotACreature is "isn't a creature" (613.1d): the creature card type leaves the object's type line, and with it the creature types, unless it is a kindred too (205.1a).
+type NotACreature struct{}
+
+func (NotACreature) isMod() {}
+
 // AddSubtypes is "is a [subtype] in addition to its other types" (613.1d): Kudo's "are Bears in addition to their other types".
 type AddSubtypes struct{ Subtypes List[string] }
 

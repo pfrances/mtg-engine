@@ -448,6 +448,8 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.AddTypes:
 		w.text("addTypes")
 		w.bits(uint64(m.Types))
+	case cardtext.NotACreature:
+		w.text("notACreature")
 	case cardtext.AddSubtypes:
 		w.text("addSubtypes")
 		w.list(m.Subtypes)
@@ -936,6 +938,8 @@ func (w *writer) modelMods(ms []model.Mod) {
 		case model.AddTypes:
 			w.text("addTypes")
 			w.bits(uint64(m.Types))
+		case model.NotACreature:
+			w.text("notACreature")
 		case model.AddSubtypes:
 			w.text("addSubtypes")
 			w.list(m.Subtypes)

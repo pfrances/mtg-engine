@@ -598,6 +598,7 @@ func generatedNames() []string {
 		"Optimization Annex",
 		"Ornithopter of Paradise",
 		"Outpost Siege",
+		"Overlord of the Mistmoors",
 		"Oversold Cemetery",
 		"Overwhelming Stampede",
 		"Own the Day",
@@ -5505,6 +5506,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "As this enchantment enters, choose Khans or Dragons.\n• Khans — At the beginning of your upkeep, exile the top card of your library. Until end of turn, you may play that card.\n• Dragons — Whenever a creature you control leaves the battlefield, this enchantment deals 1 damage to any target."}, true
+	case "Overlord of the Mistmoors":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Overlord of the Mistmoors",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Avatar", "Horror"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Impending 4—{2}{W}{W} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)\nWhenever this permanent enters or attacks, create two 2/1 white Insect creature tokens with flying."}, true
 	case "Oversold Cemetery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Oversold Cemetery",
@@ -12555,6 +12565,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Outpost Siege"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Overlord of the Mistmoors":
+		return printed{
+			Name: "Overlord of the Mistmoors", Layout: "normal",
+			Faces:         []string{"Overlord of the Mistmoors"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Impending"},
 		}, true
 	case "Oversold Cemetery":
 		return printed{

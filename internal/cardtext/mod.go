@@ -91,6 +91,13 @@ func (AddTypes) Layer() Layer { return LayerType }
 
 func (AddTypes) isMod() {}
 
+// NotACreature is [model.NotACreature].
+type NotACreature struct{}
+
+func (NotACreature) Layer() Layer { return LayerType }
+
+func (NotACreature) isMod() {}
+
 // AddSubtypes is [model.AddSubtypes].
 type AddSubtypes struct{ Subtypes model.List[string] }
 
@@ -223,6 +230,8 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 		return SetCreatureTypes{m.Types}, true
 	case model.AddTypes:
 		return AddTypes{m.Types}, true
+	case model.NotACreature:
+		return NotACreature{}, true
 	case model.AddSubtypes:
 		return AddSubtypes{m.Subtypes}, true
 	case model.AddChosenType:
@@ -264,7 +273,7 @@ func Reading(m Mod) (value model.Value[model.PT], reads bool) {
 		return m.PT, m.Reads
 	case ModifyPT:
 		return m.PT, m.Reads
-	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
 	}
 	return value, false
 }
@@ -281,7 +290,7 @@ func Bound(m Mod, read model.PT) Mod {
 		if s.Reads {
 			return ModifyPT{PT: model.Fixed(read)}
 		}
-	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
 	}
 	return m
 }

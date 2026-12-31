@@ -29,6 +29,11 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		c.Subtypes = creatureTypesAs(c.Subtypes, m.Types)
 	case cardtext.AddTypes:
 		c.Types |= m.Types
+	case cardtext.NotACreature:
+		c.Types &^= model.NewTypeSet(model.CardTypeCreature)
+		if !c.Types.Has(model.CardTypeKindred) {
+			c.Subtypes = creatureTypesAs(c.Subtypes, model.List[string]{}) // 205.1a
+		}
 	case cardtext.AddSubtypes:
 		c.Subtypes = subtypesWith(c.Subtypes, m.Subtypes)
 	case cardtext.AddChosenType:

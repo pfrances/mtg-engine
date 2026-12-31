@@ -36,8 +36,8 @@ func (k AlternativeCostKind) sampleTypes() []TypeLine {
 		return []TypeLine{bestowedTypeLine()}
 	case AlternativeCostKindFlashback:
 		return spellTypeLines("") // 702.34a
-	case AlternativeCostKindWarp, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect,
-		AlternativeCostKindRatherThanPayingManaCost:
+	case AlternativeCostKindWarp, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
+		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
 	return cardTypeLines()
 }

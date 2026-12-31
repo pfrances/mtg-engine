@@ -344,7 +344,7 @@ func All() []*model.OracleCard {
 		elvishMystic(), fyndhornElves(), llanowarTribe(), gigantosaurus(), terrianWorldTyrant(), paradiseDruid(), ilysianCaryatid(), tranquilThicket(), carnageTyrant(), steelLeafChampion(), yevaNaturesHerald(),
 		beastWhisperer(), managorgerHydra(), arastaOfTheEndlessWeb(), curiousAltisaur(), ripjawRaptor(), verdantSunsAvatar(), surrakAndGoreclaw(), regalImperiosaur(), hulkingRaptor(), rhonassMonument(), elderGargaroth(),
 		elementalBond(), garruksPackleader(), colossalMajesty(), garruksUprising(), goreclawTerrorOfQalSisma(), ghaltaPrimalHunger(), surrakTheHuntCaller(),
-		shamanicRevelation(), overwhelmingStampede(), rishkarsExpertise(), thickestInTheThicket(), monstrousOnslaught(),
+		shamanicRevelation(), overwhelmingStampede(), overlordOfTheMistmoors(), rishkarsExpertise(), thickestInTheThicket(), monstrousOnslaught(),
 		biteDown(), thrashingBrontodon(), whiptongueHydra(), scavengingOoze(), scavengerGrounds(), witchsClinic(), tamiyosSafekeeping(), rishkarPeemaRenegade(), rhonasTheIndomitable(), unnaturalGrowth(), lootExuberantExplorer(), clifftopLookout(), dungroveElder(),
 		badMoon(), deathBaron(), lordOfTheAccursed(), lordOfTheUndead(), undeadWarchief(), lilianasMastery(), cemeteryReaper(),
 		graveTitan(), drakusethMawOfFlames(), moanOfTheUnhallowed(), armyOfTheDamned(), josuVessLichKnight(), necroticHex(), syphonFlesh(), ghoulcallerGisa(),
