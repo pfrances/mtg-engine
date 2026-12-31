@@ -146,8 +146,35 @@ func ranGoTest(record string) bool {
 	return err == nil && strings.Contains(string(b), "\ntest ")
 }
 
+// held reports whether the one directory under tmp is locked.
+func held(t *testing.T, tmp string) bool {
+	t.Helper()
+	entries, err := os.ReadDir(tmp)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("want one directory under %s: %v %v", tmp, entries, err)
+	}
+	d, err := os.Open(filepath.Join(tmp, entries[0].Name()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.Close() }()
+	return syscall.Flock(int(d.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil
+}
+
+// marked reports whether the one directory under tmp holds the marker of a run.
+func marked(t *testing.T, tmp string) bool {
+	t.Helper()
+	found, err := filepath.Glob(filepath.Join(tmp, "*", ".mtg-run"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(found) == 1
+}
+
 // TestHeavyRunWaitsForASlot starts each heavy script while both slots are held: it says it
 // waits, and for whom, runs no go test, and runs it once a slot is freed.
+// percommit.sh and mutate.sh hold and mark their temporary directory meanwhile, as wt-clean.sh
+// reads it.
 func TestHeavyRunWaitsForASlot(t *testing.T) {
 	t.Parallel()
 	for _, script := range []string{"percommit.sh", "bench.sh", "mutate.sh"} {
@@ -167,6 +194,12 @@ func TestHeavyRunWaitsForASlot(t *testing.T) {
 			until(t, "said it waits", r.waits)
 			if ranGoTest(record) {
 				t.Errorf("%s ran go test while it waited:\n%s", script, r.said())
+			}
+			if script != "bench.sh" && !held(t, tmp) {
+				t.Errorf("%s holds no directory under $TMPDIR:\n%s", script, r.said())
+			}
+			if script != "bench.sh" && !marked(t, tmp) {
+				t.Errorf("%s marks no directory under $TMPDIR:\n%s", script, r.said())
 			}
 			free()
 			said := r.end()

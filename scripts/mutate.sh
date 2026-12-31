@@ -67,6 +67,7 @@ ulimit -v 8000000
 # shellcheck source=scripts/run-lock.sh
 . "$(dirname "${BASH_SOURCE[0]}")/run-lock.sh"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/mutate.XXXXXX")
+hold_dir "$tmp"
 wt=$tmp/tree
 trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree prune' EXIT
 git worktree add -q --detach "$wt" HEAD >/dev/null 2>&1 || { echo "cannot create $wt" >&2; exit 2; }

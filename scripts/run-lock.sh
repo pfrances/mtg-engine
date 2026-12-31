@@ -32,3 +32,12 @@ take_slot() {
 		sleep 1
 	done
 }
+
+# hold_dir <dir>: locks the run's temporary directory until the run and the processes it
+# started end, and marks it with .mtg-run as made by a run: wt-clean.sh removes such a
+# directory, left by a killed run, only unlocked and on that proof.
+hold_dir() {
+	local fd
+	exec {fd}<"$1" && flock -n "$fd" || { echo "cannot lock $1" >&2; exit 2; }
+	: >"$1/.mtg-run" || exit 2
+}

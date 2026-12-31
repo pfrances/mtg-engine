@@ -39,6 +39,7 @@ scripts=$(cd "$(dirname "$0")" && pwd) || exit 2
 # shellcheck source=scripts/run-lock.sh
 . "$scripts/run-lock.sh"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/percommit.XXXXXX")
+hold_dir "$tmp"
 wt=$tmp/tree
 trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree prune' EXIT
 git worktree add -q --detach "$wt" "${shas%%$'\n'*}" >/dev/null 2>&1 || { echo "cannot create $wt" >&2; exit 2; }

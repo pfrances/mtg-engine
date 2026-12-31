@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -754,5 +755,135 @@ func TestWtCleanCacheUnderLimit(t *testing.T) {
 	}
 	if strings.Contains(out, "cache") {
 		t.Errorf("-f reports a cache under its limit\n%s", out)
+	}
+}
+
+// throwaway makes <tmp>/<run>/tree, a worktree of the clone as percommit.sh and mutate.sh make
+// theirs, all of it last changed two hours ago, and returns <tmp>/<run>.
+func (f *fixture) throwaway(tmp, run string) string {
+	f.t.Helper()
+	dir := filepath.Join(tmp, run)
+	f.run(f.clone, "git", "worktree", "add", "-q", "--detach", filepath.Join(dir, "tree"), "HEAD")
+	f.ageAll(dir, "2 hours ago")
+	return dir
+}
+
+// ageAll sets the time of the directory and all it holds to when, a date touch -d reads.
+func (f *fixture) ageAll(dir, when string) {
+	f.t.Helper()
+	f.run(f.clone, "find", dir, "-exec", "touch", "-h", "-d", when, "{}", "+")
+}
+
+// mark leaves in dir the marker a run writes in its temporary directory, and returns dir.
+func (f *fixture) mark(dir string) string {
+	f.t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, ".mtg-run"), nil, 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	f.ageAll(dir, "2 hours ago")
+	return dir
+}
+
+// leftover makes the directory of the path under tmp, holding the file of the name when one is
+// given, all of it last changed two hours ago, and returns it.
+func (f *fixture) leftover(tmp, path, name, content string) string {
+	f.t.Helper()
+	dir := filepath.Join(tmp, path)
+	if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(name)), 0o700); err != nil {
+		f.t.Fatal(err)
+	}
+	if name != "" {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+	f.ageAll(dir, "2 hours ago")
+	return dir
+}
+
+// TestWtCleanLeftovers runs wt-clean.sh on the temporary directories of percommit.sh and
+// mutate.sh. Left by a killed run, unused for hours, they are removed by -f, their worktree
+// with them: one git still registers, under $TMPDIR or not, one it no longer does, and an empty
+// one. A run marks its directory; one without the marker, left by an older run, is removed only
+// when it holds nothing but what the script makes. So a directory of the user's, whose name alone
+// matches, stays. One stays too that a process works in, that its run holds, that just changed or
+// whose worktree is locked; so does one holding the worktree of another repository, and one of
+// another name. The dry run removes nothing and says what -f removes.
+func TestWtCleanLeftovers(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	root := filepath.Dir(f.clone)
+	tmp := filepath.Join(root, "tmp")
+	marked := f.mark(f.leftover(tmp, "percommit.Aa11Aa", "anything", "x\n"))
+	registered := f.mark(f.throwaway(tmp, "percommit.Ii99Ii"))
+	elsewhere := f.throwaway(filepath.Join(root, "other-tmp"), "mutate.Bb22Bb")
+	unregistered := f.leftover(tmp, "percommit.Cc33Cc", "log", "ok\n")
+	empty := f.leftover(tmp, "mutate.Dd44Dd", "", "")
+	older := f.throwaway(tmp, "mutate.Jj00Jj")
+	f.leftover(tmp, "mutate.Jj00Jj", "mutant", "x\n")
+	f.leftover(tmp, "mutate.Jj00Jj", "cover.out", "mode: set\n")
+	removed := []string{marked, registered, elsewhere, unregistered, empty, older}
+
+	worked := f.mark(f.throwaway(tmp, "mutate.Ee55Ee"))
+	f.start(filepath.Join(worked, "tree"))
+	heldDir := f.mark(f.throwaway(tmp, "percommit.Ff66Ff"))
+	d, err := os.Open(filepath.Clean(heldDir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d.Close() })
+	if err := syscall.Flock(int(d.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	recent := f.leftover(tmp, "mutate.Gg77Gg", "mutant", "x\n")
+	f.ageAll(filepath.Join(recent, "mutant"), "29 minutes ago")
+	locked := f.mark(f.throwaway(tmp, "mutate.Kk11Kk"))
+	f.run(f.clone, "git", "worktree", "lock", "--reason", "inspecting", filepath.Join(locked, "tree"))
+	notes := f.leftover(tmp, "percommit.review", "notes.md", "mine\n")
+	tables := f.leftover(tmp, "mutate.tables", "rows.tsv", "mine\n")
+	otherScript := f.leftover(tmp, "mutate.Ll22Ll", "log", "mine\n")
+	plainTree := f.leftover(tmp, "percommit.Mm33Mm", "tree/notes.md", "mine\n")
+	logDir := f.leftover(tmp, "percommit.output", "log/notes.md", "mine\n")
+	mine := f.throwaway(filepath.Join(root, "work"), "mutate.mine01")
+	f.leftover(filepath.Join(root, "work"), "mutate.mine01", "notes.md", "mine\n")
+	foreign := f.leftover(tmp, "percommit.Hh88Hh", "tree/.git", "gitdir: /elsewhere/.git/worktrees/tree\n")
+	unnamed := f.leftover(tmp, "percommit.notes", "log", "ok\n")
+	said := []string{worked, heldDir, recent, locked, notes, tables, otherScript, plainTree, logDir, mine}
+	kept := append([]string{foreign, unnamed}, said...)
+
+	dry := f.wtClean()
+	for _, dir := range append(removed, kept...) {
+		if _, err := os.Stat(dir); err != nil {
+			t.Errorf("the dry run removed %s\n%s", dir, dry)
+		}
+	}
+	for _, dir := range removed {
+		if got := f.line(dry, dir); got[0] != "remove" {
+			t.Errorf("the dry run's line of %s = %q, want remove\n%s", dir, got, dry)
+		}
+	}
+	for _, dir := range said {
+		if got := f.line(dry, dir); got[0] != "keep" {
+			t.Errorf("the dry run's line of %s = %q, want keep\n%s", dir, got, dry)
+		}
+	}
+
+	out := f.wtClean("-f")
+
+	for _, dir := range removed {
+		if _, err := os.Stat(dir); err == nil {
+			t.Errorf("-f kept %s\n%s", dir, out)
+		}
+	}
+	for _, dir := range kept {
+		if _, err := os.Stat(dir); err != nil {
+			t.Errorf("-f removed %s\n%s", dir, out)
+		}
+	}
+	registrations := f.run(f.clone, "git", "worktree", "list", "--porcelain")
+	for _, dir := range []string{registered, elsewhere} {
+		if strings.Contains(registrations, dir) {
+			t.Errorf("-f left the worktree of %s registered\n%s", dir, registrations)
+		}
 	}
 }
