@@ -136,10 +136,10 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err := s.check(); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
-	g.turn.StartAt(s.Turn, s.Active, s.Step)
-	g.batch.Begin() // one batch, so that the game settles once everything is in place
+	g.world.Turn.StartAt(s.Turn, s.Active, s.Step)
+	g.world.Batch.Begin() // one batch, so that the game settles once everything is in place
 	err = putStart(g, s)
-	g.batch.End((*batchPort)(g))
+	g.world.End((*asks)(g))
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
@@ -282,14 +282,14 @@ func putCommanders(g *Game, p model.PlayerID, commanders []Commander) error {
 			return fmt.Errorf("commander %s: %w", c.Card, err)
 		}
 		if id == 0 {
-			id = zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, true), model.ZoneCommand, p)
+			id = zonechange.PutCard(&g.world, g.world.Objects.NewCard(def, p, true), model.ZoneCommand, p)
 		}
-		o := g.objects.Object(id)
-		g.objects.SetCommander(id, c.Casts)
-		g.objects.SetStayedOutOfCommandZone(id, o.Zone == model.ZoneGraveyard || o.Zone == model.ZoneExile)
+		o := g.world.Objects.Object(id)
+		g.world.Objects.SetCommander(id, c.Casts)
+		g.world.Objects.SetStayedOutOfCommandZone(id, o.Zone == model.ZoneGraveyard || o.Zone == model.ZoneExile)
 		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
 			if n > 0 { // a game notes only a commander that dealt the player damage
-				g.players.AddCommanderDamage(q, o.Card(), n)
+				g.world.Players.AddCommanderDamage(q, o.Card(), n)
 			}
 		}
 	}
@@ -300,8 +300,8 @@ func putCommanders(g *Game, p model.PlayerID, commanders []Commander) error {
 // It returns an error for two, as a commander is one card (903.3).
 func listedObject(g *Game, p model.PlayerID, def *cardtext.Entry) (model.ObjectID, error) {
 	var found model.ObjectID
-	for id := range g.objects.IDs() { // object 0 is of no card, whose entry is none
-		if c := g.objects.Card(g.objects.Object(id).Card()); c.Entry() != def || c.Owner() != p || c.IsToken() {
+	for id := range g.world.Objects.IDs() { // object 0 is of no card, whose entry is none
+		if c := g.world.Objects.Card(g.world.Objects.Object(id).Card()); c.Entry() != def || c.Owner() != p || c.IsToken() {
 			continue
 		}
 		if found != 0 {
@@ -319,9 +319,9 @@ func putPermanent(g *Game, permanent Permanent) error {
 	if !ok {
 		return fmt.Errorf("card %s: %w", permanent.Card, ErrUnknownCard)
 	}
-	c := g.objects.NewCard(def, permanent.Owner, false)
+	c := g.world.Objects.NewCard(def, permanent.Owner, false)
 	if permanent.Token {
-		g.objects.MarkToken(c)
+		g.world.Objects.MarkToken(c)
 	}
 	face := model.FormNormal
 	if permanent.BackFaceUp {
@@ -330,19 +330,19 @@ func putPermanent(g *Game, permanent Permanent) error {
 			return errors.New("its back face is up, and it has none (712.1)")
 		}
 	}
-	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(model.CardTypeInstant) || t.Has(model.CardTypeSorcery) {
+	if t := layers.FaceIn(g.world.Objects.Card(c).Entry(), face).Types; t.Has(model.CardTypeInstant) || t.Has(model.CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
-	id := zonechange.PutCard((*zoneChangesPort)(g), c, model.ZoneBattlefield, permanent.EnteredUnder)
+	id := zonechange.PutCard(&g.world, c, model.ZoneBattlefield, permanent.EnteredUnder)
 	if permanent.BackFaceUp {
 		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
 	}
 	for kind, n := range permanent.Counters.All() {
 		counters.Add((*countersPort)(g), id, kind, n)
 	}
-	g.objects.SetTapped(id, permanent.Tapped)
-	g.objects.MarkDamage(id, permanent.Damage)
-	g.objects.SetAttachedTo(id, permanent.AttachedTo) // its timestamp, after its host's, is that of its attachment (613.7e)
+	g.world.Objects.SetTapped(id, permanent.Tapped)
+	g.world.Objects.MarkDamage(id, permanent.Damage)
+	g.world.Objects.SetAttachedTo(id, permanent.AttachedTo) // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
 }
 
@@ -352,7 +352,7 @@ func putPermanent(g *Game, permanent Permanent) error {
 // It returns why a permanent can't be as the start says, the control of each read as the layers make it.
 func noteSummoningSickness(g *Game, s Start) error {
 	if s.Step > model.StepUntap {
-		g.players.TurnBegan(s.Active, s.Turn)
+		g.world.Players.TurnBegan(s.Active, s.Turn)
 	}
 	for i, permanent := range s.Battlefield {
 		id := permanentID(i)
@@ -363,11 +363,11 @@ func noteSummoningSickness(g *Game, s Start) error {
 		case !permanent.SummoningSick && o.Controller != s.Active && s.Turn == 1:
 			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, permanent.Card, o.Controller)
 		}
-		g.objects.SetControlledSinceTurn(id, 0)
+		g.world.Objects.SetControlledSinceTurn(id, 0)
 		if permanent.SummoningSick {
-			g.objects.SetControlledSinceTurn(id, s.Turn)
+			g.world.Objects.SetControlledSinceTurn(id, s.Turn)
 		} else {
-			g.objects.SetEnteredBeforeTheGame(id)
+			g.world.Objects.SetEnteredBeforeTheGame(id)
 		}
 	}
 	return nil
@@ -375,9 +375,9 @@ func noteSummoningSickness(g *Game, s Start) error {
 
 // putPlayer gives player p their life total and counters, and puts their cards in their zones, each list from its first card.
 func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
-	g.players.StartWithLife(p, ps.Life)
-	g.layers.ChangedIfRead(layers.LifeTotals)
-	g.players.StartWithCounters(p, ps.Counters)
+	g.world.Players.StartWithLife(p, ps.Life)
+	g.world.Layers.ChangedIfRead(layers.LifeTotals)
+	g.world.Players.StartWithCounters(p, ps.Counters)
 	zones := []struct {
 		name  string
 		zone  model.Zone
@@ -389,7 +389,7 @@ func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
 			if !ok {
 				return fmt.Errorf("%s card %s: %w", z.name, name, ErrUnknownCard)
 			}
-			zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, false), z.zone, p)
+			zonechange.PutCard(&g.world, g.world.Objects.NewCard(def, p, false), z.zone, p)
 		}
 	}
 	return nil
@@ -400,8 +400,8 @@ func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
 // What the start says came under the next player's control in its turn came under it before their turn began (302.6). Another player's permanent keeps its turn:
 // at turn 1 the one before is 0, which no player who has had no turn controls a permanent since.
 func beginNextTurn(g *Game) {
-	next := g.players.NextInGame(g.turn.Active())
-	g.objects.EnteredATurnEarlier(g.turn.Number(), next, g.controller)
-	g.turn.StepBack()
-	g.turn.BeginTurn((*turnPort)(g))
+	next := g.world.Players.NextInGame(g.world.Turn.Active())
+	g.world.Objects.EnteredATurnEarlier(g.world.Turn.Number(), next, g.controller)
+	g.world.Turn.StepBack()
+	g.world.Turn.BeginTurn((*turnPort)(g))
 }

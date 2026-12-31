@@ -8,6 +8,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
@@ -16,24 +17,24 @@ import (
 // payingPort is the game as its costs and mana abilities ask it.
 type payingPort Game
 
-func (g *payingPort) InGame(p model.PlayerID) bool     { return g.players.InGame(p) }
-func (g *payingPort) Pool(p model.PlayerID) model.Mana { return g.players.Pool(p) }
+func (g *payingPort) InGame(p model.PlayerID) bool     { return g.world.InGame(p) }
+func (g *payingPort) Pool(p model.PlayerID) model.Mana { return g.world.Players.Pool(p) }
 func (g *payingPort) Allows(p model.PlayerID, terms model.ManaTerms, use model.ManaUse) bool {
 	return terms.Allows((*Game)(g).view(0, p), use)
 }
 func (g *payingPort) SpendablePool(p model.PlayerID, use model.ManaUse) model.Mana {
-	return g.players.SpendablePool(p, func(t model.ManaTerms) bool { return g.Allows(p, t, use) })
+	return g.world.Players.SpendablePool(p, func(t model.ManaTerms) bool { return g.Allows(p, t, use) })
 }
 func (g *payingPort) PayableLife(p model.PlayerID) int {
-	return g.players.PayableLife((*playersPort)(g), p)
+	return g.world.Players.PayableLife((*playersPort)(g), p)
 }
 func (g *payingPort) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms, source model.ObjectID) {
-	g.players.AddMana(p, m, terms, source)
+	g.world.Players.AddMana(p, m, terms, source)
 }
 
 // SpendMana takes the mana out of the player's pool, spent on the use, and has the riders it triggers wait to be put on the stack (603.3).
 func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse) {
-	g.players.SpendMana(p, m, players.Spending{
+	g.world.Players.SpendMana(p, m, players.Spending{
 		Allows:   func(t model.ManaTerms) bool { return g.Allows(p, t, use) },
 		Triggers: func(r *model.ManaRider, source model.ObjectID) bool { return r.On((*Game)(g).view(source, p), use) },
 		Fire: func(r *model.ManaRider, source model.ObjectID) {
@@ -41,31 +42,35 @@ func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse
 		},
 	})
 }
-func (g *payingPort) SavePool(p model.PlayerID) (restore func()) { return g.players.SavePool(p) }
-func (g *payingPort) LoseLife(p model.PlayerID, n int)           { g.players.LoseLife((*playersPort)(g), p, n) }
-func (g *payingPort) SetColorsSpent(id model.ObjectID, c model.Colors) {
-	g.objects.SetColorsSpent(id, c)
+func (g *payingPort) SavePool(p model.PlayerID) (restore func()) { return g.world.Players.SavePool(p) }
+func (g *payingPort) LoseLife(p model.PlayerID, n int) {
+	g.world.Players.LoseLife((*playersPort)(g), p, n)
 }
-func (g *payingPort) Battlefield() []model.ObjectID { return g.objects.Battlefield() }
-func (g *payingPort) Exiled() []model.ObjectID      { return g.objects.Exiled() }
-func (g *payingPort) Tapped(id model.ObjectID) bool { return g.objects.Object(id).Tapped() }
+func (g *payingPort) SetColorsSpent(id model.ObjectID, c model.Colors) {
+	g.world.Objects.SetColorsSpent(id, c)
+}
+func (g *payingPort) Battlefield() []model.ObjectID { return g.world.Battlefield() }
+func (g *payingPort) Exiled() []model.ObjectID      { return g.world.Objects.Exiled() }
+func (g *payingPort) Tapped(id model.ObjectID) bool { return g.world.Objects.Object(id).Tapped() }
 func (g *payingPort) CountersOn(id model.ObjectID) model.Counters {
-	return g.objects.Object(id).Counters
+	return g.world.Objects.Object(id).Counters
 }
 func (g *payingPort) CardColorIdentity(c model.CardID) model.Colors {
-	return g.objects.Card(c).Entry().ColorIdentity
+	return g.world.Objects.Card(c).Entry().ColorIdentity
 }
 
 func (g *payingPort) Characteristics(id model.ObjectID) layers.Characteristics {
-	return (*Game)(g).characteristics(id)
+	return g.world.Characteristics(id)
 }
-func (g *payingPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
-func (g *payingPort) Object(id model.ObjectID) model.Object       { return (*Game)(g).objectOf(id) }
-func (g *payingPort) StaticsApply() bool                          { return g.layers.Summary((*layersPort)(g)).Layered != 0 }
-func (g *payingPort) Report(err error)                            { g.checks.Report(err) }
-func (g *payingPort) RecomputesTapping() bool                     { return (*Game)(g).recomputes(&g.sampled.tapping) }
+func (g *payingPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
+func (g *payingPort) Object(id model.ObjectID) model.Object       { return g.world.Object(id) }
+func (g *payingPort) StaticsApply() bool {
+	return g.world.Layers.Summary((*layersPort)(g)).Layered != 0
+}
+func (g *payingPort) Report(err error)        { g.checks.Report(err) }
+func (g *payingPort) RecomputesTapping() bool { return g.world.Checks.Sampled(&g.world.Checks.Tapping) }
 func (g *payingPort) Controls(p model.PlayerID, id model.ObjectID) bool {
-	return g.permanents.Controls((*permanentsPort)(g), p, id)
+	return permanents.Controls(&g.world, p, id)
 }
 func (g *payingPort) View(source model.ObjectID, you model.PlayerID) model.View {
 	return (*Game)(g).view(source, you)
@@ -75,40 +80,42 @@ func (g *payingPort) Matcher(source model.ObjectID, you model.PlayerID) func(*mo
 	return (*Game)(g).view(source, you).matches
 }
 func (g *payingPort) SpendAsThough(p model.PlayerID) model.SpendAsThough {
-	return g.effects.SpendingNow((*effectsPort)(g), p)
+	return g.world.Effects.SpendingNow((*effectsPort)(g), p)
 }
 
-func (g *payingPort) HasPriority(p model.PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
-func (g *payingPort) RetainPriority()                   { (*Game)(g).retainPriority() }
+func (g *payingPort) HasPriority(p model.PlayerID) bool {
+	return g.world.Turn.HasPriority((*turnPort)(g), p)
+}
+func (g *payingPort) RetainPriority() { (*Game)(g).retainPriority() }
 
-func (g *payingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
+func (g *payingPort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
 
 func (g *payingPort) SetTapped(id model.ObjectID, tapped bool) {
-	g.permanents.SetTapped((*permanentsPort)(g), id, tapped)
+	permanents.SetTapped(&g.world, (*asks)(g), id, tapped)
 }
 
 func (g *payingPort) SupposeTapped(ids []model.ObjectID, read func()) {
-	g.permanents.SupposeTapped((*permanentsPort)(g), ids, read)
+	permanents.SupposeTapped(&g.world, ids, read)
 }
 
 func (g *payingPort) IsSummoningSick(id model.ObjectID) bool {
-	return g.permanents.IsSummoningSick((*permanentsPort)(g), id)
+	return permanents.IsSummoningSick(&g.world, id)
 }
-func (g *payingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.objects.Hand(p) }
+func (g *payingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.world.Objects.Hand(p) }
 func (g *payingPort) Discard(ids ...model.ObjectID) {
 	discarding.Cards((*discardingPort)(g), model.DiscardCauseCost, ids...)
 }
 
 func (g *payingPort) Exile(id model.ObjectID) {
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
+	zonechange.Move(&g.world, (*asks)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
 }
 
 func (g *payingPort) Sacrifice(ids ...model.ObjectID) {
-	g.permanents.Sacrifice((*permanentsPort)(g), ids...)
+	g.permanents.Sacrifice((*asks)(g), ids...)
 }
 
 func (g *payingPort) ReturnToHand(ids ...model.ObjectID) {
-	zonechange.MoveOrCease((*zoneChangesPort)(g), ids, model.ZoneHand, func(model.ObjectID) bool { return true })
+	zonechange.MoveOrCease(&g.world, (*asks)(g), ids, model.ZoneHand, func(model.ObjectID) bool { return true })
 }
 
 func (g *payingPort) Puttable(p model.ProposedCounters) model.Counters {

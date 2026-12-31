@@ -27,9 +27,9 @@ func TestRule506_4_APlaneswalkerThatStaysRemovedFromCombatIsListedOnceHoweverOft
 	before := g.Fingerprint()
 
 	for range 2 { // a batch with no event still settles the game once the layers are told of a change
-		g.layers.Changed()
-		g.batch.Begin()
-		g.batch.End((*batchPort)(g))
+		g.world.Layers.Changed()
+		g.world.Batch.Begin()
+		g.world.End((*asks)(g))
 	}
 
 	if after := g.Fingerprint(); after != before {

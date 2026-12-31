@@ -14,10 +14,7 @@ import (
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/combat"
-	"mtg-engine/engine/internal/continuous"
-	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/knowing"
-	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/monarch"
 	"mtg-engine/engine/internal/objects"
@@ -28,6 +25,7 @@ import (
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/turn"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
 
@@ -51,17 +49,12 @@ var ErrNoPriority = rules.ErrNoPriority
 var ErrNoSuchPermanent = rules.ErrNoSuchPermanent
 
 type Game struct {
-	format  model.Format
-	players players.Players
-	turn    turn.Turn
+	format model.Format
+	// world is the state the mechanics share.
+	world world.State
 	// outcome is whether the game is over and who won it.
 	outcome players.Outcome
-	objects objects.Table
-	// batch is what happens at once (603.2), after which the game settles.
-	batch eventbatch.Batch
-	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
-	layers layers.Layers
-	combat combat.Combat
+	combat  combat.Combat
 	// monarch is the player who is the monarch (726), if any.
 	monarch monarch.Monarch
 	// knowledge is what the players know of the cards in the hidden zones and of those exiled face down, besides what the rules let them look at at any time.
@@ -72,8 +65,6 @@ type Game struct {
 	casting casting.Casting
 	// stackResolving keeps whether a spell or ability is resolving.
 	stackResolving resolving.Resolving
-	// effects are the continuous effects resolutions create.
-	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
 	triggers triggering.Abilities
 	catalog  *Catalog
@@ -82,8 +73,6 @@ type Game struct {
 
 	driver driver
 	checks Checks
-	// sampled counts the reads of the game's own fast paths that [Checks.RecomputeEvery] samples.
-	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *choices.Choice
 	// tellingGoaded is whether the game is telling whether a permanent is goaded ([Game.IsGoaded]), which a card's read of it can't start again from inside.
@@ -141,8 +130,8 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
-	for p := range g.players.Count() {
-		g.players.StartWithLife(p, cfg.Format.StartingLife(len(decks)))
+	for p := range g.world.Players.Count() {
+		g.world.Players.StartWithLife(p, cfg.Format.StartingLife(len(decks)))
 		if err := opening.PutDeck((*openingPort)(g), p, opening.Deck(decks[p])); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
@@ -166,18 +155,21 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 	}
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
-		format:  cfg.Format,
-		players: players.New(n),
-		turn:    turn.New(),
-		objects: objects.NewTable(n),
+		format: cfg.Format,
+		world: world.State{
+			Objects: objects.NewTable(n),
+			Players: players.New(n),
+			Turn:    turn.New(),
+		},
 		catalog: cfg.Catalog,
 		pcg:     pcg,
 
 		driver: driver{unreplayable: cfg.Unreplayable, actsKept: actsKept},
-		checks: cfg.Checks,
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}
+	g.world.Bind((*viewerPort)(g))
+	g.setChecks(cfg.Checks)
 	g.SetChooser(cfg.Chooser)
 	return g, nil
 }
@@ -210,11 +202,8 @@ func (g *Game) Clone() *Game {
 func (g *Game) copyTo(c *Game) {
 	old := *c
 	*c = *g
-	c.players = g.players.CopyInto(old.players)
-	c.turn = g.turn.CopyInto(old.turn)
-	c.objects = g.objects.CopyInto(old.objects)
-	c.batch = g.batch.CopyInto(old.batch)
-	c.effects = g.effects.CopyInto(old.effects)
+	c.world = g.world.CopyInto(old.world)
+	c.world.Bind((*viewerPort)(c))
 	c.triggers = g.triggers.CopyInto(old.triggers)
 	c.casting = g.casting.CopyInto(old.casting)
 	c.permanents = g.permanents.CopyInto(old.permanents)
@@ -229,12 +218,12 @@ func (g *Game) copyTo(c *Game) {
 	c.driver, c.waiting = g.driver.forCopy(), nil
 }
 
-func (g *Game) PlayerCount() int             { return int(g.players.Count()) }
-func (g *Game) ActivePlayer() model.PlayerID { return g.turn.Active() }
-func (g *Game) Step() model.Step             { return g.turn.Step() }
+func (g *Game) PlayerCount() int             { return int(g.world.Players.Count()) }
+func (g *Game) ActivePlayer() model.PlayerID { return g.world.Turn.Active() }
+func (g *Game) Step() model.Step             { return g.world.Turn.Step() }
 
 // Turn returns the number of the turn under way: the turns are numbered in the order they begin, extra turns included (500.7), from 1.
-func (g *Game) Turn() int { return g.turn.Number() }
+func (g *Game) Turn() int { return g.world.Turn.Number() }
 
 // Library returns the objects in the player's library, the last one on top; nil for an ID no player has. A token put there is among them until state-based actions
 // are performed (704.5d), though it is no card (108.2b): the card a player draws next is the last that isn't a token (121.1).
@@ -246,22 +235,22 @@ func (g *Game) Library(p model.PlayerID) []model.ObjectID {
 // Hand returns the objects in the player's hand; nil for an ID no player has.
 // The other players can't look at them (402.3): this is the referee's read, and [PlayerView.Hand] a player's.
 func (g *Game) Hand(p model.PlayerID) []model.ObjectID {
-	if !g.players.IsPlayer(p) {
+	if !g.world.Players.IsPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.objects.Hand(p))
+	return slices.Clone(g.world.Objects.Hand(p))
 }
 
 // Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
 func (g *Game) Graveyard(p model.PlayerID) []model.ObjectID {
-	if !g.players.IsPlayer(p) {
+	if !g.world.Players.IsPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.objects.Graveyard(p))
+	return slices.Clone(g.world.Objects.Graveyard(p))
 }
 
 // Exile returns the objects in exile, in the order they were exiled.
-func (g *Game) Exile() []model.ObjectID { return slices.Clone(g.objects.Exiled()) }
+func (g *Game) Exile() []model.ObjectID { return slices.Clone(g.world.Objects.Exiled()) }
 
 // IsOver reports whether the game has ended (104.1): somebody has won, or it is a draw.
 func (g *Game) IsOver() bool { return g.outcome.Over() }
@@ -278,13 +267,13 @@ func (g *Game) PassPriority() {
 
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
 func (g *Game) checkInGame(p model.PlayerID) error {
-	if !g.players.IsPlayer(p) {
+	if !g.world.Players.IsPlayer(p) {
 		return ErrUnknownPlayer
 	}
 	if g.outcome.Over() {
 		return ErrGameOver
 	}
-	if !g.players.InGame(p) {
+	if !g.world.Players.InGame(p) {
 		return ErrLeftGame
 	}
 	return nil

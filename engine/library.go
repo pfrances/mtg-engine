@@ -10,22 +10,22 @@ import (
 )
 
 func (r *resolution) LookAtTop(p model.PlayerID, n int) []model.ObjectID {
-	if r.over || !r.g.players.InGame(p) {
+	if r.over || !r.g.world.Players.InGame(p) {
 		return nil
 	}
 	return r.lookAtTop(p, n)
 }
 
 func (r *resolution) UnseenTopCards(p model.PlayerID, n int) []model.ObjectID {
-	if r.over || !r.g.players.InGame(p) {
+	if r.over || !r.g.world.Players.InGame(p) {
 		return nil
 	}
-	return r.g.objects.TopOf(p, n)
+	return r.g.world.Objects.TopOf(p, n)
 }
 
 // lookAtTop has the player look at the top n cards of their library (701.20e), and returns them, the top one first.
 func (r *resolution) lookAtTop(p model.PlayerID, n int) []model.ObjectID {
-	top := r.g.objects.TopOf(p, n)
+	top := r.g.world.Objects.TopOf(p, n)
 	r.g.knowledge.Look(p, top)
 	return top
 }
@@ -38,11 +38,11 @@ func (r *resolution) Reveal(ids ...model.ObjectID) {
 }
 
 func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {
-	if r.over || !r.g.players.InGame(p) {
+	if r.over || !r.g.world.Players.InGame(p) {
 		return
 	}
 	top := r.lookAtTop(p, n)
-	r.g.objects.ArrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
+	r.g.world.Objects.ArrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
 }
 
 // ChooseLibraryPosition has the player choose among the positions (608.2d). The position is the top if the player can't be asked.
@@ -60,7 +60,7 @@ func (r *resolution) PutIntoLibrary(how model.LibraryPlacement, ids ...model.Obj
 	if r.over {
 		return nil
 	}
-	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.world.Objects.Exists(id) || r.g.world.Objects.IsAbility(id) })
 	if how.RandomOrder {
 		return libraries.PutInRandomOrder((*librariesPort)(r.g), ids, how.At)
 	}
@@ -68,7 +68,7 @@ func (r *resolution) PutIntoLibrary(how model.LibraryPlacement, ids ...model.Obj
 	if how.At == model.LibraryPositionBottom {
 		action = model.ActionPutOnBottom
 	}
-	ids = r.inPlayersOrder(ids, r.g.objects.Owner, action)
+	ids = r.inPlayersOrder(ids, r.g.world.Objects.Owner, action)
 	return libraries.PutInOrder((*librariesPort)(r.g), ids, how.At)
 }
 
@@ -84,33 +84,33 @@ func (r *resolution) Scry(p model.PlayerID, n int) {
 	if r.over {
 		return
 	}
-	if n <= 0 || !r.g.players.InGame(p) {
+	if n <= 0 || !r.g.world.Players.InGame(p) {
 		return // 701.22b
 	}
 	bottom, top := r.lookAndChoose(p, n, model.ActionScry)
 	bottom = r.Order(p, model.Purpose{Action: model.ActionPutOnBottom}, bottom)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
-	r.g.batch.Begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
+	r.g.world.Batch.Begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
 	libraries.PutInOrder((*librariesPort)(r.g), bottom, model.LibraryPositionBottom)
-	r.g.objects.ArrangeTop(p, top)
-	r.g.batch.Record((*batchPort)(r.g), model.Scried{Player: p})
-	r.g.batch.End((*batchPort)(r.g))
+	r.g.world.Objects.ArrangeTop(p, top)
+	r.g.world.Record(model.Scried{Player: p}, (*asks)(r.g))
+	r.g.world.End((*asks)(r.g))
 }
 
 func (r *resolution) Surveil(p model.PlayerID, n int) {
 	if r.over {
 		return
 	}
-	if n <= 0 || !r.g.players.InGame(p) {
+	if n <= 0 || !r.g.world.Players.InGame(p) {
 		return // 701.25c
 	}
 	graveyard, top := r.lookAndChoose(p, n, model.ActionSurveil)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
-	r.g.batch.Begin() // what triggers on surveilling sees it complete (701.25d)
+	r.g.world.Batch.Begin() // what triggers on surveilling sees it complete (701.25d)
 	r.move(graveyard, model.ZoneGraveyard, r.isNotAbility)
-	r.g.objects.ArrangeTop(p, top)
-	r.g.batch.Record((*batchPort)(r.g), model.Surveilled{Player: p})
-	r.g.batch.End((*batchPort)(r.g))
+	r.g.world.Objects.ArrangeTop(p, top)
+	r.g.world.Record(model.Surveilled{Player: p}, (*asks)(r.g))
+	r.g.world.End((*asks)(r.g))
 }
 
 // lookAndChoose has player p look at the top n cards of their library and choose any number of them for what the action does with those chosen, scrying or surveilling:

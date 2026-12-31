@@ -11,7 +11,7 @@ func (r *resolution) Explore(id model.ObjectID) {
 		return
 	}
 	p := permanent.Controller
-	top := r.g.objects.TopOf(p, 1)
+	top := r.g.world.Objects.TopOf(p, 1)
 	r.Reveal(top...)
 	if len(top) == 1 && r.Object(top[0]).Types.Has(model.CardTypeLand) {
 		r.PutIntoHand(top...)

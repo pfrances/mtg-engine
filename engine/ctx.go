@@ -16,6 +16,7 @@ import (
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -88,9 +89,9 @@ func (g *Game) viewOfTable(into model.View, source model.ObjectID, you model.Pla
 
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id model.ObjectID) *view {
-	cast := g.objects.Object(id).Cast()
+	cast := g.world.Objects.Object(id).Cast()
 	v := &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
-	if t := g.objects.Object(id).Triggering(); t != nil && t.SourceLeftItsZone(v.source) {
+	if t := g.world.Objects.Object(id).Triggering(); t != nil && t.SourceLeftItsZone(v.source) {
 		v.sourceBecame, _ = g.foundAs(v.source) // 400.7e
 	}
 	return v
@@ -98,8 +99,8 @@ func (g *Game) viewOf(id model.ObjectID) *view {
 
 // foundAs returns the object id became as it left its zone, if it went to a public zone, where it can be found (400.7e, 400.7j).
 func (g *Game) foundAs(id model.ObjectID) (model.ObjectID, bool) {
-	became := g.objects.Became(id)
-	if became == 0 || g.objects.Object(became).Zone.IsHidden() {
+	became := g.world.Objects.Became(id)
+	if became == 0 || g.world.Objects.Object(became).Zone.IsHidden() {
 		return 0, false
 	}
 	return became, true
@@ -109,7 +110,7 @@ func (g *Game) foundAs(id model.ObjectID) (model.ObjectID, bool) {
 // what is read outside them is read as it is, and kept nowhere.
 func (v *view) depends(f layers.Fact) {
 	if v.table != nil {
-		v.g.layers.Read(f)
+		v.g.world.Layers.Read(f)
 	}
 }
 
@@ -173,11 +174,11 @@ func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 }
 
 func (v *view) EnteredThisTurn(id model.ObjectID) bool {
-	return !v.over && v.g.objects.EnteredIn(id, v.g.turn.Number())
+	return !v.over && v.g.world.Objects.EnteredIn(id, v.g.world.Turn.Number())
 }
 
 func (v *view) DiedThisTurn(card model.ObjectID) bool {
-	return !v.over && v.g.objects.DiedIn(card, v.g.turn.Number())
+	return !v.over && v.g.world.Objects.DiedIn(card, v.g.world.Turn.Number())
 }
 
 func (v *view) Step() model.Step {
@@ -185,7 +186,7 @@ func (v *view) Step() model.Step {
 		return 0
 	}
 	v.depends(layers.Steps)
-	return v.g.turn.Step()
+	return v.g.world.Turn.Step()
 }
 
 func (v *view) DeclareAttackersStepBegan() bool {
@@ -193,14 +194,14 @@ func (v *view) DeclareAttackersStepBegan() bool {
 		return false
 	}
 	v.depends(layers.Steps)
-	return v.g.turn.DeclareAttackersStepBegan()
+	return v.g.world.Turn.DeclareAttackersStepBegan()
 }
 
 func (v *view) ActivePlayer() model.PlayerID {
 	if v.over {
 		return 0
 	}
-	return v.g.turn.Active()
+	return v.g.world.Turn.Active()
 }
 
 func (v *view) Attacking(creature model.ObjectID) bool {
@@ -239,27 +240,27 @@ func (v *view) Goaded(creature model.ObjectID) bool {
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
 
 func (v *view) Life(p model.PlayerID) int {
-	if v.over || !v.g.players.IsPlayer(p) {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
 		return 0
 	}
 	v.depends(layers.LifeTotals)
-	return v.g.players.Life(p)
+	return v.g.world.Players.Life(p)
 }
 
 func (v *view) LifeGained(p model.PlayerID) int {
-	if v.over || !v.g.players.IsPlayer(p) {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
 		return 0
 	}
 	v.depends(layers.LifeTotals)
-	return v.g.players.LifeGained(p)
+	return v.g.world.Players.LifeGained(p)
 }
 
 func (v *view) LifeLost(p model.PlayerID) int {
-	if v.over || !v.g.players.IsPlayer(p) {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
 		return 0
 	}
 	v.depends(layers.LifeTotals)
-	return v.g.players.LifeLost(p)
+	return v.g.world.Players.LifeLost(p)
 }
 
 func (v *view) StartingLife() int {
@@ -277,13 +278,13 @@ func (v *view) PoisonCounters(p model.PlayerID) int {
 }
 
 func (v *view) Permanents(f model.ObjectFilter) []model.ObjectID {
-	return v.matching(v.g.objects.Battlefield(), &f)
+	return v.matching(v.g.world.Objects.Battlefield(), &f)
 }
 
 // CanBeAttached reads the table while the layers apply (see [view.table]): the attachment and the permanent as the layers have made them so far, "you" in the enchant ability being
 // the controller the table gives the attachment, or its owner's state if it is no permanent. What isn't a row of the table isn't on the battlefield, and can't be enchanted.
 func (v *view) CanBeAttached(attachment, to model.ObjectID) bool {
-	if v.over || !v.g.objects.Known(attachment) {
+	if v.over || !v.g.world.Objects.Known(attachment) {
 		return false
 	}
 	if v.table == nil {
@@ -300,23 +301,23 @@ func (v *view) CanBeAttached(attachment, to model.ObjectID) bool {
 		return false
 	}
 	if a == nil {
-		c := v.g.characteristicsIn(attachment, v.g.layers.OwnState((*layersPort)(v.g), attachment))
-		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layersPort)(v.g), attachment), Characteristics: &c}
+		c := v.g.characteristicsIn(attachment, v.g.world.Layers.OwnState((*layersPort)(v.g), attachment))
+		a = &layers.Row{ID: attachment, State: v.g.world.Layers.OwnState((*layersPort)(v.g), attachment), Characteristics: &c}
 	}
 	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table, asIf: a}
 	return attaching.CanBeAttachedAs((*attachingView)(as), attachment, a.Characteristics, on.Characteristics, to)
 }
 
 func (v *view) Commanders(p model.PlayerID) []model.ObjectID {
-	if v.over || !v.g.players.IsPlayer(p) {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
 		return nil
 	}
 	v.depends(layers.Commanders)
-	return v.g.objects.CommanderObjects(p)
+	return v.g.world.Objects.CommanderObjects(p)
 }
 
 func (v *view) Graveyard(p model.PlayerID, f model.ObjectFilter) []model.ObjectID {
-	if !v.g.players.IsPlayer(p) {
+	if !v.g.world.Players.IsPlayer(p) {
 		return nil
 	}
 	return v.matching(v.g.Graveyard(p), &f)
@@ -339,7 +340,7 @@ func (v *view) matching(ids []model.ObjectID, f *model.ObjectFilter) []model.Obj
 }
 
 func (v *view) Object(id model.ObjectID) model.Object {
-	if v.over || !v.g.objects.Known(id) || v.tracking && v.g.objects.IsPhasedOut(id) {
+	if v.over || !v.g.world.Objects.Known(id) || v.tracking && v.g.world.Objects.IsPhasedOut(id) {
 		return model.Object{}
 	}
 	if v.asIf != nil && v.asIf.ID == id {
@@ -350,31 +351,24 @@ func (v *view) Object(id model.ObjectID) model.Object {
 		if v.x > 0 { // only the view of a spell being cast reads its source with an X announced
 			return v.spellBeingCast()
 		}
-		return v.g.objects.ObjectIn(id, v.asIf.Characteristics, v.asIf.State)
+		return v.g.world.Objects.ObjectIn(id, v.asIf.Characteristics, v.asIf.State)
 	}
 	if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
-		return v.g.objects.ObjectIn(id, v.table[i].Characteristics, v.table[i].State) // the row in the state it is computed in
+		return v.g.world.Objects.ObjectIn(id, v.table[i].Characteristics, v.table[i].State) // the row in the state it is computed in
 	}
 	return v.g.objectOf(id)
 }
 
 // spellBeingCast returns the card a player casts as the spell it would be, with the value of X they announced for it (601.2b), which its mana value counts (202.3e).
 func (v *view) spellBeingCast() model.Object {
-	o := v.g.objects.ObjectIn(v.asIf.ID, v.asIf.Characteristics, v.asIf.State)
+	o := v.g.world.Objects.ObjectIn(v.asIf.ID, v.asIf.Characteristics, v.asIf.State)
 	o.X = v.x
 	return o
 }
 
 // objectOf returns the object as a card sees it, with the characteristics it has.
 func (g *Game) objectOf(id model.ObjectID) model.Object {
-	return g.objectWith(id, g.characteristics(id))
-}
-
-// objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
-func (g *Game) objectWith(id model.ObjectID, c layers.Characteristics) model.Object {
-	st := g.objects.Object(id).ObjectState
-	st.Controller = g.controller(id) // layer 2 may have changed the controller (613.1b)
-	return g.objects.ObjectIn(id, &c, st)
+	return g.world.Object(id)
 }
 
 func (v *view) Opponents() []model.PlayerID {
@@ -385,10 +379,10 @@ func (v *view) Players() []model.PlayerID {
 	if v.over {
 		return nil
 	}
-	return v.g.players.InAPNAPOrder(v.g.turn.Active())
+	return v.g.world.Players.InAPNAPOrder(v.g.world.Turn.Active())
 }
 
-func (v *view) InGame(p model.PlayerID) bool { return !v.over && v.g.players.InGame(p) }
+func (v *view) InGame(p model.PlayerID) bool { return !v.over && v.g.world.Players.InGame(p) }
 
 // resolution is a spell or ability of a card of a [Catalog] resolving: every action goes through the engine's own path for it.
 // Once it is over, a card that kept it acts on nothing and sees nothing of the game: each method says so for itself, or through the one it does everything by
@@ -413,7 +407,7 @@ func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
 
 // ParameterizedKeywords returns the instances the object has (702.1); none once the resolution is over.
 func (r *resolution) ParameterizedKeywords(id model.ObjectID) []model.ParameterizedKeyword {
-	if r.over || !r.g.objects.Known(id) {
+	if r.over || !r.g.world.Objects.Known(id) {
 		return nil
 	}
 	c := r.g.characteristics(id)
@@ -504,18 +498,18 @@ func (r *resolution) May(p model.PlayerID, purpose model.Purpose) bool {
 }
 
 func (r *resolution) MayPay(p model.PlayerID, purpose model.Purpose) bool {
-	return r.g.players.InGame(p) && r.May(p, purpose)
+	return r.g.world.Players.InGame(p) && r.May(p, purpose)
 }
 
 // choose returns the options the player chooses, or for one who has left the game the player the controller chooses (800.4g); none if the ID is no player's.
 func (r *resolution) choose(p model.PlayerID, c choices.Choice) []choices.Option {
-	if r.over || !r.g.players.IsPlayer(p) {
+	if r.over || !r.g.world.Players.IsPlayer(p) {
 		return nil
 	}
 	c.Player, c.Object = p, r.object
 	c.Most = min(c.Most, len(c.Options))
 	c.Least = max(min(c.Least, c.Most), 0)
-	if !r.g.players.InGame(p) && !choosing.Forced(&c) { // a choice with only one outcome is required of nobody
+	if !r.g.world.Players.InGame(p) && !choosing.Forced(&c) { // a choice with only one outcome is required of nobody
 		// The player who left was an opponent, the game having no teams, so the controller, in the game as what resolves is theirs (800.4a), chooses another one,
 		// and there is one, as the game goes on (104.2a).
 		c.Player, _ = r.ChoosePlayer(r.you, model.Purpose{Action: model.ActionChoosePlayer}, r.Opponents())
@@ -545,7 +539,7 @@ func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players
 	}
 	var each []model.PlayerID
 	for _, p := range players {
-		if r.g.players.InGame(p) {
+		if r.g.world.Players.InGame(p) {
 			each = append(each, slices.Repeat([]model.PlayerID{p}, max(n, 0))...)
 		}
 	}
@@ -557,7 +551,7 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	if control, ok := how.Under.(model.ControlOf); ok {
 		p = model.PlayerID(control)
 	}
-	if r.over || !r.g.players.InGame(p) {
+	if r.over || !r.g.world.Players.InGame(p) {
 		return nil
 	}
 	def, ok := r.compileToken(token)
@@ -579,16 +573,16 @@ func (r *resolution) compileToken(token *model.OracleCard) (def *cardtext.Entry,
 // createTokens creates a token of the definition under the control of each of the players, all at once, which enters as how says (111.2).
 func (r *resolution) createTokens(def *cardtext.Entry, how model.Entering, players []model.PlayerID) []model.ObjectID {
 	var created []model.ObjectID
-	r.g.batch.Begin()
+	r.g.world.Batch.Begin()
 	for _, p := range players {
 		enters := objects.ZoneChange{Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}, Tapped: how.Tapped, Counters: how.Counters}
-		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, enters); id != 0 {
+		if id := zonechange.CreateToken(&r.g.world, (*asks)(r.g), def, enters); id != 0 {
 			created = append(created, id)
 		}
 	}
 	r.thatAre(created, how.ThatIs)
 	r.putAttacking(how, created)
-	r.g.batch.End((*batchPort)(r.g))
+	r.g.world.End((*asks)(r.g))
 	return created
 }
 
@@ -599,7 +593,7 @@ func (r *resolution) ReselectAttack(creature model.ObjectID) {
 }
 
 func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
-	if r.over || !r.g.players.InGame(p) {
+	if r.over || !r.g.world.Players.InGame(p) {
 		return
 	}
 	if err := emblem.Check(); err != nil {
@@ -610,7 +604,7 @@ func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
 		}
 		return
 	}
-	zonechange.CreateEmblem((*zoneChangesPort)(r.g), cardtext.CompileEmblem(emblem), p)
+	zonechange.CreateEmblem(&r.g.world, (*asks)(r.g), cardtext.CompileEmblem(emblem), p)
 }
 
 func (r *resolution) Damage(source model.ObjectID, n int, to ...model.Recipient) {
@@ -629,7 +623,7 @@ func (r *resolution) DealDivided(source model.ObjectID, shares ...model.Share[mo
 	for _, s := range shares {
 		p, toPlayer := s.To.Player()
 		id, toPermanent := s.To.Object()
-		if toPlayer && r.g.players.InGame(p) || toPermanent && r.g.objects.Permanent(id) != nil {
+		if toPlayer && r.g.world.Players.InGame(p) || toPermanent && r.g.world.Objects.Permanent(id) != nil {
 			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: s.Amount, To: s.To})
 		}
 	}
@@ -646,15 +640,15 @@ func (r *resolution) tapOrUntap(ids []model.ObjectID, tapped bool) {
 	if r.over {
 		return
 	}
-	r.g.batch.Begin()
-	defer r.g.batch.End((*batchPort)(r.g))
+	r.g.world.Batch.Begin()
+	defer r.g.world.End((*asks)(r.g))
 	for _, id := range ids {
-		switch p := r.g.objects.Permanent(id); {
+		switch p := r.g.world.Objects.Permanent(id); {
 		case p == nil || p.Tapped() == tapped:
 		case tapped:
-			r.g.permanents.SetTapped((*permanentsPort)(r.g), id, true)
+			permanents.SetTapped(&r.g.world, (*asks)(r.g), id, true)
 		default:
-			r.g.permanents.BecomeUntapped((*permanentsPort)(r.g), id)
+			r.g.permanents.BecomeUntapped(&r.g.world, (*asks)(r.g), id)
 		}
 	}
 }
@@ -663,21 +657,21 @@ func (r *resolution) Create(until model.Duration, c model.Continuous) {
 	if r.over {
 		return
 	}
-	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, until, c)
+	r.g.world.Effects.Create((*effectsPort)(r.g), r.source, r.you, until, c)
 }
 
 func (r *resolution) Destroy(ids ...model.ObjectID) []model.LeftZone {
 	if r.over {
 		return nil
 	}
-	return r.g.permanents.Destroy((*permanentsPort)(r.g), ids...)
+	return r.g.permanents.Destroy(&r.g.world, (*asks)(r.g), ids...)
 }
 
 func (r *resolution) Discard(how model.Discarding, players ...model.PlayerID) []model.LeftZone {
 	if r.over {
 		return nil
 	}
-	return discarding.Instructed((*discardingPort)(r.g), r, r.g.players.APNAP(r.g.turn.Active(), players), how, r.object)
+	return discarding.Instructed((*discardingPort)(r.g), r, r.g.world.Players.APNAP(r.g.world.Turn.Active(), players), how, r.object)
 }
 
 func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
@@ -685,7 +679,7 @@ func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
 		return nil
 	}
 	var drawn []model.LeftZone
-	for _, p := range r.g.players.APNAP(r.g.turn.Active(), players) {
+	for _, p := range r.g.world.Players.APNAP(r.g.world.Turn.Active(), players) {
 		for _, q := range players {
 			if q != p {
 				continue
@@ -711,7 +705,7 @@ func (r *resolution) ExileTop(n int, players ...model.PlayerID) []model.LeftZone
 func (r *resolution) topCards(n int, players []model.PlayerID) []model.ObjectID {
 	var ids []model.ObjectID
 	r.each(players, func(p model.PlayerID) {
-		ids = append(ids, r.g.objects.TopOf(p, n)...)
+		ids = append(ids, r.g.world.Objects.TopOf(p, n)...)
 	})
 	return ids
 }
@@ -723,12 +717,12 @@ func (r *resolution) Mill(n int, players ...model.PlayerID) []model.LeftZone {
 
 func (r *resolution) GainLife(n int, players ...model.PlayerID) int {
 	gained := 0
-	r.each(players, func(p model.PlayerID) { gained += r.g.players.GainLife((*playersPort)(r.g), p, n) })
+	r.each(players, func(p model.PlayerID) { gained += r.g.world.Players.GainLife((*playersPort)(r.g), p, n) })
 	return gained
 }
 
 func (r *resolution) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms) {
-	r.each([]model.PlayerID{p}, func(p model.PlayerID) { r.g.players.AddMana(p, m, terms, r.source) })
+	r.each([]model.PlayerID{p}, func(p model.PlayerID) { r.g.world.Players.AddMana(p, m, terms, r.source) })
 }
 
 func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model.PlayerID) {
@@ -740,7 +734,7 @@ func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model
 	}
 	var proposed []model.ProposedCounters
 	for _, p := range players {
-		if r.g.players.InGame(p) {
+		if r.g.world.Players.InGame(p) {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Player: p, Counters: model.CountersOf(kind, n)})
 		}
 	}
@@ -750,7 +744,7 @@ func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model
 func (r *resolution) Goad(ids ...model.ObjectID) {
 	var creatures model.TheseObjects
 	for _, id := range ids {
-		if r.g.objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(model.CardTypeCreature) {
+		if r.g.world.Objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(model.CardTypeCreature) {
 			creatures = append(creatures, id)
 		}
 	}
@@ -766,7 +760,7 @@ func (r *resolution) Attach(attachment, to model.ObjectID) bool {
 // Transform has the permanents that transform at once receive their new timestamps in APNAP order of their controllers, each controller's in the order they choose (613.7m, 613.7g).
 func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 	cannot := func(id model.ObjectID) bool {
-		if r.g.objects.Permanent(id) == nil {
+		if r.g.world.Objects.Permanent(id) == nil {
 			return true
 		}
 		_, ok := doublefaced.OtherFace((*doubleFacedPort)(r.g), id)
@@ -777,7 +771,7 @@ func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 	}
 	var done []model.ObjectID
 	r.together(r.inPlayersOrder(ids, r.g.controller, model.ActionOrderTimestamps), func(id model.ObjectID) {
-		if o := r.g.objects.Object(r.object); o.Ability() != nil && o.Source == id && o.SourceTurnedOver() != r.g.objects.Object(id).TurnedOver() {
+		if o := r.g.world.Objects.Object(r.object); o.Ability() != nil && o.Source == id && o.SourceTurnedOver() != r.g.world.Objects.Object(id).TurnedOver() {
 			return // 701.27g: it has transformed since the ability was put on the stack, or since a delayed or reflexive one was created
 		}
 		if doublefaced.Transform((*doubleFacedPort)(r.g), id) {
@@ -789,7 +783,7 @@ func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 
 func (r *resolution) LoseLife(n int, players ...model.PlayerID) int {
 	lost := 0
-	r.each(players, func(p model.PlayerID) { lost += r.g.players.LoseLife((*playersPort)(r.g), p, n) })
+	r.each(players, func(p model.PlayerID) { lost += r.g.world.Players.LoseLife((*playersPort)(r.g), p, n) })
 	return lost
 }
 
@@ -839,9 +833,9 @@ func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kin
 	var proposed []model.ProposedCounters
 	for _, id := range ids {
 		switch {
-		case r.g.objects.Permanent(id) != nil:
+		case r.g.world.Objects.Permanent(id) != nil:
 			proposed = append(proposed, model.ProposedCounters{Putter: putter(id), Object: id, Counters: model.CountersOf(kind, n)})
-		case r.g.objects.InZone(id, model.ZoneExile, 0):
+		case r.g.world.Objects.InZone(id, model.ZoneExile, 0):
 			counters.Add((*countersPort)(r.g), id, kind, n)
 		}
 	}
@@ -863,10 +857,10 @@ func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectI
 	case model.ControlOf:
 		under = func(model.ObjectID) model.PlayerID { return model.PlayerID(control) }
 	case model.OwnersControl:
-		under = r.g.objects.Owner
+		under = r.g.world.Objects.Owner
 	}
-	r.g.batch.Begin()
-	defer r.g.batch.End((*batchPort)(r.g))
+	r.g.world.Batch.Begin()
+	defer r.g.world.End((*asks)(r.g))
 	put := r.putOntoBattlefieldUnderEach(ids, under, how)
 	r.thatAre(model.Became(put), how.ThatIs)
 	r.putAttacking(how, model.Became(put))
@@ -881,7 +875,7 @@ func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectI
 // before the next controller makes any (101.4), and all of them before any has entered, so that none changes how another does (614.12, [zonechange.MoveInTurn]).
 func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under func(model.ObjectID) model.PlayerID, how model.Entering) []model.LeftZone {
 	cannot := func(id model.ObjectID) bool {
-		return !r.g.objects.Exists(id) || r.g.objects.Object(id).Zone == model.ZoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
+		return !r.g.world.Objects.Exists(id) || r.g.world.Objects.Object(id).Zone == model.ZoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
 	}
 	if slices.ContainsFunc(ids, cannot) {
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
@@ -891,12 +885,12 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 	for i, id := range ordered {
 		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters}
 	}
-	return zonechange.MoveInTurn((*zoneChangesPort)(r.g), ms)
+	return zonechange.MoveInTurn(&r.g.world, (*asks)(r.g), ms)
 }
 
 // thatAre creates the effect of [model.Entering.ThatIs] on the objects that entered; those that went elsewhere aren't permanents, which create leaves out (611.2e).
 func (r *resolution) thatAre(entered []model.ObjectID, mods []model.Mod) {
-	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(entered), Mods: mods})
+	r.g.world.Effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(entered), Mods: mods})
 }
 
 // putAttacking has the permanents that entered be attacking, if how they enter says so (508.4): in the batch of their entering, so that what triggers on it sees them attacking.
@@ -910,7 +904,7 @@ func (r *resolution) Search(p model.PlayerID, n int, f model.ObjectFilter) []mod
 	if r.over {
 		return nil
 	}
-	if !r.g.players.InGame(p) {
+	if !r.g.world.Players.InGame(p) {
 		return nil // their library left the game with them (800.4a)
 	}
 	return libraries.Search((*librariesPort)(r.g), p, n, f, r.object)
@@ -921,7 +915,7 @@ func (r *resolution) Shuffle(players ...model.PlayerID) {
 }
 
 func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {
-	if r.g.objects.Permanent(id) == nil {
+	if r.g.world.Objects.Permanent(id) == nil {
 		return 0
 	}
 	c := choices.Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
@@ -932,7 +926,7 @@ func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {
 }
 
 func (r *resolution) RemoveCounters(kind model.CounterKind, n int, id model.ObjectID) {
-	if r.over || (r.g.objects.Permanent(id) == nil && !r.g.objects.InZone(id, model.ZoneExile, 0)) {
+	if r.over || (r.g.world.Objects.Permanent(id) == nil && !r.g.world.Objects.InZone(id, model.ZoneExile, 0)) {
 		return
 	}
 	counters.Remove((*countersPort)(r.g), id, kind, max(n, 0)) // 107.1b
@@ -963,35 +957,35 @@ func (r *resolution) TakeExtraTurn(p model.PlayerID) {
 	if r.over {
 		return
 	}
-	r.g.turn.AddExtraTurn(p)
+	r.g.world.Turn.AddExtraTurn(p)
 }
 
 func (r *resolution) AddPhases(phases ...model.Phase) {
 	if r.over {
 		return
 	}
-	r.g.turn.AddPhases(phases...)
+	r.g.world.Turn.AddPhases(phases...)
 }
 
 func (r *resolution) AddPhasesAfterMain(n int, phases ...model.Phase) model.AddedPhase {
 	if r.over {
 		return 0
 	}
-	return r.g.turn.AddPhasesAfterMain(n, phases...)
+	return r.g.world.Turn.AddPhasesAfterMain(n, phases...)
 }
 
 func (r *resolution) AddStep(p model.PlayerID, s model.Step) {
 	if r.over {
 		return
 	}
-	r.g.turn.AddStep(p, s)
+	r.g.world.Turn.AddStep(p, s)
 }
 
 func (r *resolution) EndCombatPhase() {
 	if r.over {
 		return
 	}
-	r.g.turn.EndCombatPhase((*turnPort)(r.g))
+	r.g.world.Turn.EndCombatPhase((*turnPort)(r.g))
 }
 
 func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {
@@ -999,7 +993,7 @@ func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) SacrificeChosen(n int, f model.ObjectFilter, players ...model.PlayerID) []model.LeftZone {
-	return r.g.permanents.SacrificeEach((*permanentsPort)(r.g), players, func(_ model.PlayerID, id model.ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
+	return r.g.permanents.SacrificeEach(&r.g.world, (*asks)(r.g), players, func(_ model.PlayerID, id model.ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
@@ -1031,14 +1025,14 @@ func (r *resolution) CreateDelayedTriggerThisTurn(a model.TriggeredAbility) {
 	r.g.triggers.CreateDelayedThisTurn((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
-func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.objects.IsAbility(id) }
+func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.world.Objects.IsAbility(id) }
 
 // move moves those of the objects that can lets it to the zone of their owners, an ability ceasing to exist instead ([zonechange.MoveOrCease]).
 func (r *resolution) move(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone {
 	if r.over {
 		return nil
 	}
-	return zonechange.MoveOrCease((*zoneChangesPort)(r.g), ids, to, can)
+	return zonechange.MoveOrCease(&r.g.world, (*asks)(r.g), ids, to, can)
 }
 
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:
@@ -1047,20 +1041,20 @@ func (r *resolution) together(ids []model.ObjectID, act func(model.ObjectID)) {
 	if r.over {
 		return
 	}
-	r.g.batch.Begin()
+	r.g.world.Batch.Begin()
 	for _, id := range ids {
-		if r.g.objects.Exists(id) {
+		if r.g.world.Objects.Exists(id) {
 			act(id)
 		}
 	}
-	r.g.batch.End((*batchPort)(r.g))
+	r.g.world.End((*asks)(r.g))
 }
 
 // inPlayersOrder returns the objects in the order the players make a choice they would make at the same time (101.4): grouped by the player playerOf gives for each,
 // the players in APNAP order, and each player's objects in the order that player chooses for the action. It is the order of 401.4's "in any order" across libraries,
 // and the order in which objects that receive a timestamp at the same time receive it (613.7m). It leaves out the objects of a player who has left the game.
 func (r *resolution) inPlayersOrder(ids []model.ObjectID, playerOf func(model.ObjectID) model.PlayerID, action model.Action) []model.ObjectID {
-	if len(ids) == 1 && r.g.players.InGame(playerOf(ids[0])) {
+	if len(ids) == 1 && r.g.world.Players.InGame(playerOf(ids[0])) {
 		return ids // nothing to order, as most instructions have: no allocation
 	}
 	players := make([]model.PlayerID, len(ids))
@@ -1068,7 +1062,7 @@ func (r *resolution) inPlayersOrder(ids []model.ObjectID, playerOf func(model.Ob
 		players[i] = playerOf(id)
 	}
 	ordered := make([]model.ObjectID, 0, len(ids))
-	for _, p := range r.g.players.APNAP(r.g.turn.Active(), players) {
+	for _, p := range r.g.world.Players.APNAP(r.g.world.Turn.Active(), players) {
 		theirs := make([]model.ObjectID, 0, len(ids))
 		for i, id := range ids {
 			if players[i] == p {
@@ -1085,11 +1079,11 @@ func (r *resolution) each(players []model.PlayerID, act func(model.PlayerID)) {
 	if r.over {
 		return
 	}
-	r.g.batch.Begin()
+	r.g.world.Batch.Begin()
 	for _, p := range players {
-		if r.g.players.InGame(p) {
+		if r.g.world.Players.InGame(p) {
 			act(p)
 		}
 	}
-	r.g.batch.End((*batchPort)(r.g))
+	r.g.world.End((*asks)(r.g))
 }

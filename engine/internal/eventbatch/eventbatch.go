@@ -72,8 +72,8 @@ type settlement interface {
 	returning
 }
 
-// closing is what closing a batch asks.
-type closing interface {
+// Closing is what closing a batch asks: whatever records an event or ends what happens at once passes it on.
+type Closing interface {
 	unwinding
 	turnPermanents
 	triggering
@@ -133,7 +133,7 @@ func (b *Batch) FingerprintUnsettled(w writer, changes int) {
 // The batch is the event alone, and closes at once, unless it is recorded between [Batch.Begin] and [Batch.End].
 // An action that changes the game and then records brackets both, so that the batch closes once the game has changed, and the game settles as it does:
 // a mutator that records nothing is a batch of its own, which the same bracket makes, unless it is called inside an action's, which it then joins.
-func (b *Batch) Record(g closing, e model.Event) {
+func (b *Batch) Record(g Closing, e model.Event) {
 	b.Begin()
 	b.events = append(b.events, e)
 	b.End(g)
@@ -145,7 +145,7 @@ func (b *Batch) Record(g closing, e model.Event) {
 func (b *Batch) Begin() { b.simultaneousDepth++ }
 
 // End ends the single event the matching [Batch.Begin] started; the batch closes once the outermost one ends.
-func (b *Batch) End(g closing) {
+func (b *Batch) End(g Closing) {
 	b.simultaneousDepth--
 	if b.simultaneousDepth == 0 {
 		b.close(g)
@@ -167,7 +167,7 @@ func (b *Batch) End(g closing) {
 // TODO(#471): a change no batch closes on, such as to the cards in a hand, is seen only by the next batch that does.
 //
 // It does nothing while an act is unwound, for a choice nobody has made: what was in progress is never gone on with, and a close could ask a choice nobody waits for.
-func (b *Batch) close(g closing) {
+func (b *Batch) close(g Closing) {
 	if g.Unwinding() {
 		return
 	}

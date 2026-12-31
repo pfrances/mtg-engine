@@ -13,7 +13,7 @@ import (
 // A read made as a table is computed is neither counted nor sampled: computing it again would read the objects off the battlefield as that computation has them ([underWay]),
 // the one it would judge.
 func (l *Layers) sampled(g checks, n *int) bool {
-	every, _ := g.Checks()
+	every, _ := g.Sampling()
 	if every < 1 || l.underWay.depth > 0 {
 		return false
 	}
@@ -24,7 +24,7 @@ func (l *Layers) sampled(g checks, n *int) bool {
 // recomputeTable compares the table of the battlefield read from the cache with the table computed again: a change to the game that the cache
 // isn't told of ([Layers.Changed]), or a static ability's filter that reads what the cache doesn't follow, leaves them different.
 func (l *Layers) recomputeTable(g game, cached []Row) {
-	_, report := g.Checks()
+	_, report := g.Sampling()
 	fresh := l.Table(g, nil)
 	if len(fresh) != len(cached) {
 		report(fmt.Errorf("%w: the cached battlefield has %d rows, want %d", ErrRecomputed, len(cached), len(fresh)))
@@ -46,7 +46,7 @@ func (l *Layers) recomputeTable(g game, cached []Row) {
 // recomputeSummary compares the summary of the generation, read from its cache, with the summary deduced again: the same changes that would leave the table stale leave it stale too.
 func (l *Layers) recomputeSummary(g summaryGame, cached Summary) {
 	if fresh := l.summarize(g); cached != fresh {
-		_, report := g.Checks()
+		_, report := g.Sampling()
 		report(fmt.Errorf("%w: the summary is %+v, want %+v", ErrRecomputed, cached, fresh))
 	}
 }
@@ -55,7 +55,7 @@ func (l *Layers) recomputeSummary(g summaryGame, cached Summary) {
 // a static ability of a permanent, an emblem or a graveyard card that reaches the object's zone, which the summary doesn't count ([cardtext.Face].LayeredReach), leaves them different.
 func (l *Layers) recomputeAlone(g game, id model.ObjectID, st ObjectState, alone Characteristics) {
 	if r := RowOf(l.TableIn(g, id, st), id); !SameCharacteristics(alone, *r.Characteristics) {
-		_, report := g.Checks()
+		_, report := g.Sampling()
 		report(fmt.Errorf("%w: the characteristics of object %d (%s) computed alone in zone %v are %+v, want %+v", ErrRecomputed, id, r.Characteristics.Name, st.Zone, alone, *r.Characteristics))
 	}
 }
@@ -66,7 +66,7 @@ func (l *Layers) recomputeActivations(g game, id model.ObjectID, zone model.Zone
 	c := l.Characteristics(g, id)
 	for _, ab := range c.Abilities {
 		if a, ok := ab.Def.(*cardtext.ActivatedDef); ok && a.Zones.Has(zone) {
-			_, report := g.Checks()
+			_, report := g.Sampling()
 			report(fmt.Errorf("%w: object %d (%s) has an activated ability that functions in zone %v, though it was found to have none", ErrRecomputed, id, c.Name, zone))
 			return
 		}
@@ -79,7 +79,7 @@ func (l *Layers) recomputeActivations(g game, id model.ObjectID, zone model.Zone
 func (l *Layers) RecomputeControl(g game, what string) {
 	for _, r := range l.Table(g, nil) {
 		if raw := g.Layered(r.ID).Controller; r.State.Controller != raw {
-			_, report := g.Checks()
+			_, report := g.Sampling()
 			report(fmt.Errorf("%w: %s: object %d (%s) is controlled by player %d with no control effect counted, want player %d", ErrRecomputed, what, r.ID, r.Characteristics.Name, raw, r.State.Controller))
 			return
 		}

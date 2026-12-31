@@ -66,7 +66,7 @@ func (r *resolution) mayCast(id model.ObjectID, permission model.CastPermission)
 
 // canBegin reports whether player p can begin to cast the card as the permission of the instruction allows (601.3), and returns that permission as given.
 func (r *resolution) canBegin(p model.PlayerID, id model.ObjectID, permission model.CastPermission) (casting.Begun, *rules.Rule[model.CastPermission], bool) {
-	if !r.g.players.InGame(p) || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
+	if !r.g.world.Players.InGame(p) || !r.g.world.Objects.Exists(id) || r.g.world.Objects.IsAbility(id) {
 		return casting.Begun{}, nil, false
 	}
 	granted := r.instructed(p, id, permission)
@@ -93,7 +93,7 @@ func (r *resolution) castBegun(p model.PlayerID, id model.ObjectID, begun castin
 
 // instructed returns the permission the instruction gives player p, its "you", to cast the card from where it is.
 func (r *resolution) instructed(p model.PlayerID, id model.ObjectID, permission model.CastPermission) *rules.Rule[model.CastPermission] {
-	permission.From = r.g.objects.Object(id).Zone
+	permission.From = r.g.world.Objects.Object(id).Zone
 	return &rules.Rule[model.CastPermission]{
 		Ref:  rules.Ref{Origin: rules.OriginInstruction, Source: r.object},
 		View: r.g.view(r.source, p),
@@ -103,8 +103,8 @@ func (r *resolution) instructed(p model.PlayerID, id model.ObjectID, permission 
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
 func (r *resolution) CopyCard(id model.ObjectID) model.ObjectID {
-	if r.over || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
+	if r.over || !r.g.world.Objects.Exists(id) || r.g.world.Objects.IsAbility(id) {
 		return 0
 	}
-	return zonechange.CopyCard((*zoneChangesPort)(r.g), id)
+	return zonechange.CopyCard(&r.g.world, (*asks)(r.g), id)
 }

@@ -21,14 +21,14 @@ func TestRule614_4_TheBattlefieldBeforeAnEventIsReadForItsBatchAlone(t *testing.
 		t.Errorf("BeforeEvent() outside a batch read the battlefield once, want at each read")
 	}
 
-	g.batch.Begin()
+	g.world.Batch.Begin()
 	kept := replacement.BeforeEvent((*replacementPort)(g))
 	if replacement.BeforeEvent((*replacementPort)(g)) != kept {
 		t.Errorf("BeforeEvent() in a batch read the battlefield again, want it as first read")
 	}
-	g.batch.End((*batchPort)(g))
+	g.world.End((*asks)(g))
 
-	if g.batch.Before() != nil {
+	if g.world.Batch.Before() != nil {
 		t.Errorf("the battlefield read before an event is kept after its batch closed")
 	}
 }
@@ -39,7 +39,7 @@ func TestAPermanentThatEnteredSinceTheBattlefieldWasReadKeepsItsOwnReplacement(t
 	t.Parallel()
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	g.batch.Begin()
+	g.world.Batch.Begin()
 	replacement.BeforeEvent((*replacementPort)(g))
 	late := PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Fading Thing", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{model.ExileInsteadOfGraveyard()},
@@ -47,7 +47,7 @@ func TestAPermanentThatEnteredSinceTheBattlefieldWasReadKeepsItsOwnReplacement(t
 
 	rs := replacement.ForZoneChange((*replacementPort)(g), late, layers.ObjectState{Zone: model.ZoneGraveyard})
 
-	g.batch.End((*batchPort)(g))
+	g.world.End((*asks)(g))
 	if len(rs) != 1 || rs[0].Source != late {
 		t.Errorf("replacement effects of the zone change of the late permanent = %d, want its own", len(rs))
 	}

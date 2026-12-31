@@ -15,9 +15,9 @@ func TestEveryAbilityOfAnObjectHasItsOwnID(t *testing.T) {
 	checked := 0
 	for _, s := range mustCorpus(t) {
 		g := s.game
-		zones := [][]model.ObjectID{g.objects.Battlefield(), g.objects.Stack(), g.Exile()}
-		for p := range g.players.Count() {
-			zones = append(zones, g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p))
+		zones := [][]model.ObjectID{g.world.Objects.Battlefield(), g.world.Objects.Stack(), g.Exile()}
+		for p := range g.world.Players.Count() {
+			zones = append(zones, g.world.Objects.Hand(p), g.world.Objects.Graveyard(p), g.world.Objects.CommandZone(p))
 		}
 		for _, id := range slices.Concat(zones...) {
 			seen := map[model.AbilityID]bool{}

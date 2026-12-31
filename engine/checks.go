@@ -44,6 +44,12 @@ type Checks struct {
 // checking reports whether a flag of the checks is set, each of which needs a [Checks.Report].
 func (c *Checks) checking() bool { return c.Replay || c.Cards || c.Choices || c.RecomputeEvery > 0 }
 
+// setChecks has the game run the checks, those of its fast paths included.
+func (g *Game) setChecks(c Checks) {
+	g.checks = c
+	g.world.Checks.RecomputeEvery, g.world.Checks.Report = c.RecomputeEvery, c.Report
+}
+
 // errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it (layers.Layers.Changed).
 var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
 
@@ -53,7 +59,7 @@ func (g *Game) checkAct() {
 	if g.checks.Report == nil {
 		return
 	}
-	if g.batch.Unsettled(g.layers.Changes()) && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
+	if g.world.Batch.Unsettled(g.world.Layers.Changes()) && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
 		g.checks.Report(errUnsettled)
 	}
 	if g.checks.Replay {
@@ -71,7 +77,8 @@ func (g *Game) replay() {
 	}
 	again := &Game{}
 	j.kept.game.copyTo(again)
-	again.checks, again.driver.chooser = Checks{}, unanswering{}
+	again.setChecks(Checks{})
+	again.driver.chooser = unanswering{}
 	again.driver.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
 	if err := again.redo(); refused(err) {
 		if !errors.Is(err, ErrNotDeterministic) { // the last act refused as it is done again, which the game accepted: it came to something else
@@ -101,17 +108,6 @@ type unanswering struct{}
 
 func (unanswering) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
-// sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
-//   - the characteristics read together with others leaving (zonechange.KnowTogether);
-//   - the control changes not looked for (permanents.Permanents.NoteControlChanges), and the permanents left out of the search for what triggers (triggering's possibleSources);
-//   - what tapping for mana leaves a cost naming, not asked or asked once of sources alike (paying's namedLimit);
-//   - what a cost that taps could name and be paid with, searched for with the payment of its mana (paying's payableNaming), compared with each naming tried in turn.
-//
-// A clone copies it, so that it checks the reads its original would.
-type sampleCounts struct {
-	together, controlChanges, sources, tapping int
-}
-
 // checkSeen has the game's report told, if the game checks its choices, of the first option of the choice that is a card the player asked doesn't see (400.2).
 func (g *Game) checkSeen(c *choices.Choice) {
 	if !g.checks.Choices {
@@ -124,14 +120,4 @@ func (g *Game) checkSeen(c *choices.Choice) {
 			return
 		}
 	}
-}
-
-// recomputes counts a read in n, one of the counts of [sampleCounts], and reports whether [Checks.RecomputeEvery] samples it.
-func (g *Game) recomputes(n *int) bool {
-	every := g.checks.RecomputeEvery
-	if every < 1 {
-		return false
-	}
-	*n++
-	return *n%every == 0
 }

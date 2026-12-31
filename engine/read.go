@@ -76,7 +76,7 @@ type Object struct {
 
 // Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h), with CeasedToExist, which says what its fields then hold. ok is false for an ID no object has had.
 func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
-	if !g.objects.Known(id) {
+	if !g.world.Objects.Known(id) {
 		return Object{}, false
 	}
 	return g.objectRead(id, g.characteristics(id)), true
@@ -84,8 +84,8 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 
 // objectRead returns the object of the ID, which one has had, as [Game.Object] reads it, with those characteristics.
 func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
-	seen := g.objectWith(id, c)
-	obj := g.objects.Object(id)
+	seen := g.world.ObjectWith(id, c)
+	obj := g.world.Objects.Object(id)
 	o := Object{
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors, Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
@@ -103,10 +103,10 @@ func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 
 // causes returns the events that caused the triggered ability on the stack to trigger (603.2); nil for a state trigger (603.8), which no event causes, and for anything else.
 func (g *Game) causes(id model.ObjectID) []model.Event {
-	if !g.objects.InZone(id, model.ZoneStack, 0) || g.objects.Object(id).Triggering() == nil {
+	if !g.world.Objects.InZone(id, model.ZoneStack, 0) || g.world.Objects.Object(id).Triggering() == nil {
 		return nil
 	}
-	return g.objects.Object(id).Triggering().Causes()
+	return g.world.Objects.Object(id).Triggering().Causes()
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.

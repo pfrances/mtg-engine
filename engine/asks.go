@@ -1,0 +1,15 @@
+package engine
+
+import (
+	"mtg-engine/engine/internal/permanents"
+	"mtg-engine/engine/internal/zonechange"
+)
+
+// asks is the game as the mechanics that take the state they share (world.State) ask it for what is another's: each method is a call between mechanics,
+// or one of the driver, in the file named for the one called (asks_zonechange.go holds the calls into zonechange).
+type asks Game
+
+var (
+	_ permanents.Asks = (*asks)(nil)
+	_ zonechange.Asks = (*asks)(nil)
+)

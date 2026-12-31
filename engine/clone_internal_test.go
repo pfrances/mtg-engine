@@ -41,27 +41,27 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 		}
 		auras = append(auras, aura)
 	}
-	g.batch.Begin()
+	g.world.Batch.Begin()
 	for _, id := range g.Permanents(1)[:3] {
-		zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+		zonechange.Move(&g.world, (*asks)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
-	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneChange{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
-	g.batch.End((*batchPort)(g))
-	clone.batch.End((*batchPort)(clone))
+	zonechange.Move(&g.world, (*asks)(g), objects.ZoneChange{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move(&clone.world, (*asks)(clone), objects.ZoneChange{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	g.world.End((*asks)(g))
+	clone.world.End((*asks)(clone))
 
-	if got := g.objects.Object(auras[0]).AttachedTo; got != 0 {
+	if got := g.world.Objects.Object(auras[0]).AttachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := g.objects.Object(auras[1]).AttachedTo; got != hosts[1] {
+	if got := g.world.Objects.Object(auras[1]).AttachedTo; got != hosts[1] {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left in the clone is attached to %d, want %d: the clone's host leaving was seen by the original", got, hosts[1])
 	}
-	if got := clone.objects.Object(auras[1]).AttachedTo; got != 0 {
+	if got := clone.world.Objects.Object(auras[1]).AttachedTo; got != 0 {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := clone.objects.Object(auras[0]).AttachedTo; got != hosts[0] {
+	if got := clone.world.Objects.Object(auras[0]).AttachedTo; got != hosts[0] {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left in the original is attached to %d, want %d: the original's host leaving was seen by the clone", got, hosts[0])
 	}
 }
@@ -261,13 +261,13 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 
 	first, second := PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
 	blocks := []model.Block{{Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: first}, {Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: second}}
-	for g.turn.Step() != model.StepDeclareAttackers {
+	for g.world.Turn.Step() != model.StepDeclareAttackers {
 		g.PassPriority()
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: first, Defender: 1}, {Attacker: second, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
-	for g.turn.Step() != model.StepDeclareBlockers {
+	for g.world.Turn.Step() != model.StepDeclareBlockers {
 		g.PassPriority()
 	}
 	for p, ok := DeclaringPlayer(g); ok; p, ok = DeclaringPlayer(g) {
@@ -279,7 +279,7 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
 		}
 	}
-	for g.turn.Step() != model.StepPostcombatMain {
+	for g.world.Turn.Step() != model.StepPostcombatMain {
 		g.PassPriority()
 	}
 }
@@ -289,7 +289,7 @@ func mustRemoveAnAttacker(t *testing.T, g *Game) {
 	t.Helper()
 
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	for g.turn.Step() != model.StepDeclareAttackers {
+	for g.world.Turn.Step() != model.StepDeclareAttackers {
 		g.PassPriority()
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
@@ -313,7 +313,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 			t.Fatalf("CastSpell(0, %s, %+v) returned unexpected error: %v", name, choices, err)
 		}
 		compare(name + " on the stack")
-		for len(g.objects.Stack()) > 0 {
+		for len(g.world.Objects.Stack()) > 0 {
 			g.PassPriority()
 		}
 		compare(name + " resolved")
@@ -344,7 +344,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
 	PutCounters(g, knight, model.CounterKindFlying, 1) // which Brokers Confluence proliferates twice
 
-	for g.turn.Step() != model.StepDeclareAttackers {
+	for g.world.Turn.Step() != model.StepDeclareAttackers {
 		g.PassPriority()
 	}
 	compare("declaring attackers")
@@ -352,7 +352,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
-	for g.turn.Step() != model.StepDeclareBlockers {
+	for g.world.Turn.Step() != model.StepDeclareBlockers {
 		g.PassPriority()
 	}
 	for p, ok := DeclaringPlayer(g); ok; p, ok = DeclaringPlayer(g) {
@@ -365,9 +365,9 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		}
 	}
 	cast("Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]model.Target{{{Object: blocker}}}}, model.ColorWhite, model.ColorBlue, model.ColorGreen, model.ColorGreen, model.ColorGreen)
-	for g.turn.Step() != model.StepPostcombatMain {
+	for g.world.Turn.Step() != model.StepPostcombatMain {
 		g.PassPriority()
-		compare(g.turn.Step().String())
+		compare(g.world.Turn.Step().String())
 	}
 	cast("Swords to Plowshares", CastChoices{Targets: [][]model.Target{{{Object: controlled}}}}, model.ColorWhite)
 }
@@ -393,7 +393,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
-	for g.turn.Step() != model.StepPrecombatMain {
+	for g.world.Turn.Step() != model.StepPrecombatMain {
 		g.PassPriority()
 	}
 	return g
@@ -402,6 +402,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 // outsideTheGame names the fields, as "type.field", whose memory isn't the game's state, each with why: the walk of [TestCloneSharesNoMemoryWithItsOriginal] doesn't enter them.
 var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game.catalog": "the cards the decks can name, which never change",
+	"world.State.viewer":  "the game the state is part of, as it asks it for the cards' views, which each copy binds to its own ([world.State.Bind])",
 	"engine.Game.driver": "the replay driver and its chooser, which holds no mutable state that affects its answers ([Chooser]), not the game's state: its journal's game kept is lent to the clone, which keep replaces from then on, and its acts and answers are clipped " +
 		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy keeps the fault of the play, not why doing the acts again diverged ([driver.forCopy])",
 }

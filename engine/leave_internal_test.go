@@ -23,8 +23,8 @@ func TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt(t *testing.T
 
 	leaving.Leave((*leavingPort)(g), []model.PlayerID{0})
 
-	if g.objects.Object(bears).Zone != model.ZoneBattlefield || g.controller(bears) != 1 {
-		t.Errorf("Grizzly Bears are in zone %v under player %d after player 0 left, want the battlefield, under player 1: Control Magic left with player 0 before the game settled", g.objects.Object(bears).Zone, g.controller(bears))
+	if g.world.Objects.Object(bears).Zone != model.ZoneBattlefield || g.controller(bears) != 1 {
+		t.Errorf("Grizzly Bears are in zone %v under player %d after player 0 left, want the battlefield, under player 1: Control Magic left with player 0 before the game settled", g.world.Objects.Object(bears).Zone, g.controller(bears))
 	}
 }
 

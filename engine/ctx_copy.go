@@ -15,7 +15,7 @@ func (r *resolution) CreateTokenCopies(of model.ObjectID, except func(v *model.C
 	if len(players) == 0 {
 		players = []model.PlayerID{r.you}
 	}
-	players = slices.DeleteFunc(slices.Clone(players), func(p model.PlayerID) bool { return !r.g.players.InGame(p) })
+	players = slices.DeleteFunc(slices.Clone(players), func(p model.PlayerID) bool { return !r.g.world.Players.InGame(p) })
 	def := cardtext.CompileCopy(layers.Copied(r.g.characteristics(of), except))
 	return r.createTokens(def, model.Entering{}, players)
 }
@@ -24,8 +24,8 @@ func (r *resolution) CreateTokenCopiesAttacking(of model.ObjectID, defending ...
 	if r.over {
 		return nil
 	}
-	r.g.batch.Begin() // what triggers on the tokens entering sees them attacking
-	defer r.g.batch.End((*batchPort)(r.g))
+	r.g.world.Batch.Begin() // what triggers on the tokens entering sees them attacking
+	defer r.g.world.End((*asks)(r.g))
 	def := cardtext.CompileCopy(layers.Copied(r.g.characteristics(of), nil))
 	tokens := r.createTokens(def, model.Entering{Tapped: true}, slices.Repeat([]model.PlayerID{r.you}, len(defending)))
 	for i, token := range tokens {
@@ -39,6 +39,6 @@ func (r *resolution) BecomeCopy(until model.Duration, permanent, of model.Object
 		return
 	}
 	face := cardtext.NewFace(layers.Copied(r.g.characteristics(of), except))
-	r.g.objects.NoteCopy(permanent, face)
-	r.g.effects.Copy((*effectsPort)(r.g), r.source, r.you, until, face, permanent)
+	r.g.world.Objects.NoteCopy(permanent, face)
+	r.g.world.Effects.Copy((*effectsPort)(r.g), r.source, r.you, until, face, permanent)
 }

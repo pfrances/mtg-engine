@@ -11,28 +11,30 @@ import (
 // effectsPort is the game as its effects ask it.
 type effectsPort Game
 
-func (g *effectsPort) Exists(id model.ObjectID) bool      { return g.objects.Exists(id) }
-func (g *effectsPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
-func (g *effectsPort) IDs() model.ObjectID                { return g.objects.IDs() }
-func (g *effectsPort) Zone(id model.ObjectID) model.Zone  { return g.objects.Object(id).Zone }
+func (g *effectsPort) Exists(id model.ObjectID) bool { return g.world.Objects.Exists(id) }
+func (g *effectsPort) IsPermanent(id model.ObjectID) bool {
+	return g.world.Objects.Permanent(id) != nil
+}
+func (g *effectsPort) IDs() model.ObjectID               { return g.world.Objects.IDs() }
+func (g *effectsPort) Zone(id model.ObjectID) model.Zone { return g.world.Zone(id) }
 func (g *effectsPort) Matcher(source model.ObjectID, you model.PlayerID) continuous.ScopeMatcher {
 	return (*effectsView)((*Game)(g).view(source, you))
 }
 
 func (g *effectsPort) Resolving() bool { return g.stackResolving.InProgress() }
 
-func (g *effectsPort) Number() int { return g.turn.Number() }
+func (g *effectsPort) Number() int { return g.world.Turn.Number() }
 func (g *effectsPort) CanApply(source model.ObjectID, r model.ScopedRulesMod) bool {
 	return g.casting.CheckRule((*castingPort)(g), source, r)
 }
-func (g *effectsPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
+func (g *effectsPort) Tick() cardtext.Timestamp { return g.world.Layers.Tick() }
 
-func (g *effectsPort) LayersChanged()     { g.layers.Changed() }
-func (g *effectsPort) BeginSimultaneous() { g.batch.Begin() }
-func (g *effectsPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
+func (g *effectsPort) LayersChanged()     { g.world.Layers.Changed() }
+func (g *effectsPort) BeginSimultaneous() { g.world.Batch.Begin() }
+func (g *effectsPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
 
 func (g *effectsPort) BattlefieldLayers() []layers.Row {
-	return g.layers.BattlefieldLayers((*layersPort)(g))
+	return g.world.Layers.BattlefieldLayers((*layersPort)(g))
 }
 
 func (g *effectsPort) ViewOfTable(source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {

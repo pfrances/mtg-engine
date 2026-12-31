@@ -1,0 +1,34 @@
+# 0002. The shared state is a type below the mechanics
+
+Status: accepted for a prototype on `permanents` and `zonechange`, whose numbers decide the rest.
+
+## Context
+
+`Game` was split into mechanics under `engine/internal/`, each seeing the game through interfaces that `engine` implements on one port per mechanic. Measured at `4bc22987`: 30 port files, 764 forwarding methods for 420 names, 466 interfaces. About 530 of the forwarders are one read or write of state that already lives in a lower package (`objects`, `layers`, `players`, `turn`, the batch) or a read derived from it; 187 names are calls into another mechanic, the driver or the cards. The shared state had no type of its own, so each mechanic restated it as interfaces and each port as methods, and a read of the table looked like a call upward.
+
+## Decision
+
+- `engine/internal/world` holds `State`: the table of objects, the players, the turn, the layers, the batch, the store of continuous effects and the checks. A field enters it only if it is state no mechanic owns, or a package below must read it to compute a derived read; that several mechanics read something is no reason. An eighth field needs a new decision.
+- A package below `world` never imports it: it takes its reads as an interface `*world.State` satisfies, and what it calls upward as an exported interface of its own: `eventbatch.Closing` today, those of `replacement` and `continuous` once they take `State`.
+- A mechanic takes `*world.State` for the shared state, and declares one exported `Asks` for what it calls in other mechanics, in state `Game` holds, or of the driver: `permanents` and `zonechange` so far. A function that takes no `Asks` asks no other mechanic to act.
+- `engine` implements every `Asks` on one type, `asks`, each method once. A mechanic never takes `*Game`.
+- `State` keeps one port up to the cards, of two methods (`View`, `ViewOfTable`), which `engine` binds and `Clone` rebinds; `CopyInto` leaves it out.
+- `TestOneWriterPerMutator` (`scripts/`) holds each mutator of the objects, the players and the turn to one writing package, its exceptions listed with their rule (603.2: a tap that skips the permanents records no event).
+- `TestSplitNumbers` (`scripts/`) stops the move at two limits: a field more in `State`, and a mechanic calling more than 20 methods of its `Asks`, which is then split.
+
+## Rejected
+
+- **One port for all mechanics.** Removes the repeats, keeps the 466 interfaces.
+- **Narrow read interfaces that the shared type satisfies.** Needs 234 read methods on it; without the concrete parameter the choice is the ports as they were.
+- **The closing stored in the shared type.** Hides the one call that reaches every mechanic.
+- **A pair of state and cards passed in place of the stored port.** The stored one costs nothing measured and a missing rebinding fails the corpus' clone test.
+- **Fake ports to test a mechanic alone.** Rules are tested through the public API with real cards (`docs/testing.md`).
+
+Open: mechanics that keep no state calling each other directly, decided once the `Asks` lists exist.
+
+## Consequences
+
+- The compiler no longer lists which parts of the shared state a mechanic reads or writes; each mechanic's calls outward are one interface.
+- `asks` will be a twin of `Game` of about 190 methods once the other mechanics follow, each a call between mechanics.
+- `Game`'s own methods, the free functions taking `*Game`, and the reach of the settling do not change: this removes forwarding and prepares the next cuts, it does not make them.
+- `TestPortsAgree`, `portClashes` and criteria 9 to 14 of "Moving a mechanic to its package" will go with the last port.

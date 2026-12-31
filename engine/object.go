@@ -13,7 +13,7 @@ import (
 // name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
 // It returns "" for an ID no object has had.
 func (g *Game) name(id model.ObjectID) string {
-	if !g.objects.Known(id) {
+	if !g.world.Objects.Known(id) {
 		return ""
 	}
 	return g.characteristics(id).Name
@@ -21,23 +21,23 @@ func (g *Game) name(id model.ObjectID) string {
 
 // characteristics returns the object's characteristics, the only way the engine reads them ([layers.Layers.Characteristics]).
 func (g *Game) characteristics(id model.ObjectID) layers.Characteristics {
-	return g.layers.Characteristics((*layersPort)(g), id)
+	return g.world.Characteristics(id)
 }
 
 // characteristicsIn returns the characteristics the object has in the state, or would have ([layers.Layers.CharacteristicsIn]).
 func (g *Game) characteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics {
-	return g.layers.CharacteristicsIn((*layersPort)(g), id, st)
+	return g.world.CharacteristicsIn(id, st)
 }
 
 // controller returns the player who controls the object (108.4), the only way the engine reads it ([layers.Layers.Controller]).
 func (g *Game) controller(id model.ObjectID) model.PlayerID {
-	return g.layers.Controller((*layersPort)(g), id)
+	return g.world.Controller(id)
 }
 
 // controllerPhasedOutToo is [Game.controller], but for a phased-out permanent the player it would phase in under (702.26d).
 func (g *Game) controllerPhasedOutToo(id model.ObjectID) model.PlayerID {
-	if obj := g.objects.Object(id); obj.Zone == objects.ZonePhasedOut && !obj.CeasedToExist { // one that has ceased to exist keeps the controller it last had (608.2h)
-		return g.layers.PhasedOutController((*layersPort)(g), id)
+	if obj := g.world.Objects.Object(id); obj.Zone == objects.ZonePhasedOut && !obj.CeasedToExist { // one that has ceased to exist keeps the controller it last had (608.2h)
+		return g.world.Layers.PhasedOutController((*layersPort)(g), id)
 	}
 	return g.controller(id)
 }
@@ -45,7 +45,7 @@ func (g *Game) controllerPhasedOutToo(id model.ObjectID) model.PlayerID {
 // IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for what isn't a permanent.
 // Goaded is a designation only a permanent has, given by the rules in force that cover it.
 func (g *Game) IsGoaded(id model.ObjectID) bool {
-	if g.objects.Permanent(id) == nil {
+	if g.world.Objects.Permanent(id) == nil {
 		return false
 	}
 	g.tellingGoaded = true
@@ -56,7 +56,7 @@ func (g *Game) IsGoaded(id model.ObjectID) bool {
 
 // label returns the object's name for an error message, or its ID if no object has it.
 func label(g *Game, id model.ObjectID) string {
-	if !g.objects.Exists(id) {
+	if !g.world.Objects.Exists(id) {
 		return fmt.Sprintf("object %d", id)
 	}
 	return g.name(id)

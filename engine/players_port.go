@@ -26,6 +26,6 @@ func (g *playersPort) ReplaceLifeLoss(e model.ProposedLifeLoss) model.ProposedLi
 	return replacement.LifeLoss((*replacementPort)(g), e)
 }
 
-func (g *playersPort) LifeChanged() { g.layers.ChangedIfRead(layers.LifeTotals) }
+func (g *playersPort) LifeChanged() { g.world.Layers.ChangedIfRead(layers.LifeTotals) }
 
-func (g *playersPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
+func (g *playersPort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
