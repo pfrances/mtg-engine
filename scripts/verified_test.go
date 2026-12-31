@@ -36,7 +36,14 @@ func newVerifying(t *testing.T) *verifying {
 version) [ -n "$FAKE_MUTE" ] || echo "go version $FAKE_GO" ;;
 env) shift; for name; do printenv "$name" || echo; done ;;
 vet) ` + check("vet", "vet") + ` ;;
-test) cat >/dev/null; ` + check("test", `"test:$2"`) + ` ;;
+test) cat >/dev/null
+if [ -n "$FAKE_NEST" ]; then
+	FAKE_NEST= bash "$FAKE_NEST" HEAD~1..HEAD >/dev/null && echo nested-ok >> '` + v.record + `'
+fi
+` + check("test", `"test:$2"`) + `
+status=$?
+while [ -n "$FAKE_BLOCK" ] && [ -e "$FAKE_BLOCK" ]; do sleep 0.05; done
+[ $status = 0 ] ;;
 esac`,
 		"golangci-lint": `case $1 in
 --version) echo "golangci-lint $FAKE_LINT" ;;
@@ -145,6 +152,7 @@ func TestPercommitSkipsAPassedTree(t *testing.T) {
 		{name: "another golangci-lint", second: []string{"FAKE_LINT=2"}, want: all},
 		{name: "another task", second: []string{"FAKE_TASK=2"}, want: all},
 		{name: "other go flags", second: []string{"GOFLAGS=-run=TestNone"}, want: all},
+		{name: "another slot", first: []string{"MTG_SLOT_HELD=1"}, second: []string{"MTG_SLOT_HELD=2", "MTG_SLOT_DIR=/elsewhere"}},
 		{name: "a variable the tests read", second: []string{"UPDATE_GOLDEN=1"}, want: all},
 		{name: "a go.work, whose modules are no part of the tree", first: []string{"GOWORK=/w/go.work"}, second: []string{"GOWORK=/w/go.work"}, want: all},
 		{name: "an overlay", first: []string{"GOFLAGS=-overlay=o.json"}, second: []string{"GOFLAGS=-overlay=o.json"}, want: all},
@@ -361,7 +369,7 @@ func TestPercommitRecordsItsTime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	line := `\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ range=HEAD~1\.\.HEAD commits=1 wall=\d+s load=[\d.]+ `
+	line := `\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ range=HEAD~1\.\.HEAD commits=1 wall=\d+s waited=0s load=[\d.]+ `
 	if want := "^" + line + "ok\n" + line + "FAIL\n$"; !regexp.MustCompile(want).Match(got) {
 		t.Errorf("percommit.sh logged %q, want to match %q", got, want)
 	}

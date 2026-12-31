@@ -19,6 +19,7 @@
 #                  as a change of games alone moves it by more than 10%.
 # Exits 3 when a variant is ABOVE, else 0; 1 when the benchmark fails, 2 on bad arguments.
 # Run it from any worktree of the repo; ns/op means something only at low load.
+# A run that plays waits for one of the machine's two slots for heavy runs (scripts/run-lock.sh).
 set -uo pipefail
 
 # A hook exports GIT_DIR and the like, naming the repository it runs for: unset as git unsets
@@ -30,6 +31,9 @@ unset $(git rev-parse --local-env-vars)
 # ones included, shares one build cache.
 export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
 
+# shellcheck source=scripts/run-lock.sh
+. "$(dirname "${BASH_SOURCE[0]}")/run-lock.sh"
+
 usage() {
 	echo "usage: scripts/bench.sh <base> <tip> [benchtime] | --compare <base.out> <tip.out> | --run <out> [benchtime]" >&2
 	exit 2
@@ -38,6 +42,8 @@ usage() {
 # play runs BenchmarkGame in the directory, writing go's output to the file; it exits 1 when the benchmark fails, naming it by the label.
 play() {
 	local dir=$1 out=$2 benchtime=$3 label=$4
+	# The first play takes the slot, and both sides of a comparison run under it.
+	take_slot
 	if ! (ulimit -v 8000000 && cd "$dir" && go test -run '^$' -bench '^BenchmarkGame$' -benchmem -benchtime "$benchtime" -cpu 1 -count 3 ./sim) >"$out" 2>&1; then
 		echo "BenchmarkGame failed at $label:" >&2
 		tail -15 "$out" >&2

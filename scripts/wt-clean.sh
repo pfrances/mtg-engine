@@ -32,7 +32,18 @@
 # branch is listed with the number and state of the PRs of its name, from one gh call, then a
 # git branch -D line of those whose tip is the head of one of their merged or closed PRs, so
 # that GitHub keeps it, for a deliberate run: a PR never deletes a branch, its name may be reused.
-# Dry run by default; -f unlocks and removes those worktrees, then deletes those branches.
+# It also lists, and -f removes, the temporary directories of scripts/percommit.sh and mutate.sh
+# (<dir>/<script>.XXXXXX, under $TMPDIR or registered as a worktree) that a killed run left, its
+# worktree with it: those a run made, as its marker says or, for a run of before the marker, its
+# holding nothing but what the script makes, its tree a worktree of this repo; whose worktree is
+# not locked; that no process works in, whose run holds them no longer (scripts/run-lock.sh) and
+# unchanged for 30 minutes, as a run of before that lock shows no other sign between two
+# commands.
+# Last, a go build cache past 80 GB ($MTG_GOCACHE_MAX_KB to change the limit) is trimmed of its
+# entries unused for two days, go dating each entry it uses: go's own trim, at five days, with a
+# shorter limit, safe beside running builds, which go clean -cache is not.
+# Dry run by default; -f unlocks and removes those worktrees, deletes those branches, removes
+# those directories and trims the cache.
 # Run it from any worktree of the repo; it never removes the one it runs in.
 set -uo pipefail
 
@@ -273,6 +284,81 @@ show() {
 	git --no-optional-locks -C "$1" diff HEAD
 }
 
+# made_by_run <dir>: the proof a run of percommit.sh or mutate.sh made the directory, its name
+# alone being none: the marker hold_dir leaves or, for a run of before the marker, nothing in it
+# but what the script makes, a tree being then a worktree.
+made_by_run() {
+	local files
+	[ ! -f "$1/.mtg-run" ] || return 0
+	[ ! -e "$1/tree" ] || [ -f "$1/tree/.git" ] || return 1
+	case ${1##*/} in
+	percommit.*) files=(-name log) ;;
+	*) files=(-name mutant -o -name cover.out) ;;
+	esac
+	[ -z "$(find "$1" -mindepth 1 -maxdepth 1 ! \( -name tree -type d \) ! \( -type f \( "${files[@]}" \) \) -print -quit)" ]
+}
+
+# leftovers: removes the temporary directories percommit.sh and mutate.sh left, those under
+# $TMPDIR and those git registers a worktree in, but for one no run made, one in use or locked
+# and one whose worktree is of another repository.
+leftovers() {
+	local common tmp dir pids w lock locked
+	common=$(git rev-parse --path-format=absolute --git-common-dir) || return 0
+	tmp=$(realpath "${TMPDIR:-/tmp}") || return 0
+	while IFS= read -r dir; do
+		[ -d "$dir" ] && [ ! -L "$dir" ] && [ -O "$dir" ] || continue
+		[ ! -e "$dir/tree/.git" ] || [[ $(cat "$dir/tree/.git" 2>/dev/null) == "gitdir: $common/worktrees/"* ]] || continue
+		locked=''
+		while IFS=$sep read -r w _ _ lock; do
+			[ "$w" != "$dir/tree" ] || locked=$lock
+		done < <(worktrees)
+		pids=$(pids_in "$dir")
+		if ! made_by_run "$dir"; then
+			echo "keep    $dir (nothing proves a run made it)"
+		elif [ -n "$locked" ]; then
+			echo "keep    $dir (locked: $locked)"
+		elif [ -n "$pids" ]; then
+			echo "keep    $dir (pids $pids work in it)"
+		elif ! flock -n "$dir" true; then
+			echo "keep    $dir (its run holds it)"
+		elif [ -n "$(find "$dir" -mmin -30 -print -quit 2>/dev/null)" ]; then
+			echo "keep    $dir (changed in the last 30 minutes)"
+		elif [ "$force" = 0 ]; then
+			echo "remove  $dir (left by a run)"
+		else
+			git worktree remove --force "$dir/tree" 2>/dev/null
+			rm -rf "$dir" && echo "removed $dir"
+		fi
+	done < <({
+		git worktree list --porcelain | sed -nE 's#^worktree (.*/(percommit|mutate)\.[^/]{6})/tree$#\1#p'
+		printf '%s\n' "$tmp"/{percommit,mutate}.??????
+	} | sort -u)
+}
+
+# cache_size <dir>: the KiB the directory takes on disk.
+cache_size() {
+	du -sk "$1" 2>/dev/null | cut -f1
+}
+
+# trim_cache: past the limit, removes the entries of go's build cache unused for two days: the
+# files of its 256 subdirectories named <hash>-a or -d, and the -d directories of cached
+# executables, what go itself trims.
+trim_cache() {
+	local dir size after limit=${MTG_GOCACHE_MAX_KB:-$((80 * 1024 * 1024))}
+	dir=$(go env GOCACHE 2>/dev/null) && [ -d "$dir" ] || return 0
+	size=$(cache_size "$dir")
+	((size > limit)) || return 0
+	if [ "$force" = 0 ]; then
+		echo "cache   $dir $((size >> 20))G, past $((limit >> 20))G: -f removes its entries unused for 2 days"
+		return 0
+	fi
+	find "$dir" -mindepth 2 -maxdepth 2 -regex '.*/[0-9a-f][0-9a-f]/[^/]*-[ad]' -mmin +2880 -exec rm -rf {} + 2>/dev/null
+	after=$(cache_size "$dir")
+	local still=''
+	((after <= limit)) || still=", still past $((limit >> 20))G: the rest was used in the last 2 days"
+	echo "trimmed $dir $((size >> 20))G to $((after >> 20))G of its entries unused for 2 days$still"
+}
+
 # worktrees: a line per worktree: its path, head, branch and lock reason, separated by $sep.
 sep=$'\x1f'
 worktrees() {
@@ -312,8 +398,10 @@ clean)
 	while IFS=$sep read -r w head branch lock; do
 		consider "$w" "$head" "$branch" "$lock"
 	done < <(worktrees)
+	leftovers
 	[ "$force" = 0 ] || git worktree prune
 	branches
+	trim_cache
 	;;
 esac
 exit 0
