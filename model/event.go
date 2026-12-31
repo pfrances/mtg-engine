@@ -235,6 +235,15 @@ type Countered struct {
 	Object ObjectID // the spell or ability as it was on the stack
 }
 
+// ManaSpent is mana a player spent from their mana pool to pay a cost (106.4, 118.10, 601.2h): one for each payment that has mana. Nothing triggers on it.
+type ManaSpent struct {
+	Player PlayerID
+	// Object is what the cost is of: the spell, the permanent or card whose ability or special action it is, or the spell or ability resolving that asks for it;
+	// 0 for a declaration of attackers or blockers.
+	Object ObjectID
+	Mana   Mana
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event that an ability triggers on, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint32
 
@@ -304,6 +313,7 @@ func (CountersRemoved) kind() EventKinds { return eventKindCountersRemoved }
 // Nothing triggers on these.
 func (Resolved) kind() EventKinds  { return 0 }
 func (Countered) kind() EventKinds { return 0 }
+func (ManaSpent) kind() EventKinds { return 0 }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

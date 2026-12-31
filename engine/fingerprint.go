@@ -679,6 +679,13 @@ func (w *writer) event(e model.Event) {
 	case model.Countered:
 		w.text("countered")
 		w.num(int(e.Object))
+	case model.ManaSpent:
+		w.text("manaSpent")
+		w.num(int(e.Player))
+		w.num(int(e.Object))
+		for _, n := range e.Mana {
+			w.num(n)
+		}
 	case model.SpellCast:
 		w.text("spellCast")
 		w.num(int(e.Spell))

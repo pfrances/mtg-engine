@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -247,6 +248,111 @@ func TestRule101_2_TheObserverIsNotToldOfASpellThatCantBeCountered(t *testing.T)
 
 	if got := eventsOf[model.Countered](o); len(got) != 0 {
 		t.Errorf("observer was told %v countered, want none", got)
+	}
+}
+
+// TestRule601_2h_TheObserverIsToldWhatManaWasSpentOnEachCost checks 106.4, 118.10, 601.2h: one payment of a cost that has mana is told once, with what it is the cost of,
+// none being of a declaration of attackers. A Mountain's ability, whose cost has none, spends none.
+func TestRule601_2h_TheObserverIsToldWhatManaWasSpentOnEachCost(t *testing.T) {
+	t.Parallel()
+
+	t.Run("a spell and a mana ability", func(t *testing.T) {
+		t.Parallel()
+
+		o := &observed{}
+		s := startInMainPhase(engine.Permanent{Card: "Mountain"}, engine.Permanent{Card: "Azorius Signet"})
+		s.Players[0].Hand = []string{"Wall of Omens"}
+		g := mustStartAt(t, engine.Config{Observer: o}, s)
+		const signet = model.ObjectID(2)
+
+		if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+			t.Fatalf("CastSpell(Wall of Omens) returned unexpected error: %v", err)
+		}
+
+		want := []model.ManaSpent{
+			{Player: 0, Object: signet, Mana: model.Mana{model.ColorRed: 1}},
+			{Player: 0, Object: g.Stack()[0], Mana: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
+		}
+		if got := eventsOf[model.ManaSpent](o); !slices.Equal(got, want) {
+			t.Errorf("observer was told %v spent, want %v", got, want)
+		}
+	})
+
+	t.Run("colored mana alone", func(t *testing.T) {
+		t.Parallel()
+
+		o := &observed{}
+		s := startInMainPhase(engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Plains"})
+		s.Players[0].Hand = []string{"Holy Strength"}
+		g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, holyStrength()), Observer: o}, s)
+
+		if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(1))}); err != nil {
+			t.Fatalf("CastSpell(Holy Strength) returned unexpected error: %v", err)
+		}
+
+		want := []model.ManaSpent{{Player: 0, Object: g.Stack()[0], Mana: model.Mana{model.ColorWhite: 1}}}
+		if got := eventsOf[model.ManaSpent](o); !slices.Equal(got, want) {
+			t.Errorf("observer was told %v spent, want %v", got, want)
+		}
+	})
+
+	t.Run("a declaration of attackers", func(t *testing.T) {
+		t.Parallel()
+
+		o := &observed{}
+		g := mustStartAt(t, engine.Config{Observer: o}, startInMainPhase(engine.Permanent{Card: "Grizzly Bears"},
+			engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"}, permanentOfPlayer(1, "Propaganda")))
+		mustReachDeclareAttackers(t, g)
+
+		if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); err != nil {
+			t.Fatalf("DeclareAttackers returned unexpected error: %v", err)
+		}
+
+		want := []model.ManaSpent{{Player: 0, Mana: model.Mana{model.ColorGreen: 2}}}
+		if got := eventsOf[model.ManaSpent](o); !slices.Equal(got, want) {
+			t.Errorf("observer was told %v spent, want %v", got, want)
+		}
+	})
+}
+
+// TestRule734_1_TheObserverIsNotToldOfTheManaOfAReversedAbility checks 734.1: as the madness ability resolves, player 0 taps a Mountain, then their Azorius Signet, paying for it with
+// the Mountain's mana, to cast Arrogant Wurm, then stops. The cast is reversed, and the Signet's activation with it.
+func TestRule734_1_TheObserverIsNotToldOfTheManaOfAReversedAbility(t *testing.T) {
+	t.Parallel()
+
+	var activated []string
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana || v.Name(c.Object) != "Arrogant Wurm" {
+			return nil
+		}
+		if slices.Contains(activated, "Azorius Signet") {
+			return []int{}
+		}
+		next := "Mountain"
+		if len(activated) > 0 {
+			next = "Azorius Signet"
+		}
+		i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == next })
+		if i < 0 {
+			return []int{}
+		}
+		activated = append(activated, next)
+		return []int{i}
+	}}
+	s := madnessStart("Arrogant Wurm", "Island")
+	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Azorius Signet"})
+	o := &observed{}
+	g := mustStartAt(t, engine.Config{Chooser: chooser, Observer: o}, s)
+
+	mustDiscardToMindRot(t, g)
+
+	if !slices.Contains(activated, "Azorius Signet") {
+		t.Fatalf("player 0 activated %v for Arrogant Wurm, want the Signet too", activated)
+	}
+	for _, e := range eventsOf[model.ManaSpent](o) {
+		if g.Name(e.Object) != "Mind Rot" {
+			t.Errorf("observer was told %v of %q, whose payment was reversed", e, g.Name(e.Object))
+		}
 	}
 }
 
