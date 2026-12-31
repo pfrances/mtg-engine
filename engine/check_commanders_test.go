@@ -2,7 +2,6 @@ package engine_test
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -86,9 +85,9 @@ func TestRule903_3_CheckCommandersNamesTheRuleTheCommandersBreak(t *testing.T) {
 	}
 }
 
-// TestRule903_3_CheckCommandersSaysAVehicleCommanderIsNotSupportedYet checks 903.3: Shorikai, Genesis Engine, a legendary Vehicle card, can be a commander, which the engine refuses and says it doesn't support yet (#157).
-// No card of package cards is a Vehicle yet, so the test defines it with its printed values.
-func TestRule903_3_CheckCommandersSaysAVehicleCommanderIsNotSupportedYet(t *testing.T) {
+// TestRule903_3_CheckCommandersTakesALegendaryVehicle checks 903.3: Shorikai, Genesis Engine, a legendary Vehicle card, can be a commander.
+// The test defines it with its printed values.
+func TestRule903_3_CheckCommandersTakesALegendaryVehicle(t *testing.T) {
 	t.Parallel()
 
 	const name = "Shorikai, Genesis Engine"
@@ -97,10 +96,7 @@ func TestRule903_3_CheckCommandersSaysAVehicleCommanderIsNotSupportedYet(t *test
 		Subtypes: model.ListOf("Vehicle"), Power: 8, Toughness: 8,
 	})
 
-	err := engine.CheckCommanders(model.FormatCommander, []string{name}, mustCatalog(t, shorikai))
-
-	ce, ok := errors.AsType[*engine.CommanderError](err)
-	if !ok || ce.Rule != "903.3" || !errors.Is(err, engine.ErrCantBeCommander) || !strings.Contains(ce.Error(), "#157") {
-		t.Errorf("CheckCommanders(Commander, %s) = %v, want a 903.3 error that is ErrCantBeCommander and names #157", name, err)
+	if err := engine.CheckCommanders(model.FormatCommander, []string{name}, mustCatalog(t, shorikai)); err != nil {
+		t.Errorf("CheckCommanders(Commander, %s) = %v, want nil", name, err)
 	}
 }

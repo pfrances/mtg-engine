@@ -16,6 +16,9 @@ const (
 	susanForeman            = "Susan Foreman"
 	theNinthDoctor          = "The Ninth Doctor"
 	teferi                  = "Teferi, Time Raveler"
+	skysovereign            = "Skysovereign, Consul Flagship"
+	starshipEnterprise      = "Starship Enterprise"
+	freyalise               = "Freyalise, Llanowar's Fury"
 )
 
 // oracleCardNamed returns the card of the catalog whose front face has the name.
@@ -60,6 +63,13 @@ func TestRule903_3_CommanderRuleBrokenNamesTheRuleACardBreaks(t *testing.T) {
 		{name: "a_background_alone_in_brawl", card: raisedByGiants, brawl: true, want: "702.124k"},
 		{name: "a_background_of_two", card: raisedByGiants, paired: true, want: ""},
 		{name: "a_creature_that_chooses_a_background", card: jaheira, want: ""},
+		{name: "a_legendary_vehicle", card: skysovereign, want: ""},
+		{name: "a_legendary_vehicle_in_brawl", card: skysovereign, brawl: true, want: ""},
+		{name: "a_nonlegendary_vehicle", card: "Cultivator's Caravan", want: "903.3"},
+		{name: "a_legendary_spacecraft_with_a_power_and_toughness_box", card: starshipEnterprise, want: ""},
+		{name: "a_legendary_spacecraft_with_a_box_in_brawl", card: starshipEnterprise, brawl: true, want: ""},
+		{name: "a_nonlegendary_spacecraft_with_a_box", card: "Lumen-Class Frigate", want: "903.3"},
+		{name: "a_planeswalker_that_can_be_your_commander", card: freyalise, want: ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -122,34 +132,18 @@ func TestRule702_124k_PairRuleBrokenNamesTheRuleAPairBreaks(t *testing.T) {
 	}
 }
 
-// TestRule903_3_CommanderNotYetSupportedNamesTheVehiclesAndSpacecraftTheEngineRefuses checks 903.3: a legendary Vehicle card, or a legendary Spacecraft card with a power/toughness box, can be a commander,
-// which the engine doesn't yet allow (#157); a Spacecraft card without one can't be a commander at all.
-// No card of package cards is one yet, so the values are constructed: Shorikai, Genesis Engine's, and the type lines of the others.
-func TestRule903_3_CommanderNotYetSupportedNamesTheVehiclesAndSpacecraftTheEngineRefuses(t *testing.T) {
+// TestRule903_3_ASpacecraftWithoutAPowerAndToughnessBoxIsNoCommander checks 903.3, 903.12c: The Eternity Elevator, a legendary Spacecraft card with no power/toughness box, can't be a commander.
+// No card of package cards is such a Spacecraft, so the test gives it its printed type line.
+func TestRule903_3_ASpacecraftWithoutAPowerAndToughnessBoxIsNoCommander(t *testing.T) {
 	t.Parallel()
 
-	legendary := model.NewSupertypeSet(model.SupertypeLegendary)
-	shorikai := model.CopiableValues{
-		Name: "Shorikai, Genesis Engine", Supertypes: legendary, Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Vehicle"), Power: 8, Toughness: 8,
+	elevator := model.CopiableValues{
+		Name: "The Eternity Elevator", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Spacecraft"),
 	}
-	tests := []struct {
-		name string
-		card model.CopiableValues
-		want bool
-	}{
-		{name: "shorikai_a_legendary_vehicle", card: shorikai, want: true},
-		{name: "a_legendary_spacecraft_with_power_and_toughness", card: model.CopiableValues{Supertypes: legendary, Subtypes: model.ListOf("Spacecraft"), Power: 3, Toughness: 4}, want: true},
-		{name: "a_legendary_spacecraft_without_power_and_toughness", card: model.CopiableValues{Supertypes: legendary, Subtypes: model.ListOf("Spacecraft")}, want: false},
-		{name: "a_vehicle_that_is_not_legendary", card: model.CopiableValues{Subtypes: model.ListOf("Vehicle"), Power: 3, Toughness: 3}, want: false},
-		{name: "a_legendary_creature", card: cardNamed(t, thalia), want: false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
 
-			if got := tc.card.CommanderNotYetSupported(); got != tc.want {
-				t.Errorf("CommanderNotYetSupported() = %t, want %t", got, tc.want)
-			}
-		})
+	for brawl, want := range map[bool]string{false: "903.3", true: "903.12c"} {
+		if got := elevator.CommanderRuleBroken(false, brawl); got != want {
+			t.Errorf("CommanderRuleBroken(paired false, brawl %t) of The Eternity Elevator = %q, want %q", brawl, got, want)
+		}
 	}
 }

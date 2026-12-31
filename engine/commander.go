@@ -13,9 +13,6 @@ import (
 // ErrCantBeCommander is the [CommanderError.Err] of a card that can't be a commander (903.3, 903.12c, 702.124k).
 var ErrCantBeCommander = errors.New("card can't be a commander")
 
-// ErrCommanderNotYetSupported is wrapped with [ErrCantBeCommander] for a card the rules let be a commander and the engine doesn't yet: a legendary Vehicle or Spacecraft (#157).
-var ErrCommanderNotYetSupported = errors.New("the engine doesn't support this commander yet, see #157")
-
 // ErrNoFormat is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a [model.Format] that isn't one of the constants.
 var ErrNoFormat = errors.New("a game needs a format")
 
@@ -77,7 +74,6 @@ func CheckCommanders(f model.Format, commanders []string, catalog *Catalog) erro
 	var known []*cardtext.Entry
 	var broken []string
 	var rule string // every card that can't be a commander breaks the same rule ([model.CopiableValues.CommanderRuleBroken])
-	reason := ErrCantBeCommander
 	for _, name := range commanders {
 		def, ok := catalog.lookup(name)
 		if !ok {
@@ -87,14 +83,11 @@ func CheckCommanders(f model.Format, commanders []string, catalog *Catalog) erro
 		known = append(known, def)
 		if r := def.CommanderRuleBroken(len(commanders) == 2, brawl); r != "" {
 			broken, rule = append(broken, name), r
-			if def.CommanderNotYetSupported() {
-				reason = fmt.Errorf("%w: %w", ErrCantBeCommander, ErrCommanderNotYetSupported)
-			}
 		}
 	}
 	switch {
 	case len(broken) > 0:
-		errs = append(errs, &CommanderError{Rule: rule, Cards: distinct(broken), Err: reason})
+		errs = append(errs, &CommanderError{Rule: rule, Cards: distinct(broken), Err: ErrCantBeCommander})
 	case len(known) == 2:
 		if r := model.PairRuleBroken(known[0].CopiableValues, known[1].CopiableValues); r != "" {
 			errs = append(errs, &CommanderError{Rule: r, Cards: distinct(commanders), Err: ErrCommandersCantPair})

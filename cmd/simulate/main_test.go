@@ -128,6 +128,19 @@ func TestRunNamesTheFileOfADeckWhoseCommandersCantStartAGame(t *testing.T) {
 	}
 }
 
+// TestRunPlaysDecksLedByAVehicleAndASpacecraft checks 903.3: decks listed under a legendary Vehicle and a legendary Spacecraft with a power and toughness box are played.
+func TestRunPlaysDecksLedByAVehicleAndASpacecraft(t *testing.T) {
+	t.Parallel()
+
+	decks := lists(t, map[string]string{
+		"vehicle":    "Commander\n1 Skysovereign, Consul Flagship\nDeck\n20 Forest\n",
+		"spacecraft": "Commander\n1 Shuttlecraft Galileo\nDeck\n20 Plains\n",
+	})
+	if err := run(append([]string{"-games", "2"}, decks...), &strings.Builder{}); err != nil {
+		t.Fatalf("run() returned unexpected error: %v", err)
+	}
+}
+
 // TestRunNamesTheCardsPlayedInPart names a card the engine plays without some of its text, with what it lacks, as its figures are not the printed card's.
 func TestRunNamesTheCardsPlayedInPart(t *testing.T) {
 	t.Parallel()

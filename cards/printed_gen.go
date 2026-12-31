@@ -329,6 +329,7 @@ func generatedNames() []string {
 		"Foundry of the Consuls",
 		"Fractured Identity",
 		"Frantic Search",
+		"Freyalise, Llanowar's Fury",
 		"Frost Breath",
 		"Frost Titan",
 		"Frostboil Snarl",
@@ -3359,6 +3360,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw two cards, then discard two cards. Untap up to three lands."}, true
+	case "Freyalise, Llanowar's Fury":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Freyalise, Llanowar's Fury",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+			Subtypes:   model.ListOf("Freyalise"),
+			Loyalty:    3,
+		}, Oracle: "+2: Create a 1/1 green Elf Druid creature token with \"{T}: Add {G}.\"\n−2: Destroy target artifact or enchantment.\n−6: Draw a card for each green creature you control.\nFreyalise, Llanowar's Fury can be your commander."}, true
 	case "Frost Breath":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Frost Breath",
@@ -10664,6 +10674,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Frantic Search"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Freyalise, Llanowar's Fury":
+		return printed{
+			Name: "Freyalise, Llanowar's Fury", Layout: "normal",
+			Faces:         []string{"Freyalise, Llanowar's Fury"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Frost Breath":
 		return printed{

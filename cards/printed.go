@@ -38,6 +38,7 @@ func face(name string, behavior model.CopiableValues) model.CopiableValues {
 	behavior.Characteristics = p.Characteristics
 	behavior.Keywords, behavior.Restrictions = keywords, restrictions
 	behavior.Oracle = p.Oracle
+	behavior.StationPTBox = ptBox(name) != nil
 	return behavior
 }
 
