@@ -393,7 +393,7 @@ func All() []*model.OracleCard {
 		masterTransmuter(),
 		tamiyosLogbook(),
 		turbulentCrater(), turbulentShore(), turbulentWetlands(), cavesOfKoilos(), shivanReef(), sulfurousSprings(), kherKeep(), azoriusSignet(), dimirSignet(), izzetSignet(), rakdosSignet(),
-		lingeringSouls(), secureTheWastes(), martialCoup(), whiteSunsTwilight(), skrelvsHive(),
+		lingeringSouls(), secureTheWastes(), martialCoup(), anointedProcession(), whiteSunsTwilight(), skrelvsHive(),
 		strokeOfMidnight(), despark(), brainsurge(),
 		massPolymorph(), syntheticDestiny(),
 		whirlwindOfThought(), elspethSunsChampion(), archonOfCruelty(), avacynAngelOfHorror(), memnarchTheWarden(), aresGodOfWar(), garnaBloodfistOfKeld(),

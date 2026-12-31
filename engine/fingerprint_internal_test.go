@@ -94,6 +94,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedLifeGain]":    "Text Kind -Applies -Modify May This -PreventsAll",
 	"model.Replacement[mtg-engine/model.ProposedLifeLoss]":    "Text Kind -Applies -Modify May This -PreventsAll",
 	"model.Replacement[mtg-engine/model.ProposedDraw]":        "Text Kind -Applies -Modify May This -PreventsAll",
+	"model.Replacement[mtg-engine/model.ProposedTokens]":      "Text Kind -Applies -Modify May This -PreventsAll",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness Colors ColorIndicator Enchant",
@@ -287,6 +288,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.ReplacementEffect](): {
 		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](), reflect.TypeFor[model.Replacement[model.ProposedStep]](),
 		reflect.TypeFor[model.Replacement[model.ProposedDamage]](), reflect.TypeFor[model.Replacement[model.ProposedLifeGain]](), reflect.TypeFor[model.Replacement[model.ProposedDraw]](), reflect.TypeFor[model.Replacement[model.ProposedLifeLoss]](),
+		reflect.TypeFor[model.Replacement[model.ProposedTokens]](),
 	},
 	reflect.TypeFor[model.Ability](): {
 		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.TriggeredManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),

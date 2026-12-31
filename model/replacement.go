@@ -5,7 +5,8 @@ package model
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
 // Eon Hub's "players skip their upkeep steps" for a step that would begin ([ProposedStep]),
 // Alhammarret's Archive's "you gain twice that much life instead" for life that would be gained ([ProposedLifeGain]) and "draw two cards instead" for a draw ([ProposedDraw]), Bloodletter of Aclazotz's "they lose twice that much life instead" for life that would be lost ([ProposedLifeLoss]),
-// Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]).
+// Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]),
+// Anointed Procession's "it creates twice that many of those tokens instead" for tokens that would be created ([ProposedTokens]).
 // It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
 // that apply to the same event are applied in the order of 616.1, which the Kind decides first, then the player who controls what the event affects ([Proposed]).
 //
@@ -59,9 +60,9 @@ type Replacing interface {
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
-// TODO(#428): creating tokens (614.16) and destroying (614.8) aren't events a replacement can watch.
+// TODO(#428): destroying (614.8) isn't an event a replacement can watch.
 type Proposed interface {
-	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep | ProposedLifeGain | ProposedLifeLoss | ProposedDraw
+	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep | ProposedLifeGain | ProposedLifeLoss | ProposedDraw | ProposedTokens
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
 	// or 0 and the player who does, for an event that affects a player.
 	Affected() (ObjectID, PlayerID)
@@ -458,3 +459,26 @@ type RevealUntil struct{ Card ObjectFilter }
 
 // Affected returns the player who would draw (616.1).
 func (d ProposedDraw) Affected() (ObjectID, PlayerID) { return 0, d.Player }
+
+// ProposedTokens is a player creating tokens that would happen (111.2, 701.7a), as the replacements that apply to it so far have made it: "If an effect would create
+// one or more tokens under your control, it creates twice that many of those tokens instead". They apply to the tokens an effect of a spell or ability creates,
+// and to those a replacement effect does (614.16); a copy of a permanent spell isn't created (111.13).
+type ProposedTokens struct {
+	Player PlayerID
+	// Counts is how many tokens of each set the player would create, all at once. Each set is of tokens that are alike and enter alike: copies of one object
+	// attacking one player and copies of it attacking another are two sets.
+	Counts []int
+}
+
+// Affected returns the player who would create the tokens (616.1).
+func (t ProposedTokens) Affected() (ObjectID, PlayerID) { return 0, t.Player }
+
+// Times returns the creation of n times as many tokens of each set, leaving this one as it is.
+func (t ProposedTokens) Times(n int) ProposedTokens {
+	counts := make([]int, len(t.Counts))
+	for i, c := range t.Counts {
+		counts[i] = c * n
+	}
+	t.Counts = counts
+	return t
+}

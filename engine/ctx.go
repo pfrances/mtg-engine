@@ -571,13 +571,11 @@ func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players
 	if !ok {
 		return nil
 	}
-	var each []model.PlayerID
-	for _, p := range players {
-		if r.g.world.Players.InGame(p) {
-			each = append(each, slices.Repeat([]model.PlayerID{p}, max(n, 0))...)
-		}
+	sets := make([]zonechange.Tokens, len(players))
+	for i, p := range players {
+		sets[i] = zonechange.NewTokens(def, p, n, model.Entering{})
 	}
-	return r.createTokens(def, model.Entering{}, each)
+	return r.createTokens(model.Entering{}, sets...)
 }
 
 func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
@@ -585,35 +583,30 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	if control, ok := how.Under.(model.ControlOf); ok {
 		p = model.PlayerID(control)
 	}
-	if r.over || !r.g.world.Players.InGame(p) {
+	if r.over {
 		return nil
 	}
 	def, ok := r.compileToken(token)
 	if !ok {
 		return nil
 	}
-	return r.createTokens(def, how, slices.Repeat([]model.PlayerID{p}, max(n, 0)))
+	return r.createTokens(how, zonechange.NewTokens(def, p, n, how))
 }
 
 // compileToken returns the definition of the token, ok unless it isn't one the engine can play ([model.OracleCard.Check]), which the game keeps as its fault.
 func (r *resolution) compileToken(token *model.OracleCard) (def *cardtext.Entry, ok bool) {
-	if err := token.Check(); err != nil {
+	def, err := zonechange.CompileToken(token)
+	if err != nil {
 		r.g.driver.keepFault(fmt.Errorf("creating a token of %s: %v", r.g.name(r.source), err))
 		return nil, false
 	}
-	return cardtext.CompileToken(token), true
+	return def, true
 }
 
-// createTokens creates a token of the definition under the control of each of the players, all at once, which enters as how says (111.2).
-func (r *resolution) createTokens(def *cardtext.Entry, how model.Entering, players []model.PlayerID) []model.ObjectID {
-	var created []model.ObjectID
+// createTokens creates the tokens of the sets at once, has them be what how says they are, and returns them all.
+func (r *resolution) createTokens(how model.Entering, sets ...zonechange.Tokens) []model.ObjectID {
 	r.g.world.Batch.Begin()
-	for _, p := range players {
-		enters := objects.ZoneChange{Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}, Tapped: how.Tapped, Counters: how.Counters}
-		if id := zonechange.CreateToken(&r.g.world, (*asks)(r.g), def, enters); id != 0 {
-			created = append(created, id)
-		}
-	}
+	created := slices.Concat(zonechange.CreateTokens(&r.g.world, (*asks)(r.g), sets)...)
 	r.thatAre(created, how.ThatIs)
 	r.putAttacking(how, created)
 	r.g.world.End((*asks)(r.g))

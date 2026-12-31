@@ -557,6 +557,9 @@ func (w *writer) replacementEffect(e model.ReplacementEffect) {
 	case model.Replacement[model.ProposedDraw]:
 		w.text("draw")
 		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedTokens]:
+		w.text("tokens")
+		writeReplacement(w, &r)
 	}
 }
 

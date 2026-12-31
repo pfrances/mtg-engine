@@ -78,24 +78,6 @@ func putObject(w *world.State, o objects.Spec) model.ObjectID {
 	return id
 }
 
-// CreateToken creates a token of the definition and has it enter the battlefield as enters says, which names no object: under the control of its controller, who
-// owns it (111.2). It returns the permanent it becomes; 0 if it doesn't enter:
-// an Aura with nothing to enchant isn't created (303.4g), and one a replacement effect puts elsewhere is created there (614.6), where it ceases to exist (111.7). The token enters the battlefield as an object does, through [Move], so that the replacement effects that apply to its entering do (614.16)
-// and what triggers on it entering sees it so (603.6a). Made within one batch ([eventbatch.Batch.Begin]), several tokens are created at once.
-func CreateToken(w *world.State, g Asks, def *cardtext.Entry, enters objects.ZoneChange) model.ObjectID {
-	controller := enters.Enters.Controller
-	c := w.Objects.NewCard(def, controller, false)
-	w.Objects.MarkToken(c)
-	id := w.Objects.Add(objects.Spec{Zone: objects.ZoneNone, Controller: controller, Card: c, EnteredTurn: w.Turn.Number(), Timestamp: w.Layers.Tick()})
-	enters.ID = id
-	left := Move(w, g, enters)
-	if left.To != model.ZoneBattlefield {
-		return 0
-	}
-	w.Record(model.TokenCreated{Player: controller, Token: left.Became}, g)
-	return left.Became
-}
-
 // CreateEmblem puts an emblem of the definition into the command zone, owned and controlled by the player (114.2). It records no event: no ability triggers
 // on an emblem being put there.
 func CreateEmblem(w *world.State, g eventbatch.Closing, def *cardtext.Entry, player model.PlayerID) {
@@ -133,7 +115,7 @@ func CopyCard(w *world.State, g eventbatch.Closing, id model.ObjectID) model.Obj
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
 // (attaching.AsItEnters); a move a replacement skips (614.6) will too.
-// A token created enters through it as well, from no zone ([CreateToken], 614.16): it records only the entering.
+// A token created enters through it as well, from no zone ([CreateTokens]): it records only the entering.
 // It is the lone-move form of [MoveAll], with its steps: proposed ([proposeZoneChange]), replaced through the one replacement process ([replacement.Replace]), then made
 // ([settle], [performZoneChange]), in one batch as [MoveAll] makes them; it saves the allocations of a batch of one.
 func Move(w *world.State, g Asks, m objects.ZoneChange) model.LeftZone {

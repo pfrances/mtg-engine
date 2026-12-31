@@ -34,6 +34,7 @@ func generatedNames() []string {
 		"Angelic Sleuth",
 		"Anger",
 		"Anguished Unmaking",
+		"Anointed Procession",
 		"Anticipate",
 		"Arachnogenesis",
 		"Arasta of the Endless Web",
@@ -1184,6 +1185,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target nonland permanent. You lose 3 life."}, true
+	case "Anointed Procession":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Anointed Procession",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead."}, true
 	case "Anticipate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Anticipate",
@@ -8562,6 +8569,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Anguished Unmaking"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Anointed Procession":
+		return printed{
+			Name: "Anointed Procession", Layout: "normal",
+			Faces:         []string{"Anointed Procession"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Anticipate":
 		return printed{

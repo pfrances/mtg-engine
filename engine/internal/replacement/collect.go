@@ -111,7 +111,7 @@ func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z mode
 // With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's, and the effects read the permanent as they have it enter ([NewZoneChangeProcess]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
 // TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
-// A token created enters through the same move, from no zone (614.16). TODO(#428): a replacement can't watch for the creation of tokens as such.
+// A token created enters through the same move, from no zone, after the effects that replace creating tokens applied to its [model.ProposedTokens] (614.16).
 func ForZoneChange(w zoneChangeCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedZoneChange] {
 	before := BeforeEvent(w)
 	var rs []Of[model.ProposedZoneChange]
