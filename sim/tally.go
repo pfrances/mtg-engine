@@ -1,0 +1,128 @@
+package sim
+
+import (
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// Tally is an [engine.Observer] that counts what happens to each player's cards in one game, started by [engine.NewGame]: the zero value counts one, given as its [engine.Config.Observer].
+// A card is counted by its own name, whatever an object of it is called, as Bonecrusher Giant is cast as Stomp (716.3b), and what no card represents, such as a copy or a token, isn't counted.
+// It is its owner's (108.3).
+type Tally struct {
+	players []tallied // by player
+	begun   bool      // whether the first step has begun
+}
+
+// tallied is what a tally holds of a player.
+type tallied struct {
+	cards map[string]CardTally      // by the card's name
+	hand  map[model.ObjectID]string // the names of the cards in their hand
+}
+
+// CardTally is what a player did in a game with the cards of one name they own.
+type CardTally struct {
+	// Drawn is how many times they drew one: those of the hand they kept, as the first step began (103.5), and each draw after it (121.1).
+	Drawn int
+}
+
+// PlayerTally is what a tally counted of a player of a game.
+type PlayerTally struct {
+	Cards map[string]CardTally // by the card's name; a card nothing happened to is not listed
+}
+
+// Players returns what the tally counted of each player of g, the game it observed, by player.
+func (t *Tally) Players(g *engine.Game) []PlayerTally {
+	t.seat(g)
+	players := make([]PlayerTally, len(t.players))
+	for p, held := range t.players {
+		players[p] = PlayerTally{Cards: held.cards}
+	}
+	return players
+}
+
+// Observe counts what happened in the act just done.
+func (t *Tally) Observe(g *engine.Game, happened []engine.Observed) {
+	t.seat(g)
+	for _, o := range happened {
+		switch e := o.Event.(type) { //nolint:gochecksumtype // only these move a card a tally counts, or say who lost
+		case model.StepBegan:
+			t.begin()
+		case model.EnteredZone:
+			t.entered(g, e)
+		case model.LeftZone:
+			t.left(g, e)
+		case model.Drawn:
+			if t.begun { // the cards drawn before are mulliganed, or in the hand as the first step begins
+				t.drew(g, e.Card)
+			}
+		default: // nothing else is counted
+		}
+	}
+}
+
+// seat makes room for the players of g, once.
+func (t *Tally) seat(g *engine.Game) {
+	if t.players != nil {
+		return
+	}
+	t.players = make([]tallied, g.PlayerCount())
+	for p := range t.players {
+		t.players[p] = tallied{cards: map[string]CardTally{}, hand: map[model.ObjectID]string{}}
+	}
+}
+
+// card returns the name of the card of the object and its owner; ok is false for what no card represents.
+func (t *Tally) card(g *engine.Game, id model.ObjectID) (name string, owner *tallied, ok bool) {
+	o, ok := g.Object(id)
+	if !ok || o.Card == 0 {
+		return "", nil, false
+	}
+	return g.CardName(o.Card), &t.players[o.Owner], true
+}
+
+// entered follows a card into its owner's hand.
+func (t *Tally) entered(g *engine.Game, e model.EnteredZone) {
+	if e.To != model.ZoneHand {
+		return
+	}
+	if name, owner, ok := t.card(g, e.Object); ok {
+		owner.hand[e.Object] = name
+	}
+}
+
+// left follows a card out of its owner's hand.
+func (t *Tally) left(g *engine.Game, e model.LeftZone) {
+	if e.From != model.ZoneHand {
+		return
+	}
+	if _, owner, ok := t.card(g, e.Object); ok {
+		delete(owner.hand, e.Object)
+	}
+}
+
+// begin counts the hands as drawn as the first step begins.
+func (t *Tally) begin() {
+	if t.begun {
+		return
+	}
+	t.begun = true
+	for _, p := range t.players {
+		for _, name := range p.hand {
+			p.count(name, func(c *CardTally) { c.Drawn++ })
+		}
+	}
+}
+
+// drew counts a draw of the card of the object.
+func (t *Tally) drew(g *engine.Game, id model.ObjectID) {
+	if name, owner, ok := t.card(g, id); ok {
+		owner.count(name, func(c *CardTally) { c.Drawn++ })
+	}
+}
+
+// count changes what the player did with the cards of the name.
+func (p *tallied) count(name string, change func(*CardTally)) {
+	c := p.cards[name]
+	change(&c)
+	p.cards[name] = c
+}
