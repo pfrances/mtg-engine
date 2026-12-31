@@ -461,8 +461,11 @@ type resolution struct {
 
 var _ model.Ctx = (*resolution)(nil)
 
-// End ends the resolution: it is over from then on.
-func (r *resolution) End() { r.over = true }
+// End ends the resolution: it is over from then on, and what it revealed is revealed no longer (701.20a).
+func (r *resolution) End() {
+	r.over = true
+	r.g.knowledge.StopRevealing()
+}
 
 func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
 	if r.over {

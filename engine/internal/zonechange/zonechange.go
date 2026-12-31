@@ -261,10 +261,9 @@ func makeAll(w *world.State, g Asks, ms []objects.ZoneChange, settled []settledZ
 	return moved
 }
 
-// keepInLibrary makes the move of a card within its owner's library, which changes no zone, so that it stays the object it is and nothing is recorded (400.7).
+// keepInLibrary makes the move of a card within its owner's library, which changes no zone, so that it stays the object it is and nothing is recorded (400.7):
+// a revealed one, the libraries make a new object once they have reordered it (701.20d).
 // It is taken up to the top, from where it goes to its position as those that arrive do ([putInLibraries]), and is followed as they are (401.4).
-//
-// TODO(#659): make a revealed card reordered below the top of its library a new object (701.20d).
 func keepInLibrary(w *world.State, g Asks, id model.ObjectID) model.LeftZone {
 	w.Objects.PutInLibrary(id, 0)
 	g.KnownMoved(id, id)

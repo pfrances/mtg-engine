@@ -10,6 +10,10 @@ func (g *asks) ShownOnTop(id model.ObjectID) { g.knowledge.ShownOnTop(&g.world, 
 
 func (g *asks) Reveal(ids []model.ObjectID) { g.knowledge.Reveal(&g.world, ids) }
 
+func (g *asks) Revealed(id model.ObjectID) bool { return g.knowledge.Revealed(&g.world, id) }
+
+func (g *asks) Reordered(id model.ObjectID) model.ObjectID { return g.knowledge.Reordered(g, id) }
+
 func (g *asks) Look(p model.PlayerID, ids []model.ObjectID) { g.knowledge.Look(p, ids) }
 
 func (g *asks) PutInRandomOrder(cards []model.ObjectID) { g.knowledge.PutInRandomOrder(cards) }

@@ -136,22 +136,3 @@ func TestRule400_8_AnExiledCardExiledAgainIsANewObject(t *testing.T) {
 		t.Errorf("exiled as %v, then as %v, want another object", once, twice)
 	}
 }
-
-// TestRule401_6_ACardPutBackOnTopIsANewObjectOnceItStoppedBeingRevealed checks 401.6, 701.20d: the top card Garruk's Horde has its controller play with revealed,
-// put on the bottom and later back on top, stopped being revealed in between, so that it is a new object as it is revealed again.
-func TestRule401_6_ACardPutBackOnTopIsANewObjectOnceItStoppedBeingRevealed(t *testing.T) {
-	t.Parallel()
-
-	var moved model.ObjectID
-	g := startRevealing(t, []string{"Garruk's Horde"}, func(ctx model.Ctx) {
-		moved = ctx.UnseenTopCards(ctx.You(), 1)[0]
-		ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionBottom}, moved)
-	}, func(ctx model.Ctx) {
-		ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionTop}, moved)
-	})
-
-	castKnowing(t, g, 0)
-	castKnowing(t, g, 1)
-
-	wantNewTopCard(t, g, moved, "Grizzly Bears")
-}

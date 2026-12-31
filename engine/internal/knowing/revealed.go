@@ -8,7 +8,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Asks is what following the top cards the effects reveal asks of the others.
+// Asks is what following the revealed cards asks of the others.
 type Asks interface {
 	Renew(id model.ObjectID) model.ObjectID // makes the card a new object where it is (400.7)
 	Resolving() bool                        // a spell or ability is resolving
@@ -98,6 +98,13 @@ func (k *Knowledge) Shows(w *world.State, p model.PlayerID, card model.ObjectID)
 // mayLookAt reports whether a rule in force lets the player look at the card on top of their library (401.5): not one that got there during the act being done.
 func (k *Knowledge) mayLookAt(w *world.State, owner model.PlayerID, top model.ObjectID) bool {
 	return !k.NewOnTop(owner, top) && rules.AppliesTo[model.MayLookAtTopCard](w, owner)
+}
+
+// Reordered has the revealed card, reordered in its library, become a new object, which the players who knew it know in its place, and returns that object (701.20d).
+func (k *Knowledge) Reordered(g Asks, card model.ObjectID) model.ObjectID {
+	now := g.Renew(card)
+	k.rename(card, now)
+	return now
 }
 
 // topRevealed returns the card on top of the player's library an effect has them play with revealed, 0 if there is none.

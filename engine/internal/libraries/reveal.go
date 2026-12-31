@@ -27,5 +27,5 @@ func revealUntil(w *world.State, g Asks, p model.PlayerID, sought model.ObjectFi
 		g.Reveal([]model.ObjectID{found})
 		g.Move(objects.ZoneChange{ID: found, Enters: layers.ObjectState{Zone: model.ZoneHand}})
 	}
-	PutInRandomOrder(g, others, model.LibraryPositionBottom)
+	PutInRandomOrder(w, g, others, model.LibraryPositionBottom)
 }
