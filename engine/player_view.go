@@ -16,8 +16,6 @@ import (
 // 401.5), or seen it in a public zone before it went there.
 // It alone also tells what lies under a face-down object the player may look at ([PlayerView.LookAtFaceDown]).
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
-//
-// TODO(#616): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 type PlayerView struct {
 	g      *Game
 	player model.PlayerID
@@ -65,7 +63,8 @@ func (g *Game) retainPriority() {
 	priority.Retain(&g.world, (*asks)(g))
 }
 
-// mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown or saw, which they go on looking at while it is in exile (406.3),
+// mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown, saw or could look at as they controlled the permanent
+// that exiled it (702.75a), which they go on looking at while it is in exile (406.3),
 // or a face-down spell or permanent they control, even phased out (708.5). It is false for a face-up object and for an ID no object has had.
 func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
 	if !v.g.world.Objects.Known(id) {

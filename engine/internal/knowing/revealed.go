@@ -45,8 +45,10 @@ func (r revealedTops) fingerprint(w writer) {
 // NoteShown has the players the rules in force show the top cards of libraries to now know those cards (401.5), notes which of them they reveal, and has one revealed again
 // after it stopped being revealed become a new object (401.6), which the players who knew it know in its place. It does so last once no spell or ability is resolving and
 // no act is being done: until then, what has the card goes on with it.
+// It has too whoever controls a permanent that lets them look at a card exiled face down know that card (702.75a).
 func (k *Knowledge) NoteShown(w *world.State, g Asks) {
 	k.revealed = slices.DeleteFunc(k.revealed, func(e revealedTop) bool { return !w.Objects.Exists(e.card) })
+	k.noteControllers(w)
 	settled := len(k.tops) == 0 && !g.Resolving()
 	for p := range w.Count() {
 		top := k.rememberTop(w, p)

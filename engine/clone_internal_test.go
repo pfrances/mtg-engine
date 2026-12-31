@@ -169,6 +169,7 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	knowing := mustCloningGame(t, chooser)
 	knowing.knowledge.Look(0, knowing.Library(0))
 	knowing.knowledge.Reveal(&knowing.world, knowing.Library(0))
+	knowing.knowledge.LetControllerLook(knowing.Library(0)[0], 0)
 	chooser.compare(knowing, "a player knows cards of a library")
 	PutOntoBattlefield(knowing, 0, "Garruk's Horde")
 	chooser.compare(knowing, "an effect reveals the top card of a library")

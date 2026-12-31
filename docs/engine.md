@@ -30,7 +30,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 ## Packages
 
-`engine` is the public API, with `engine/spellcast` and `engine/choices` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, and a continuous effect's modifications by layer. It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. A cost (118.1) is `model.Cost`, as a card writes it, in the engine and in its public API. `Game`'s reads are the referee's; `PlayerView` (`player_view.go`) is what one player may see of them, which a `Chooser` is given of whom it chooses for, and the one place that decides who sees a card in a hidden zone (400.2) or under a face-down object: it asks `knowing.Knowledge`, which keeps the cards each player looked at, was shown or saw go to a hidden zone, and forgets one they can't follow.
+`engine` is the public API, with `engine/spellcast` and `engine/choices` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, and a continuous effect's modifications by layer. It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. A cost (118.1) is `model.Cost`, as a card writes it, in the engine and in its public API. `Game`'s reads are the referee's; `PlayerView` (`player_view.go`) is what one player may see of them, which a `Chooser` is given of whom it chooses for, and the one place that decides who sees a card in a hidden zone (400.2) or under a face-down object: it asks `knowing.Knowledge`, which keeps the cards each player looked at, was shown, was let look at or saw go to a hidden zone, and forgets one they can't follow.
 
 The driver (`engine/replay.go`), outside the game's state, also holds what `Config.Observer` is to be told (`docs/adr/0003-events-told-per-act.md`): the batch hands it its events as it closes (`eventbatch.Closing`), a mechanic that records an event in no batch tells it itself, one that reverses an action forgets that action's events (734.1), and it is told once the act is done, so never of a refused act nor of one that waits for a choice.
 
@@ -52,7 +52,7 @@ The driver (`engine/replay.go`), outside the game's state, also holds what `Conf
 - `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
 - `ending` (104): imports `rules`, `world`.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
-- `knowing` (400.2, 401.4, 401.5, 401.6, 406.3, 701.20, 701.24a, 708.9): imports `layers`, `rules`, `world`.
+- `knowing` (400.2, 401.4, 401.5, 401.6, 406.3, 701.20, 701.24a, 702.75a, 708.9): imports `layers`, `rules`, `world`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
 - `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 - `lifechange` (119.3, 119.7, 119.8, 614.1): the gain and loss of life; imports `eventbatch`, `layers`, `replacement`, `rules`, `world`.

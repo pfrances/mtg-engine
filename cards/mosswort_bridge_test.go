@@ -130,6 +130,47 @@ func TestMosswortBridgeHidesANightmareWithoutItsAbilities(t *testing.T) {
 	}
 }
 
+// TestMosswortBridgeControllerLooksAtTheHiddenCard checks "The player who controls the permanent that exiled this card may look at this card" (702.75a):
+// player 1 sees the card Mosswort Bridge exiled once Confiscate gives them the Bridge, and goes on seeing it once Beast Within has destroyed Confiscate (406.3),
+// as player 0, who exiled it, does throughout.
+func TestMosswortBridgeControllerLooksAtTheHiddenCard(t *testing.T) {
+	t.Parallel()
+
+	players := []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Confiscate", "Beast Within"}}}
+	var battlefield []engine.Permanent
+	for _, land := range []string{"Island", "Island", "Island", "Island", "Island", "Island", "Forest", "Forest", "Forest"} {
+		battlefield = append(battlefield, engine.Permanent{Card: land, Owner: 1, EnteredUnder: 1})
+	}
+	g := mustHideAwayUnder(t, nil, "Mosswort Bridge", "Colossal Dreadmaw", players, battlefield)
+	bridge, hidden := mustPermanentNamed(t, g, 0, "Mosswort Bridge").ID, g.Exile()[0]
+	wantSeenBy := func(when string, want ...string) {
+		t.Helper()
+
+		for p, name := range want {
+			if o, _ := g.ViewOf(model.PlayerID(p)).Object(hidden); o.Name != name {
+				t.Errorf("%s, ViewOf(%d).Object(the exiled card) = %q, want %q", when, p, o.Name, name)
+			}
+		}
+	}
+	wantSeenBy("once exiled", "Colossal Dreadmaw", "")
+	cast := func(target model.ObjectID) {
+		t.Helper()
+
+		if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(target)}}}); err != nil {
+			t.Fatalf("CastSpell(1, %s) returned unexpected error: %v", mustObject(t, g, g.Hand(1)[0]).Name, err)
+		}
+		mustResolveStack(t, g)
+	}
+	mustPassTo(t, g, g.Turn()+1, model.StepPrecombatMain)
+
+	cast(bridge)
+	wantSeenBy("once Confiscate gives player 1 the Bridge", "Colossal Dreadmaw", "Colossal Dreadmaw")
+
+	cast(mustPermanentNamed(t, g, 1, "Confiscate").ID)
+	mustPermanentNamed(t, g, 0, "Mosswort Bridge")
+	wantSeenBy("once the Bridge is player 0's again", "Colossal Dreadmaw", "Colossal Dreadmaw")
+}
+
 // mustHideAway is [mustHideAwayUnder] for Mosswort Bridge, the creatures being player 0's.
 func mustHideAway(t *testing.T, chooser engine.Chooser, card string, creatures ...string) *engine.Game {
 	t.Helper()

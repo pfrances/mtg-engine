@@ -2,6 +2,7 @@
 // for as long as they can follow the card, which top card of a library the rules in force show (401.5), and which top cards the effects have revealed, to make new objects
 // of those revealed again (401.6). It forgets where a player would have to guess: it never tells one more than they saw.
 // It keeps what the resolving spell or ability has revealed (701.20a), and makes a revealed card reordered in its library a new object (701.20d).
+// It keeps too which cards exiled face down whoever controls a permanent may look at (702.75a).
 // It reads the state the mechanics share ([world.State]), and asks for what is another's through [Asks].
 package knowing
 
@@ -28,6 +29,7 @@ type Knowledge struct {
 	known     []known
 	tops      []model.ObjectID // by the owner, the top card of each library as the act being done began, 0 for none; empty while none is
 	revealing []model.ObjectID // the cards of libraries the resolving spell or ability has revealed, which stay revealed until it is done (701.20a)
+	granted   []granted        // the cards exiled face down that whoever controls a permanent may look at
 }
 
 // known is a card a player knows.
@@ -208,11 +210,13 @@ func (k *Knowledge) CopyInto(into Knowledge) Knowledge {
 		tops:      append(into.tops[:0], k.tops...),
 		revealed:  append(into.revealed[:0], k.revealed...),
 		revealing: append(into.revealing[:0], k.revealing...),
+		granted:   append(into.granted[:0], k.granted...),
 	}
 }
 
 // Fingerprint writes what the players know, nothing while they know nothing, the top cards of the act being done, nothing while none is, those the resolving spell or ability has revealed,
 // nothing while it has revealed none, and those the effects have revealed, nothing while none has.
+// It writes too the cards whoever controls a permanent may look at, nothing while there is none.
 func (k *Knowledge) Fingerprint(w writer) {
 	if len(k.known) > 0 {
 		w.Line("known")
@@ -231,6 +235,13 @@ func (k *Knowledge) Fingerprint(w writer) {
 		w.Line("revealing")
 		for _, card := range k.revealing {
 			w.Num(int(card))
+		}
+	}
+	if len(k.granted) > 0 {
+		w.Line("granted")
+		for _, e := range k.granted {
+			w.Num(int(e.card))
+			w.Num(int(e.source))
 		}
 	}
 	k.revealed.fingerprint(w)

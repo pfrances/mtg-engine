@@ -11,7 +11,9 @@ func Hideaway(n int) TriggeredAbility {
 		if !ok {
 			return
 		}
-		ctx.Link(Became(ctx.ExileFaceDown(chosen))...)
+		exiled := Became(ctx.ExileFaceDown(chosen))
+		ctx.Link(exiled...)
+		ctx.LetControllerLook(exiled...)
 		rest := slices.DeleteFunc(looked, func(id ObjectID) bool { return id == chosen })
 		ctx.PutIntoLibrary(LibraryPlacement{At: LibraryPositionBottom, RandomOrder: true}, rest...)
 	})))

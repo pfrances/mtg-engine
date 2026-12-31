@@ -24,6 +24,16 @@ func (r *resolution) ExileFaceDown(ids ...model.ObjectID) []model.LeftZone {
 	return exiled
 }
 
+// LetControllerLook has whoever controls the source look at the cards exiled face down, while it is on the battlefield (702.75a).
+func (r *resolution) LetControllerLook(ids ...model.ObjectID) {
+	if r.over {
+		return
+	}
+	for _, id := range ids {
+		r.g.knowledge.LetControllerLook(id, r.source)
+	}
+}
+
 func (r *resolution) turn(id model.ObjectID, f layers.Facing) {
 	r.g.world.Objects.SetFacing(id, f)
 	r.g.world.Layers.Changed()
