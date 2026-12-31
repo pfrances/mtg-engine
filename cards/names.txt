@@ -6,6 +6,7 @@ Adaptive Omnitool
 Adept Watershaper
 Aether Spellbomb
 Aetherize
+Age of Ultron
 Aggravated Assault
 Akroma, Angel of Fury
 Alexander, Ship's Fool
@@ -32,6 +33,7 @@ Ant-Man, Elusive Avenger
 Anticipate
 Arachnogenesis
 Arasta of the Endless Web
+Arcane Denial
 Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
@@ -305,6 +307,7 @@ Exotic Orchard
 Experimental Augury
 Exploration
 Explore
+Expressive Iteration
 Exquisite Blood
 Exsanguinate
 Extraction Integrant
@@ -370,6 +373,7 @@ Garruk's Packleader
 Garruk's Uprising
 Geier Reach Sanitarium
 Generous Gift
+Genesis Ultimatum
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
@@ -756,6 +760,7 @@ Rogue's Passage
 Rom and Leeta, Unlikely Pair
 Rootbound Crag
 Rout
+Royal Talon Fighter Jet
 Royal Trooper
 Rugged Prairie
 Ruinous Ultimatum
@@ -787,6 +792,7 @@ Secure the Wastes
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
+Seize the Day
 Sephara, Sky's Blade
 Seraph Sanctuary
 Seraph of the Sword
@@ -893,6 +899,7 @@ Syndicate Liquidators
 Synthetic Destiny
 Syphon Flesh
 Syphon Mind
+T'Chaka, Venerable King
 T'Challa, the Black Panther
 T'Pring, Never Parted
 Talisman of Conviction
@@ -905,6 +912,7 @@ Tamiyo's Logbook
 Tamiyo's Safekeeping
 Tamiyo, Upriser Crowned
 Tangleweave Armor
+Taunt from the Rampart
 Taurean Mauler
 Teferi's Protection
 Teferi's Reproach
@@ -999,6 +1007,7 @@ U.S.S. Enterprise-E, Sovereign
 U.S.S. Farragut, Bold Explorer
 U.S.S. Prometheus, Prototype
 U.S.S. Stargazer, Here and There
+Ultimate Nullification
 Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
@@ -1042,6 +1051,7 @@ Vraska, Betrayal's Sting
 Vulcan
 Võx, Child of the Collective
 W'Kabi, Shield of the Nation
+Wakanda Forever!
 Walking Ballista
 Wall of Omens
 War Machine, Avenging Arsenal
@@ -1050,6 +1060,7 @@ Warleader's Call
 Warstorm Surge
 Wayfarer's Bauble
 Welcoming Vampire
+West Coast Expansion
 Whiptongue Hydra
 Whirler Rogue
 Whirlwind of Thought

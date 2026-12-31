@@ -79,6 +79,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Age of Ultron": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Aggravated Assault": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -335,6 +345,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Arcane Denial": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3069,6 +3089,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Expressive Iteration": {
+		"commander": "legal",
+		"legacy": "banned",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "banned",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Exquisite Blood": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3715,6 +3745,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Genesis Ultimatum": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7579,6 +7619,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Royal Talon Fighter Jet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Royal Trooper": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7883,6 +7933,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Seize the Day": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -8949,6 +9009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"T'Chaka, Venerable King": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"T'Challa, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9060,6 +9130,16 @@
 		"vintage": "legal"
 	},
 	"Tangleweave Armor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Taunt from the Rampart": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -10009,6 +10089,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ultimate Nullification": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ultron, Unlimited": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10439,6 +10529,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Wakanda Forever!": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Walking Ballista": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10515,6 +10615,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"West Coast Expansion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
