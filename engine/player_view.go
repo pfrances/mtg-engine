@@ -66,6 +66,7 @@ func (g *Game) duringAct(do func() error) error {
 	})
 	err := do()
 	g.knowledge.EndAct()
+	(*asks)(g).NoteRevealedTops() // 601.2i: the new top card is revealed from now on
 	return err
 }
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -33,6 +34,117 @@ func TestRule401_6_ACardCoveredThenUncoveredIsANewObject(t *testing.T) {
 	castKnowing(t, g, 0)
 
 	wantNewTopCard(t, g, top, "Grizzly Bears")
+}
+
+// TestRule701_20d_ARevealedCardAShuffleLeavesOnTopIsANewObject checks that the revealed card of a library of one card is a new object once that library is shuffled (701.20d).
+func TestRule701_20d_ARevealedCardAShuffleLeavesOnTopIsANewObject(t *testing.T) {
+	t.Parallel()
+
+	g := startRevealing(t, []string{"Garruk's Horde"}, func(ctx model.Ctx) {
+		ctx.Draw(2, ctx.You())
+		ctx.Shuffle(ctx.You())
+	})
+	bottom := g.Library(0)[0]
+	castKnowing(t, g, 0)
+
+	wantNewTopCard(t, g, bottom, "Forest")
+}
+
+// TestRule701_20d_AnEffectFollowsTheRevealedCardThroughItsOwnShuffle checks that a spell that shuffles a library goes on acting on the revealed card it had found there,
+// which becomes a new object as it is revealed again, if it still is in the library by then (701.20d).
+func TestRule701_20d_AnEffectFollowsTheRevealedCardThroughItsOwnShuffle(t *testing.T) {
+	t.Parallel()
+
+	g := startRevealing(t, []string{"Garruk's Horde"}, func(ctx model.Ctx) {
+		ctx.Draw(2, ctx.You())
+		found := ctx.LookAtTop(ctx.You(), 1)
+		ctx.Shuffle(ctx.You())
+		ctx.PutIntoHand(found...)
+	})
+	castKnowing(t, g, 0)
+
+	if library := g.Library(0); len(library) != 0 {
+		t.Errorf("Library(0) = %v, want it empty, the card found put into the hand", library)
+	}
+}
+
+// TestRule701_20d_ARevealedCardPutBackOnTopIsANewObject checks that the revealed top card is a new object once it has been reordered under another card and back within one effect,
+// with nothing happening in between (701.20d).
+func TestRule701_20d_ARevealedCardPutBackOnTopIsANewObject(t *testing.T) {
+	t.Parallel()
+
+	reversing := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Ordered {
+			return []int{1, 0}
+		}
+		return nil
+	}}
+	twice := instant("Test Reorder Twice", model.Do(func(ctx model.Ctx) {
+		ctx.PutBackInAnyOrder(ctx.You(), 2)
+		ctx.PutBackInAnyOrder(ctx.You(), 2)
+	}))
+	s := topCardStart(engine.Permanent{Card: "Garruk's Horde"})
+	g := mustStartAt(t, engine.Config{Chooser: reversing, Catalog: mustCatalog(t, twice)}, s)
+	top := topCard(g)
+	mustCastWith(t, g, 0, "Test Reorder Twice", engine.CastChoices{})
+	passAll(g)
+
+	wantNewTopCard(t, g, top, "Grizzly Bears")
+}
+
+// TestRule701_20d_ARevealedCardADiscardArrangedOnTopIsANewObjectOnceShuffled checks that the card Library of Leng has its controller arrange on top of their library is revealed
+// there, so that a shuffle that leaves it on top, later in the same effect, makes it a new object (701.20d).
+func TestRule701_20d_ARevealedCardADiscardArrangedOnTopIsANewObjectOnceShuffled(t *testing.T) {
+	t.Parallel()
+
+	reversing := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Ordered {
+			return []int{1, 0}
+		}
+		return nil
+	}}
+	var arranged model.Object
+	discarder := instant("Test Discard and Shuffle", model.Do(func(ctx model.Ctx) {
+		ctx.Discard(model.Discarding{Hand: true}, ctx.You())
+		arranged = ctx.Object(ctx.LookAtTop(ctx.You(), 1)[0])
+		ctx.Shuffle(ctx.You())
+	}))
+	s := topCardStart(engine.Permanent{Card: "Garruk's Horde"}, engine.Permanent{Card: "Library of Leng"})
+	s.Players[0].Library = nil
+	s.Players[0].Hand = []string{"Forest", "Grizzly Bears"}
+	g := mustStartAt(t, engine.Config{Chooser: reversing, Seed: 2, Catalog: mustCatalog(t, discarder)}, s)
+	mustCastWith(t, g, 0, "Test Discard and Shuffle", engine.CastChoices{})
+	passAll(g)
+
+	top, _ := g.Object(topCard(g))
+	if top.Name != arranged.Name {
+		t.Fatalf("the shuffle left %q on top, want %q, the card arranged there", top.Name, arranged.Name)
+	}
+	wantNewTopCard(t, g, arranged.ID, arranged.Name)
+}
+
+// TestRule401_6_ACardRevealedAsAnActEndsIsFollowed checks that the card under one cast from the top of a library while a spell resolves is revealed once the cast is done (601.2i),
+// so that the shuffle the spell goes on with makes it a new object (701.20d).
+func TestRule401_6_ACardRevealedAsAnActEndsIsFollowed(t *testing.T) {
+	t.Parallel()
+
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionCast {
+			return []int{0}
+		}
+		return nil
+	}}
+	caster := instant("Test Caster", model.Do(func(ctx model.Ctx) {
+		ctx.MayCastWithoutPaying(ctx.LookAtTop(ctx.You(), 1)[0], model.AtLeast(0))
+		ctx.Shuffle(ctx.You())
+	}))
+	s := topCardStart(engine.Permanent{Card: "Garruk's Horde"})
+	g := mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, caster)}, s)
+	under := g.Library(0)[0]
+	mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
+	passAll(g)
+
+	wantNewTopCard(t, g, under, "Forest")
 }
 
 // TestRule401_6_TheNewObjectIsKnownAsTheCardWas checks that a player who knew the card a revealed card was knows the new object it becomes, which stays in its place (401.5).

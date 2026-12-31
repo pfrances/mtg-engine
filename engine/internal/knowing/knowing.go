@@ -125,8 +125,11 @@ func (k *Knowledge) PutInRandomOrder(cards []model.ObjectID) {
 	}
 }
 
-// Shuffled has the players forget the player's library, as none knows the order of its cards anymore (701.24a).
-func (k *Knowledge) Shuffled(w *world.State, p model.PlayerID) { k.forgetZone(w, model.ZoneLibrary, p) }
+// Shuffled has the players forget the player's library, as none knows the order of its cards anymore (701.24a), and the card revealed on top of it stop being revealed (701.20d).
+func (k *Knowledge) Shuffled(w *world.State, p model.PlayerID) {
+	k.forgetZone(w, model.ZoneLibrary, p)
+	k.revealed.lapse(w, p, 0) // 701.20d
+}
 
 // BeginAct has the top card of each library, by the owner, 0 for an empty one, be the only one an effect shows until [Knowledge.EndAct]: a player begins to cast a spell,
 // to activate an ability or to take a special action (401.5).

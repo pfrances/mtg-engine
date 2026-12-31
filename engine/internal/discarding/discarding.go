@@ -16,10 +16,11 @@ import (
 
 // Asks is what discarding cards asks of the others.
 type Asks interface {
-	MoveAll(ms []objects.ZoneChange) []model.LeftZone // zone changes (701.9a)
-	Choose(c choices.Choice) []choices.Option         // the driver
-	Random() *rand.Rand                               // the game's random source
-	Reveal(ids []model.ObjectID)                      // to every player
+	MoveAll(ms []objects.ZoneChange) []model.LeftZone  // zone changes (701.9a)
+	Choose(c choices.Choice) []choices.Option          // the driver
+	Random() *rand.Rand                                // the game's random source
+	Reveal(ids []model.ObjectID)                       // to every player
+	ArrangeTop(p model.PlayerID, ids []model.ObjectID) // a player's library (401.4)
 }
 
 // Cards has the cards, each in its owner's hand, discarded at once (608.2f) for the cause, each into its owner's graveyard unless a replacement effect
@@ -82,7 +83,7 @@ func arrange(w *world.State, g Asks, players []model.PlayerID, discarded []model
 		for i, o := range g.Choose(order) {
 			theirs[i] = o.Object
 		}
-		w.Objects.ArrangeTop(p, theirs)
+		g.ArrangeTop(p, theirs)
 	}
 }
 
