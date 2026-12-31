@@ -6,7 +6,7 @@ import (
 	"mtg-engine/model"
 )
 
-func ussPrometheus() *model.OracleCard {
+func ussPrometheusPrototype() *model.OracleCard {
 	multivector := model.WheneverThat(model.DealCombatDamage(model.This(), model.AnOpponent()), model.DoThat(func(ctx model.Ctx, damages model.List[model.CombatDamage]) {
 		damage, ok := damages.First()
 		if !ok {

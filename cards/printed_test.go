@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"mtg-engine/cards"
 	"mtg-engine/model"
 )
@@ -20,7 +22,8 @@ import (
 
 const regenerate = "add the card's name to cards/names.txt, in order, and run task cards-data"
 
-// TestNamesAreTheCatalog checks that names.txt names exactly the cards of the catalog, and that printed_gen.go was generated from it as it is.
+// TestNamesAreTheCatalog checks that the cards of the catalog are those names.txt names, in its order, as the generated All has them,
+// and that printed_gen.go was generated from names.txt as it is.
 func TestNamesAreTheCatalog(t *testing.T) {
 	t.Parallel()
 
@@ -38,16 +41,8 @@ func TestNamesAreTheCatalog(t *testing.T) {
 	for _, c := range cards.All() {
 		catalog = append(catalog, c.Front().Name)
 	}
-	slices.Sort(catalog)
-	for _, name := range catalog {
-		if !slices.Contains(listed, name) {
-			t.Errorf("%s is in the catalog, not in names.txt: %s", name, regenerate)
-		}
-	}
-	for _, name := range listed {
-		if !slices.Contains(catalog, name) {
-			t.Errorf("%s is in names.txt, not in the catalog: remove it from names.txt and run task cards-data", name)
-		}
+	if diff := cmp.Diff(listed, catalog); diff != "" {
+		t.Errorf("the catalog isn't the cards of names.txt in its order: run task cards-data (-names.txt +All):\n%s", diff)
 	}
 	if !slices.IsSorted(listed) {
 		t.Errorf("names.txt isn't sorted")

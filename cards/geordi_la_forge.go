@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-func geordiLaForge() *model.OracleCard {
+func geordiLaForgeInnovator() *model.OracleCard {
 	withASpacecraft := youControlA(model.ObjectFilter{Subtypes: model.ListOf("Spacecraft")})
 	return creatureCard(face("Geordi La Forge, Innovator", model.CopiableValues{
 		Abilities: []model.Ability{

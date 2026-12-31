@@ -56,7 +56,7 @@ tasks:
         cp "$file" docs/rules/MagicCompRules.txt
 
   cards-data:
-    summary: Writes cards/printed_gen.go, the printed data of the cards cards/names.txt names, from Scryfall's Oracle cards bulk data (downloaded once per Scryfall update into the user's cache, mtg-engine/scryfall, which every clone and worktree shares)
+    summary: Writes cards/all_gen.go, the All that returns the cards cards/names.txt names, and cards/printed_gen.go, their printed data, from Scryfall's Oracle cards bulk data (downloaded once per Scryfall update into the user's cache, mtg-engine/scryfall, which every clone and worktree shares)
     cmds:
       - go run -trimpath ./cmd/cards-data
 

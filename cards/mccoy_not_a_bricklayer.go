@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-func mcCoyNotABricklayer() *model.OracleCard {
+func mccoyNotABricklayer() *model.OracleCard {
 	countered := where(creatureYouControl(), func(_ model.View, o model.Object) bool { return !o.Counters.IsZero() })
 	return creatureCard(face("McCoy, Not a Bricklayer", model.CopiableValues{
 		Abilities: []model.Ability{
