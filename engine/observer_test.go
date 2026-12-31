@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -258,5 +259,89 @@ func TestObserverCannotAct(t *testing.T) {
 	panics = false
 	if err := g.CastSpell(0, 0, engine.CastChoices{}); errors.Is(err, engine.ErrWaiting) {
 		t.Errorf("CastSpell after a panic of the observer = %v, want the game still playable", err)
+	}
+}
+
+// tapsOf returns the events about the tapping and untapping of the permanent.
+func tapsOf(events []model.Event, id model.ObjectID) []model.Event {
+	var taps []model.Event
+	for _, e := range events {
+		tapped, isTapped := e.(model.Tapped)
+		untapped, isUntapped := e.(model.Untapped)
+		forMana, isForMana := e.(model.TappedForMana)
+		if isTapped && tapped.Object == id || isUntapped && untapped.Object == id || isForMana && forMana.Permanent == id {
+			taps = append(taps, e)
+		}
+	}
+	return taps
+}
+
+// TestRule734_1_TheObserverIsNotToldOfAReversedManaAbility checks 734.1: as the madness ability resolves, player 0 taps their Forest to cast Arrogant Wurm, which costs {2}{G},
+// then stops. The cast is reversed, and the Forest with it, in an act that stands.
+func TestRule734_1_TheObserverIsNotToldOfAReversedManaAbility(t *testing.T) {
+	t.Parallel()
+
+	activated := 0
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana || v.Name(c.Object) != "Arrogant Wurm" {
+			return nil
+		}
+		activated++
+		if activated > 1 {
+			return []int{}
+		}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == "Forest" })}
+	}}
+	s := madnessStart("Arrogant Wurm", "Island")
+	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Forest"})
+	o := &observed{}
+	g := mustStartAt(t, engine.Config{Chooser: chooser, Observer: o}, s)
+	forest := model.ObjectID(len(s.Battlefield))
+
+	mustDiscardToMindRot(t, g)
+
+	if activated == 0 {
+		t.Fatal("player 0 was never asked for mana for Arrogant Wurm")
+	}
+	if got := tapsOf(o.events(), forest); len(got) != 0 {
+		t.Errorf("observer was told %#v of the Forest, whose tapping was reversed", got)
+	}
+}
+
+// TestRule734_1_TheObserverIsNotToldOfAReversedDeclarationOfAttackers checks 734.1: Fallowsage attacks into Propaganda, player 0 sacrifices their Treasure for mana,
+// which can't be reversed, then stops. The sacrifice happened; Fallowsage never became tapped.
+func TestRule734_1_TheObserverIsNotToldOfAReversedDeclarationOfAttackers(t *testing.T) {
+	t.Parallel()
+
+	activated := false
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana {
+			return nil
+		}
+		if activated {
+			return []int{}
+		}
+		activated = true
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == treasureName })}
+	}}
+	o := &observed{}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, fallowsage(), model.TreasureToken()), Chooser: chooser, Observer: o},
+		startAt(model.StepPrecombatMain, engine.Permanent{Card: "Fallowsage"}, permanentOfPlayer(1, "Propaganda"), engine.Permanent{Card: "Forest"}))
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	mustReachDeclareAttackers(t, g)
+	const fallowsageID = model.ObjectID(1)
+
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: fallowsageID, Defender: 1}})
+
+	if !errors.Is(err, engine.ErrNotReversed) {
+		t.Fatalf("DeclareAttackers error = %v, want %v", err, engine.ErrNotReversed)
+	}
+	declaration := o.tellings[len(o.tellings)-1]
+	sacrificed := slices.ContainsFunc(declaration, func(e engine.Observed) bool { _, ok := e.Event.(model.Sacrificed); return ok })
+	if !sacrificed {
+		t.Errorf("observer was told %v, want the Treasure's sacrifice", declaration)
+	}
+	if got := tapsOf(o.events(), fallowsageID); len(got) != 0 {
+		t.Errorf("observer was told %#v of Fallowsage, whose tapping was reversed", got)
 	}
 }

@@ -24,7 +24,9 @@ type Asks interface {
 type manaAbilities interface {
 	ActivationAllowance(p model.PlayerID) func(model.ObjectID) bool // 602.5, 605.3
 	WaitingTriggers() int
-	ForgetTriggersSince(n int) // 734.1
+	ForgetTriggersSince(n int)     // 734.1
+	HeldEvents() int               // how many events wait to be told to the game's observer
+	ForgetHeldEvents(from, to int) // 734.1
 	TriggerReflexive(source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering)
 }
 

@@ -44,6 +44,9 @@ func (o *observation) note(turn int, events []model.Event) {
 	}
 }
 
+// forget drops the events held from the one at from until the one at to, of an action the game reverses, which never happened (734.1).
+func (o *observation) forget(from, to int) { o.held = slices.Delete(o.held, from, to) }
+
 // tell tells the observer what happened in the act just done, unless the game waits for a choice in it, or nothing did.
 func (o *observation) tell(g *Game) {
 	if g.waiting != nil || len(o.held) == 0 {

@@ -49,17 +49,20 @@ func (c *Combat) payAttacks(w *world.State, g Asks, in *combatRules, p model.Pla
 }
 
 // tapAndPay taps the attackers and has player p pay what attacking with them costs (508.1f, 508.1h-j). A declaration that isn't paid for is reversed, and nothing triggers
-// from the attackers having been tapped or untapped (508.1, 734.1); what the mana abilities that can't be reversed triggered stays.
+// from the attackers having been tapped or untapped, which the game's observer isn't told of either (508.1, 734.1);
+// what the mana abilities that can't be reversed triggered stays, as what happened of them.
 func (c *Combat) tapAndPay(w *world.State, g Asks, in *combatRules, p model.PlayerID, attacks []model.Attack) error {
-	before := g.WaitingTriggers()
+	before, held := g.WaitingTriggers(), g.HeldEvents()
 	c.setTapped(w, g, attacks, true) // 508.1f
-	tapped := g.WaitingTriggers()
+	tapped, heldTapped := g.WaitingTriggers(), g.HeldEvents()
 	err := c.payAttacks(w, g, in, p, attacks)
 	if err != nil {
-		paid := g.WaitingTriggers()
+		paid, heldPaid := g.WaitingTriggers(), g.HeldEvents()
 		c.setTapped(w, g, attacks, false)
 		g.ForgetTriggersBetween(paid, g.WaitingTriggers())
 		g.ForgetTriggersBetween(before, tapped)
+		g.ForgetHeldEvents(heldPaid, g.HeldEvents()) // the later ones first, as forgetting moves them
+		g.ForgetHeldEvents(held, heldTapped)
 	}
 	return err
 }

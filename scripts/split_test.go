@@ -80,7 +80,7 @@ type splitException struct {
 // splitExceptions names the mechanics over the limit of TestSplitNumbers. Direct calls between mechanics (#654) are what would lower their counts.
 func splitExceptions() map[string]splitException {
 	return map[string]splitException{
-		"mtg-engine/engine/internal/paying": {calls: 24, rules: "one payment of a cost, of mana abilities and of every other part of it (118, 601.2g-h, 605)"},
+		"mtg-engine/engine/internal/paying": {calls: 26, rules: "one payment of a cost, of mana abilities and of every other part of it (118, 601.2g-h, 605)"},
 	}
 }
 

@@ -30,12 +30,14 @@ type permanents interface {
 	Exert(p model.PlayerID, id model.ObjectID) // 701.43a
 }
 
-// attackPaying is paying the cost of a declaration of attackers (508.1i-j), and forgetting what triggered from a reversed one (734.1).
+// attackPaying is paying the cost of a declaration of attackers (508.1i-j), and forgetting what triggered and happened in a reversed one (734.1).
 type attackPaying interface {
 	// PayAttackCost has player p pay the cost, or returns why they don't, with the mana abilities they activated for it reversed if they can be (734.1).
 	PayAttackCost(p model.PlayerID, cost model.ManaCost) error
 	WaitingTriggers() int // how many triggered abilities wait to be put on the stack
 	ForgetTriggersBetween(from, to int)
+	HeldEvents() int // how many events wait to be told to the game's observer
+	ForgetHeldEvents(from, to int)
 }
 
 // Asks is what combat asks of the other mechanics, of the game and of the driver.
