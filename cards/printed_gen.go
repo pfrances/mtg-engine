@@ -400,6 +400,7 @@ func generatedNames() []string {
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
+		"Hit the Mother Lode",
 		"Hive Mind Coprocessor",
 		"Holy Mantle",
 		"Hope Charm",
@@ -3901,6 +3902,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn."}, true
+	case "Hit the Mother Lode":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Hit the Mother Lode",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Discover 10. If the discovered card's mana value is less than 10, create a number of tapped Treasure tokens equal to the difference. (To discover 10, exile cards from the top of your library until you exile a nonland card with mana value 10 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)"}, true
 	case "Hive Mind Coprocessor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hive Mind Coprocessor",
@@ -10967,6 +10974,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"History of Benalia"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Hit the Mother Lode":
+		return printed{
+			Name: "Hit the Mother Lode", Layout: "normal",
+			Faces:         []string{"Hit the Mother Lode"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure", "Discover"},
 		}, true
 	case "Hive Mind Coprocessor":
 		return printed{

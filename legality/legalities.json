@@ -3919,6 +3919,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hit the Mother Lode": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Hive Mind Coprocessor": {
 		"commander": "legal",
 		"legacy": "legal",

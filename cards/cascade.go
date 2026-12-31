@@ -42,16 +42,19 @@ func cascade() model.TriggeredAbility {
 // "Exile cards from the top of your library until you exile a nonland card with mana value N or less. You may cast that card without paying its mana cost
 // if the resulting spell's mana value is less than or equal to N. If you don't cast it, put that card into your hand.
 // Put the remaining exiled cards on the bottom of your library in a random order.".
-func discover(ctx model.Ctx, n int) {
+// It returns the mana value of the discovered card (701.57c), and whether there is one.
+func discover(ctx model.Ctx, n int) (value int, ok bool) {
 	values := model.AtMost(n)
 	exiled, found := exileUntilNonland(ctx, values)
 	if found != 0 {
 		exiled = exiled[:len(exiled)-1]
+		value, ok = ctx.Object(found).ManaValue(), true
 		if !ctx.MayCastWithoutPaying(found, values) {
 			ctx.ReturnToHand(found)
 		}
 	}
 	ctx.PutIntoLibrary(onTheBottomInARandomOrder(), exiled...)
+	return value, ok
 }
 
 // onTheBottomInARandomOrder is "put [the cards] on the bottom of your library in a random order" (401.4).
