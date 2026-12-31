@@ -12,6 +12,7 @@ import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -73,7 +74,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	allows := func(id model.ObjectID) bool { return activations.Allows(port, id, false) } // mana abilities
 	affords := paying.AffordingWith((*payingPort)(g), p, allows)                          // each offer counts on the same mana to be paid (601.2g)
 	listing := g.casting.List((*castingPort)(g), p, effects)                              // the lands each card may be played as and the spells it may be cast as share what they read of it
-	if g.world.Turn.CanActAtSorcerySpeed((*turnPort)(g), p) && activating.HasLandPlayLeft(port, effects, p) {
+	if g.world.Turn.CanActAtSorcerySpeed((*turnPort)(g), p) && special.HasLandPlayLeft(port, effects, p) {
 		g.casting.Lands((*castingPort)(g), listing, func(id model.ObjectID, face model.Form) {
 			actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
 		})
@@ -81,11 +82,11 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	g.casting.Spells((*castingPort)(g), listing, affords, func(o casting.Offer) {
 		actions = append(actions, Action{Kind: ActionKindCast, Object: o.Object, Proposal: o.Proposal, Cost: o.Cost, Payable: o.Payable})
 	})
-	activating.Suspensions(port, effects, p, g.world.Objects.Hand(p), func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
+	special.Suspensions(port, effects, p, g.world.Objects.Hand(p), func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
 		actions = append(actions, Action{Kind: ActionKindSuspend, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	controlled := permanents.ControlledBy(&g.world, p)
-	activating.TurnFaceUps(port, effects, p, controlled, func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
+	special.TurnFaceUps(port, effects, p, controlled, func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
 		actions = append(actions, Action{Kind: ActionKindTurnFaceUp, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	for _, id := range slices.Concat(controlled, g.world.Objects.Hand(p), g.world.Objects.Graveyard(p), g.world.Objects.CommandZone(p)) {

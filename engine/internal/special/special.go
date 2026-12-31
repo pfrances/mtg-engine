@@ -1,10 +1,15 @@
-package activating
+package special
 
 import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
+
+// ruleViews is what collecting the rules in force of one kind asks (613.11).
+type ruleViews interface {
+	View(source model.ObjectID, you model.PlayerID) model.View
+}
 
 // specialPaying is what paying the cost of a special action asks, to turn a permanent face up or to suspend a card (116.2b, 116.2f).
 type specialPaying interface {

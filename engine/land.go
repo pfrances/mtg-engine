@@ -1,23 +1,23 @@
 package engine
 
 import (
-	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/permanents"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/model"
 )
 
 // ErrNoPermissionToPlay is returned when a player tries to play a card as a land from where it is, and no rule lets them (116.2a, 305.1): by default
 // only the hand's lands, which a static ability or a resolution may add to ([model.CastRules]).
-var ErrNoPermissionToPlay = activating.ErrNoPermissionToPlay
+var ErrNoPermissionToPlay = special.ErrNoPermissionToPlay
 
 // ErrNotALand is returned when a player tries to play a card that isn't a land as a land (305.1).
-var ErrNotALand = activating.ErrNotALand
+var ErrNotALand = special.ErrNotALand
 
 // ErrCantPlayLandNow is returned when a player tries to play a land outside a main phase of their turn, without priority or while the stack isn't empty (305.1, 505.6b).
-var ErrCantPlayLandNow = activating.ErrCantPlayLandNow
+var ErrCantPlayLandNow = special.ErrCantPlayLandNow
 
 // ErrLandAlreadyPlayed is returned when a player tries to play a land after playing as many as they can this turn: one, unless effects increase the number (305.2, 305.2b).
-var ErrLandAlreadyPlayed = activating.ErrLandAlreadyPlayed
+var ErrLandAlreadyPlayed = special.ErrLandAlreadyPlayed
 
 // PlayLand has the player play a land card, which the rules let them play from the zone it is in, as the card itself (305.1, 116.2a)
 // and returns the permanent it becomes. It is [Game.PlayLandAs] with the front face.

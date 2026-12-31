@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
@@ -95,7 +96,7 @@ type playingLand struct {
 
 func (a playingLand) do(g *Game) error {
 	return g.duringAct(func() error {
-		return activating.PlayLand((*activatingPort)(g), a.player, a.card, a.face)
+		return special.PlayLand((*activatingPort)(g), a.player, a.card, a.face)
 	})
 }
 

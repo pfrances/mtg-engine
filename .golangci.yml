@@ -274,6 +274,21 @@ linters:
             - mtg-engine/engine/internal/pricing$
             - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/spellcast$
+        # Special actions read a card's costs and permissions, ask what the rules in force let a player do, and build the payment of a mana cost.
+        "special mechanic":
+          files:
+            - "${base-path}/engine/internal/special/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/special$
+            - mtg-engine/engine/choices$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/payment$
+            - mtg-engine/engine/internal/rules$
         "resolving mechanic":
           files:
             - "${base-path}/engine/internal/resolving/**"

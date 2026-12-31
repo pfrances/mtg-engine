@@ -9,6 +9,7 @@ import (
 
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -61,15 +62,15 @@ func (a performing) do(g *Game) error {
 func (a performing) play(g *Game) error {
 	switch a.kind { //nolint:exhaustive // passing is do's
 	case ActionKindPlayLand:
-		return activating.PlayLand((*activatingPort)(g), a.player, a.object, a.proposal.Way.Form)
+		return special.PlayLand((*activatingPort)(g), a.player, a.object, a.proposal.Way.Form)
 	case ActionKindCast:
 		return g.casting.Perform((*castingPort)(g), a.player, a.object, a.proposal)
 	case ActionKindActivate:
 		return activating.Perform((*activatingPort)(g), a.player, a.object, a.ability)
 	case ActionKindSuspend:
-		return activating.Suspend((*activatingPort)(g), a.player, a.object)
+		return special.Suspend((*activatingPort)(g), a.player, a.object)
 	case ActionKindTurnFaceUp:
-		return activating.TurnFaceUp((*activatingPort)(g), a.player, a.object)
+		return special.TurnFaceUp((*activatingPort)(g), a.player, a.object)
 	case ActionKindMana:
 		return paying.ActivateChoosing((*payingPort)(g), a.player, a.object, a.ability)
 	}
