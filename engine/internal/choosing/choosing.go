@@ -27,6 +27,15 @@ func Legal(c *choices.Choice, chosen []int) bool {
 			return false
 		}
 	}
+	if c.LeastAmong > 0 {
+		among := 0
+		for _, i := range c.Among {
+			among += TimesChosen(chosen, i)
+		}
+		if among < c.LeastAmong {
+			return false
+		}
+	}
 	if c.LeastTotal > 0 {
 		total := 0
 		for _, n := range chosen {
@@ -40,12 +49,26 @@ func Legal(c *choices.Choice, chosen []int) bool {
 // Same reports whether the two are the same choice.
 func Same(c, other *choices.Choice) bool {
 	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&
-		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && c.LeastTotal == other.LeastTotal && slices.Equal(c.Opponents, other.Opponents)
+		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && c.LeastTotal == other.LeastTotal && slices.Equal(c.Opponents, other.Opponents) &&
+		c.LeastAmong == other.LeastAmong && slices.Equal(c.Among, other.Among)
 }
 
 // Forced reports whether there is only one way to choose, which no player is asked about.
 func Forced(c *choices.Choice) bool {
 	return c.Most == 0 || (c.Least == len(c.Options) && !c.MoreThanOnce && (!c.Ordered || c.Least == 1)) || (c.Least == c.Most && len(c.Options) == 1)
+}
+
+// Split returns the split of a shield's choice (615.7) that gives the damage of [choices.Choice.Among] its LeastAmong first, then each damage in turn, the options in order,
+// as much of it as is left to choose.
+func Split(c *choices.Choice) []int {
+	var chosen []int
+	for _, i := range c.Among {
+		chosen = append(chosen, slices.Repeat([]int{i}, min(c.Options[i].Number, c.LeastAmong-len(chosen)))...)
+	}
+	for i, o := range c.Options {
+		chosen = append(chosen, slices.Repeat([]int{i}, min(o.Number-TimesChosen(chosen, i), c.Most-len(chosen)))...)
+	}
+	return chosen
 }
 
 // First returns the first of what was chosen, options or what they stand for; ok is false if nothing was.

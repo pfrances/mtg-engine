@@ -52,6 +52,6 @@ func (g *Game) Question() (q Question, ok bool) {
 
 // copyOfChoice returns the choice with its options in memory of its own, for code outside the game to have.
 func copyOfChoice(c choices.Choice) choices.Choice {
-	c.Options, c.Opponents = slices.Clone(c.Options), slices.Clone(c.Opponents)
+	c.Options, c.Opponents, c.Among = slices.Clone(c.Options), slices.Clone(c.Opponents), slices.Clone(c.Among)
 	return c
 }

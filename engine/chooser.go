@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -18,6 +19,7 @@ type Chooser interface {
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
 	// targets of which two are of one opponent where each is that of a different opponent ([choices.Choice.Opponents]),
+	// a shield's split that gives the damage of [choices.Choice.Among] less than LeastAmong,
 	// and creatures that crew whose total power is too low ([choices.Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
 	Choose(v PlayerView, c choices.Choice) (chosen []int, now bool)
 }
@@ -85,14 +87,8 @@ func (DefaultChooser) reachTotal(c choices.Choice) []int {
 	return chosen
 }
 
-// preventDamage has the shield prevent each damage in turn, the options in order, as much of it as the shield has left.
-func (DefaultChooser) preventDamage(c choices.Choice) []int {
-	var chosen []int
-	for i, o := range c.Options {
-		chosen = append(chosen, slices.Repeat([]int{i}, min(o.Number, c.Most-len(chosen)))...)
-	}
-	return chosen
-}
+// preventDamage has the shield prevent what it must of some of the damage ([choices.Choice.Among]), then each damage in turn, the options in order, as much of it as the shield has left.
+func (DefaultChooser) preventDamage(c choices.Choice) []int { return choosing.Split(&c) }
 
 // proliferate chooses what gains the player from one more counter of each kind: the permanents they control that have a +1/+1 counter and no -1/-1 counter,
 // the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents who have a poison counter.

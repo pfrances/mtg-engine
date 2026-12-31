@@ -75,15 +75,16 @@ func mustNewGameFrom(t *testing.T, cfg engine.Config, decks []engine.Deck) *engi
 	return mustStart(t, cfg, decks, engine.NewGameWithoutOpeningHands)
 }
 
-// newThreePlayerGame starts a game of three players in turn order 0, 1, 2, each with a library to draw from for the turns a test plays, whose players choose with the chooser, nil being DefaultChooser.
-func newThreePlayerGame(t *testing.T, chooser engine.Chooser) *engine.Game {
+// newThreePlayerGame starts a game of three players in turn order 0, 1, 2, each with a library to draw from for the turns a test plays, whose players choose with the chooser, nil being DefaultChooser,
+// with the cards of [mustCatalog] and the test's own.
+func newThreePlayerGame(t *testing.T, chooser engine.Chooser, own ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
 	decks := make([]engine.Deck, 3)
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
 	}
-	return mustNewGameFrom(t, engine.Config{Chooser: chooser}, decks)
+	return mustNewGameFrom(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, own...)}, decks)
 }
 
 // mustNewGameWithOpeningHands is [mustNewGameFrom] for a game whose players draw their opening hands and take mulligans (103.5).
