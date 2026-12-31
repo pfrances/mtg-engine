@@ -15,7 +15,7 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 ## Commits
 
 - One commit per rule, its message one sentence describing the behavior, as `CLAUDE.md` says.
-- The branch passes `scripts/percommit.sh origin/main..HEAD` once, before its builder's first report; a branch of one commit needs only `task check`.
+- The branch passes `scripts/percommit.sh origin/main..HEAD`, its full check, once, before its builder's first report: each commit is linted and the tip is tested in full, so neither `task test` nor `task lint` follows it. The pre-push hook runs it on the commit each pushed ref points at, not on those below it, and finds what passed.
 - A change to an earlier commit of the branch goes into that commit: `git commit --fixup=<sha>`, then `git rebase --autosquash --keep-base origin/main`. The branch reads as if each commit had been right the first time.
 - A doc, comment or test name the change makes false is fixed in the same commit.
 
