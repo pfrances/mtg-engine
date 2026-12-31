@@ -636,6 +636,7 @@ func generatedNames() []string {
 		"Rain-Slicked Copse",
 		"Raised by Giants",
 		"Rakdos Signet",
+		"Ram Through",
 		"Rampant Growth",
 		"Rapacious Dragon",
 		"Reality Shift",
@@ -5753,6 +5754,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{1}, {T}: Add {B}{R}."}, true
+	case "Ram Through":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ram Through",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess damage is dealt to that creature's controller instead."}, true
 	case "Rampant Growth":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rampant Growth",
@@ -12650,6 +12657,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Rakdos Signet"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
+	case "Ram Through":
+		return printed{
+			Name: "Ram Through", Layout: "normal",
+			Faces:         []string{"Ram Through"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Rampant Growth":
 		return printed{

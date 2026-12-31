@@ -34,6 +34,7 @@ func (g *damagePort) Card(id model.ObjectID) model.CardID { return g.world.Objec
 func (g *damagePort) CountersOn(id model.ObjectID) model.Counters {
 	return g.world.Objects.Object(id).Counters
 }
+func (g *damagePort) Damage(id model.ObjectID) int        { return g.world.Objects.Object(id).Damage() }
 func (g *damagePort) MarkDamage(id model.ObjectID, n int) { g.world.Objects.MarkDamage(id, n) }
 func (g *damagePort) MarkDeathtouched(id model.ObjectID)  { g.world.Objects.MarkDeathtouched(id) }
 

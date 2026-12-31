@@ -120,6 +120,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 	token := model.Permanent(model.CopiableValues{Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
 	values := []any{
 		[]model.Fighters{{One: id, Other: creature}},
+		model.RecipientPlayer(1),
 		model.PlayerID(0),
 		1,
 		id,
