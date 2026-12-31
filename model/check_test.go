@@ -1037,8 +1037,12 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		},
 	}
 	always := func(model.View, model.ManaUse) bool { return true }
+	gained := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
 	riding := func(r *model.ManaRider) model.ManaAbility {
 		return model.ManaAbility{Cost: tap, Kind: model.ManaAbilityKindAnyColor, Terms: model.ManaTerms{Spent: r}}
+	}
+	granting := func(g *model.ManaGrant) model.ManaAbility {
+		return model.ManaAbility{Cost: tap, Kind: model.ManaAbilityKindAnyColor, Terms: model.ManaTerms{Grant: g}}
 	}
 	own := others
 	own.Text, own.This = "If this would be put into a graveyard from anywhere, exile it instead.", true
@@ -1176,6 +1180,9 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "mana_rider", card: artifact(riding(&model.ManaRider{On: always, Effect: model.Do(nothing)}))},
 		{name: "mana_rider_nothing_triggers", card: artifact(riding(&model.ManaRider{Effect: model.Do(nothing)})), wantErr: true},
 		{name: "mana_rider_without_an_effect", card: artifact(riding(&model.ManaRider{On: always})), wantErr: true},
+		{name: "mana_grant", card: artifact(granting(&model.ManaGrant{On: always, Mods: gained}))},
+		{name: "mana_grant_to_no_spell", card: artifact(granting(&model.ManaGrant{Mods: gained})), wantErr: true},
+		{name: "mana_grant_of_nothing", card: artifact(granting(&model.ManaGrant{On: always})), wantErr: true},
 		{name: "triggered_mana_ability_that_adds_nothing", card: artifact(model.TriggeredManaAbility{TapsFor: model.ColorColorless}), wantErr: true},
 		{name: "planeswalkers_not_to_attack_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttackPlaneswalkers{}})), wantErr: true},
 		{name: "attack_restriction_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttack{}})), wantErr: true},

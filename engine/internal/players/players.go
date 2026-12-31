@@ -191,7 +191,7 @@ func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms) b
 	return ps[p].pool.spendable(spends)
 }
 
-// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a), and fires the riders of that mana that trigger.
+// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a), fires the riders of that mana that trigger and has what that mana grants given, once for each mana (106.6).
 func (ps Players) SpendMana(p model.PlayerID, mana model.Mana, spending Spending) {
 	ps[p].pool.spend(mana, spending)
 }

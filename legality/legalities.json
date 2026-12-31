@@ -1119,6 +1119,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Carnelian Orb of Dragonkind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Carrion Feeder": {
 		"commander": "legal",
 		"legacy": "legal",

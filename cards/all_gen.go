@@ -120,6 +120,7 @@ func All() []*model.OracleCard {
 		captainKirkBoldlyGoing(),
 		carefulStudy(),
 		carnageTyrant(),
+		carnelianOrbOfDragonkind(),
 		carrionFeeder(),
 		cascadeBluffs(),
 		castleLocthwain(),

@@ -120,6 +120,7 @@ func generatedNames() []string {
 		"Captain Kirk, Boldly Going",
 		"Careful Study",
 		"Carnage Tyrant",
+		"Carnelian Orb of Dragonkind",
 		"Carrion Feeder",
 		"Cascade Bluffs",
 		"Castle Locthwain",
@@ -1861,6 +1862,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     7,
 			Toughness: 6,
 		}, Oracle: "This spell can't be countered.\nTrample, hexproof"}, true
+	case "Carnelian Orb of Dragonkind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Carnelian Orb of Dragonkind",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn."}, true
 	case "Carrion Feeder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Carrion Feeder",
@@ -9293,6 +9300,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Hexproof", "Trample"},
+		}, true
+	case "Carnelian Orb of Dragonkind":
+		return printed{
+			Name: "Carnelian Orb of Dragonkind", Layout: "normal",
+			Faces:         []string{"Carnelian Orb of Dragonkind"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Carrion Feeder":
 		return printed{
