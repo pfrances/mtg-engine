@@ -36,9 +36,9 @@ type reading interface {
 	Changes() int // how many changes there were to what the layers read ([layers.Layers.Changed])
 }
 
-// revealing is how the cards the effects reveal on top of libraries are followed (401.6).
+// revealing is how the cards the rules in force show on top of libraries are followed (401.5, 401.6).
 type revealing interface {
-	NoteRevealedTops()
+	NoteShown()
 }
 
 // effects is how the effects that no longer hold, or apply to nothing, end as a batch closes (611.2b, 400.7).
@@ -201,7 +201,7 @@ func (b *Batch) close(w reading, g Closing) {
 			}
 			b.settle(w, g)
 		}
-		g.NoteRevealedTops()     // 401.6: of the settled game, so that nothing lapses inside one event
+		g.NoteShown()            // 401.6: of the settled game, so that nothing lapses inside one event
 		g.CollectStateTriggers() // 603.8: read of the settled game, between the instructions of a resolution too
 		if changed {             // only a change can be the event something left until
 			g.ReturnWhatLeftUntil() // 610.3: a batch of its own, which the loop closes in turn

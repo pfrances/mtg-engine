@@ -99,10 +99,11 @@ func Shuffle(w *world.State, g Asks, p model.PlayerID) {
 }
 
 // ArrangeTop puts the cards of player p's library that are among ids on top of it, in that order, the first one on top (401.4): a revealed card it reorders stops being revealed (701.20d).
-// That is noted here, as a reorder alone closes no batch.
+// The reorder is a batch, at whose close what is shown on top is noted (401.5): one inside a larger event notes nothing until that event ends.
 func ArrangeTop(w *world.State, g Asks, p model.PlayerID, ids []model.ObjectID) {
+	w.Batch.Begin()
+	defer w.End(g)
 	w.Objects.ArrangeTop(p, ids)
-	g.NoteRevealedTops()
 }
 
 // PutInOrder puts the cards into their owners' libraries at the position at once, the first one the highest of those that go to the same one (401.4).

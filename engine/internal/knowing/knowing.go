@@ -1,5 +1,5 @@
 // Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e), were shown (701.20a) or saw in a public zone,
-// for as long as they can follow the card, which top card of a library an effect may show while a player acts (401.5), and which top cards the effects have revealed, to make new objects
+// for as long as they can follow the card, which top card of a library the rules in force show (401.5), and which top cards the effects have revealed, to make new objects
 // of those revealed again (401.6). It forgets where a player would have to guess: it never tells one more than they saw.
 // It reads the state the mechanics share ([world.State]), and asks for what is another's through [Asks].
 package knowing

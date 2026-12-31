@@ -8,6 +8,7 @@ import (
 
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/world"
@@ -16,6 +17,7 @@ import (
 
 // Asks is what discarding cards asks of the others.
 type Asks interface {
+	eventbatch.Closing
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone  // zone changes (701.9a)
 	Choose(c choices.Choice) []choices.Option          // the driver
 	Random() *rand.Rand                                // the game's random source
@@ -47,11 +49,14 @@ type instruction interface {
 
 // Instructed has each of the players, in the order given, discard cards of their hand as how says, the spell or ability resolving, instr, having them:
 // the cards of each are picked in turn, then all of them are discarded at once (101.4, 608.2f). It returns what was discarded.
+// Discarding and arranging them are one batch, so that no card on top of a library is shown before its owner has arranged them (401.4, 401.5).
 func Instructed(w *world.State, g Asks, instr instruction, players []model.PlayerID, how model.Discarding, resolving model.ObjectID) []model.LeftZone {
 	var ids []model.ObjectID
 	for _, p := range players {
 		ids = append(ids, pick(w, g, instr, p, how, resolving)...)
 	}
+	w.Batch.Begin()
+	defer w.End(g)
 	discarded := Cards(w, g, model.DiscardCauseEffect, ids...)
 	arrange(w, g, players, discarded, resolving)
 	return discarded

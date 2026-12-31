@@ -147,21 +147,19 @@ func TestRule401_6_ACardRevealedAsAnActEndsIsFollowed(t *testing.T) {
 	wantNewTopCard(t, g, under, "Forest")
 }
 
-// TestRule401_6_TheNewObjectIsKnownAsTheCardWas checks that a player who knew the card a revealed card was knows the new object it becomes, which stays in its place (401.5).
+// TestRule401_6_TheNewObjectIsKnownAsTheCardWas checks that the players who knew the card a revealed card was, shown it on top, know the new object it becomes, which stays in its place (401.5).
 func TestRule401_6_TheNewObjectIsKnownAsTheCardWas(t *testing.T) {
 	t.Parallel()
 
 	g := startRevealing(t, []string{"Garruk's Horde"},
-		func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 1) },
 		flickerFirstPermanent,
 		func(ctx model.Ctx) { ctx.Destroy(ctx.Permanents(model.ObjectFilter{})[0]) })
 	top := topCard(g)
-	for i := range 3 {
-		castKnowing(t, g, i)
-	}
+	castKnowing(t, g, 0)
+	castKnowing(t, g, 1)
 
 	wantNewTopCard(t, g, top, "Grizzly Bears")
-	wantSeen(t, g, []model.ObjectID{topCard(g)}, [][]string{{"Grizzly Bears"}, {""}})
+	wantSeen(t, g, []model.ObjectID{topCard(g)}, [][]string{{"Grizzly Bears"}, {"Grizzly Bears"}})
 }
 
 // TestRule401_6_ACardNotRevealedAgainIsTheSameObject checks that a card stays the same object once it has stopped being revealed, as long as it isn't revealed again,

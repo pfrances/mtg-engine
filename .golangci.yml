@@ -432,6 +432,7 @@ linters:
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/discarding$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/world$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$

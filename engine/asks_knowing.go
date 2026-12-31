@@ -4,9 +4,9 @@ import (
 	"mtg-engine/model"
 )
 
-func (g *asks) NoteRevealedTops() { g.knowledge.NoteRevealedTops(&g.world, g) }
+func (g *asks) NoteShown() { g.knowledge.NoteShown(&g.world, g) }
 
-func (g *asks) ShownOnTop(id model.ObjectID) { rememberShown((*Game)(g), id) }
+func (g *asks) ShownOnTop(id model.ObjectID) { g.knowledge.ShownOnTop(&g.world, id) }
 
 func (g *asks) Reveal(ids []model.ObjectID) { g.knowledge.Reveal(&g.world, ids) }
 
