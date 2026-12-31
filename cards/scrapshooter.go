@@ -7,7 +7,7 @@ func scrapshooter() *model.OracleCard {
 		Keywords:      keywords(model.KeywordReach),
 		OptionalCosts: []model.OptionalCost{model.GiftACard.Cost()},
 		Abilities: []model.Ability{
-			model.GiftACard.Enters().Paragraph(1),
+			model.GiftEnters(model.GiftACard).Paragraph(1),
 			model.Whenever(model.Enters(model.This()).If(model.GiftPromised),
 				model.On(model.TargetPermanent(anOpponentControls(artifactOrEnchantment())), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })).Paragraph(3),
 		},
