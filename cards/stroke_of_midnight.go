@@ -3,16 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func strokeOfMidnight() *model.OracleCard {
-	return model.Instant(face("Stroke of Midnight", model.CopiableValues{
-		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.On(model.TargetPermanent(nonland()), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Destroy(targets...)
-				for _, target := range targets {
-					ctx.CreateTokensFor(ctx.Object(target).Controller, humanToken(), 1) // as it last was (608.2h)
-				}
-			})},
-		},
-	}))
+	return destroysAndGivesAToken("Stroke of Midnight", nonland(), humanToken())
 }
 
 // humanToken is a "1/1 white Human creature token".

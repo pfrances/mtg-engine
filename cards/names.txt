@@ -51,6 +51,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Avacyn, Angel of Horror
+Avengers Tower
 Ayara, First of Locthwain
 Azorius Signet
 Azusa, Lost but Seeking
@@ -61,8 +62,10 @@ Barren Moor
 Basilisk Collar
 Battle of Wolf 359
 Battlefield Forge
+Baxter Building
 Beast Whisperer
 Beast Within
+Bedevil
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
@@ -93,6 +96,8 @@ Bontu's Monument
 Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
+Bountiful Promenade
+Bovine Intervention
 Brainstorm
 Brainsurge
 Breaching Dragonstorm
@@ -141,6 +146,7 @@ Chromatic Lantern
 Chromatic Orrery
 Chronomantic Escape
 Chronostutter
+Cinder Glade
 Class-4 Tactical Cube
 Cleansing Nova
 Clifftop Lookout
@@ -185,6 +191,7 @@ Court of Grace
 Crashing Tide
 Craw Giant
 Crucible of Fire
+Crumbling Necropolis
 Cryptbreaker
 Cryptic Command
 Cultivate
@@ -206,6 +213,7 @@ Dauthi Horror
 Day of Judgment
 Dazzling Angel
 Death Baron
+Deep Analysis
 Defy Death
 Delirium Skeins
 Deliver from Chaos
@@ -229,6 +237,7 @@ Docent of Perfection
 Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
+Dora Milaje Elite
 Dr. Pulaski, Cynical Clinician
 Dragon Tempest
 Dragon's Hoard
@@ -340,6 +349,7 @@ Garruk's Horde
 Garruk's Packleader
 Garruk's Uprising
 Geier Reach Sanitarium
+Generous Gift
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
@@ -350,6 +360,7 @@ Giant Spider
 Gift of Perfection
 Gigantosaurus
 Gigastorm Titan
+Gilded Lotus
 Ginger, Queen of Sweets
 Gingerbrute
 Glacial Fortress
@@ -412,6 +423,7 @@ Hostage Taker
 Howling Mine
 Hugh, First of Many
 Hulking Raptor
+Hull Breach
 Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
@@ -506,12 +518,14 @@ Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+Luxury Suite
 Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magmaquake
 Magnificent End
+Make Your Move
 Malfunctioning Holodeck
 Mana Geyser
 Mana Leak
@@ -654,6 +668,7 @@ Ram Through
 Rampant Growth
 Rapacious Dragon
 Razorlash Transmogrant
+Razorverge Thicket
 Reality Shift
 Reclamation Specialist
 Reconnaissance Partition
@@ -662,6 +677,7 @@ Reflecting Pool
 Reg Barclay, Fidgety Fantasist
 Regal Imperiosaur
 Reject Imperfection
+Rejuvenating Springs
 Relentless Drednok
 Reliquary Tower
 Remote Isle
@@ -675,6 +691,7 @@ Rhonas the Indomitable
 Rhonas's Monument
 Right of Vengeance
 Righteous Valkyrie
+Rip Apart
 Ripjaw Raptor
 Risa
 Rishkar's Expertise
@@ -685,6 +702,7 @@ Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
 Rom and Leeta, Unlikely Pair
+Rootbound Crag
 Rout
 Royal Trooper
 Rugged Prairie
@@ -762,6 +780,7 @@ Sludge Monster
 Smoldering Marsh
 Sodden Verdure
 Sol Ring
+Solemn Simulacrum
 Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
@@ -770,6 +789,7 @@ Soulless One
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
+Spectator Seating
 Spinerock Knoll
 Spire Golem
 Spire of Industry
@@ -795,6 +815,7 @@ Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
 Sunfall
+Sungrass Prairie
 Sunken Hollow
 Sunken Ruins
 Sunpetal Grove
@@ -810,11 +831,13 @@ Swamp
 Swamp Mosquito
 Swiftfoot Boots
 Sword of Light and Shadow
+Sword of the Animist
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
 Synthetic Destiny
 Syphon Flesh
+T'Challa, the Black Panther
 T'Pring, Never Parted
 Talisman of Conviction
 Talisman of Creativity
@@ -852,6 +875,7 @@ The Best of Both Worlds
 The Borg Queen
 The Elder Dragon War
 The Eldest Reborn
+The Great Mound
 The Guardian of Forever
 The Immortal Sun
 The Ninth Doctor
@@ -868,6 +892,7 @@ Thought Vessel
 Thoughtcast
 Thoughtseize
 Thraben Watcher
+Thran Dynamo
 Thrashing Brontodon
 Three Visits
 Thrill of Possibility
@@ -938,6 +963,7 @@ Vengeful Dead
 Vengeful Townsfolk
 Venser, Fervent Forger
 Verdant Sun's Avatar
+Vibranium Mining Mech
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
@@ -961,6 +987,7 @@ Whiptongue Hydra
 Whirler Rogue
 Whirlwind of Thought
 Whisperer of the Wilds
+Whispersilk Cloak
 White Sun's Twilight
 Wight of Precinct Six
 Windborn Muse

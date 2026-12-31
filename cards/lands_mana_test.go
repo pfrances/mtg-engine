@@ -48,6 +48,14 @@ func TestLandsAddTheirColorsOfMana(t *testing.T) {
 		"Morphic Pool":            {blue, black},
 		"Perilous Landscape":      {colorless},
 		"Contaminated Landscape":  {colorless},
+		"Bountiful Promenade":     {white, green},
+		"Luxury Suite":            {black, red},
+		"Rejuvenating Springs":    {blue, green},
+		"Spectator Seating":       {white, red},
+		"Cinder Glade":            {red, green},
+		"Rootbound Crag":          {red, green},
+		"Crumbling Necropolis":    {blue, black, red},
+		"Razorverge Thicket":      {white, green},
 	} {
 		t.Run(land, func(t *testing.T) {
 			t.Parallel()

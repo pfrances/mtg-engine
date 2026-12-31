@@ -529,6 +529,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Avengers Tower": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Ayara, First of Locthwain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -629,6 +639,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Baxter Building": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Beast Whisperer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -645,6 +665,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bedevil": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -947,6 +977,26 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bountiful Promenade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bovine Intervention": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Brainstorm": {
@@ -1429,6 +1479,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cinder Glade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Class-4 Tactical Cube": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1869,6 +1929,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Crumbling Necropolis": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cryptbreaker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2077,6 +2147,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Deep Analysis": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Defy Death": {
@@ -2303,6 +2383,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dora Milaje Elite": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -3419,6 +3509,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Generous Gift": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Geordi La Forge, Innovator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3510,6 +3610,16 @@
 		"vintage": "legal"
 	},
 	"Gigastorm Titan": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Gilded Lotus": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4137,6 +4247,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Hull Breach": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Hullbreaker Horror": {
@@ -5079,6 +5199,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Luxury Suite": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lyra Dawnbringer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5130,6 +5260,16 @@
 		"vintage": "legal"
 	},
 	"Magnificent End": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Make Your Move": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6559,6 +6699,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Razorverge Thicket": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reality Shift": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6635,6 +6785,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rejuvenating Springs": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -6769,6 +6929,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rip Apart": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ripjaw Raptor": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6865,6 +7035,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rootbound Crag": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7639,6 +7819,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
 	},
+	"Solemn Simulacrum": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Soltari Foot Soldier": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7715,6 +7905,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Spectator Seating": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7969,6 +8169,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sungrass Prairie": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sunken Hollow": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8119,6 +8329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sword of the Animist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Swords to Plowshares": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8160,6 +8380,16 @@
 		"vintage": "legal"
 	},
 	"Syphon Flesh": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"T'Challa, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -8539,6 +8769,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Great Mound": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Guardian of Forever": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8693,6 +8933,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thran Dynamo": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -9399,6 +9649,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Vibranium Mining Mech": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vic Fontaine, One Night Only": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9625,6 +9885,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Whispersilk Cloak": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

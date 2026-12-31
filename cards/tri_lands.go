@@ -21,3 +21,7 @@ func nomadOutpost() *model.OracleCard { return triLand("Nomad Outpost", red, whi
 func arcaneSanctum() *model.OracleCard { return triLand("Arcane Sanctum", white, blue, black) }
 
 func mysticMonastery() *model.OracleCard { return triLand("Mystic Monastery", blue, red, white) }
+
+func crumblingNecropolis() *model.OracleCard {
+	return triLand("Crumbling Necropolis", blue, black, red)
+}

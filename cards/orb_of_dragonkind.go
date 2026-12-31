@@ -11,7 +11,7 @@ func orbOfDragonkind() *model.OracleCard {
 			},
 			model.ActivatedAbility{
 				Cost:   model.Cost{Mana: cost(0, model.ColorRed), Tap: true, SacrificeSelf: true},
-				Effect: model.Do(func(ctx model.Ctx) { revealFromTheTop(ctx, 7, dragon()) }),
+				Effect: model.Do(func(ctx model.Ctx) { revealFromTheTop(ctx, 7, dragon(), onTheBottomInARandomOrder()) }),
 			},
 		},
 	}))
