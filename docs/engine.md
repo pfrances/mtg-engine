@@ -88,7 +88,7 @@ The driver (`engine/replay.go`), outside the game's state, also holds what `Conf
 
 `engine/internal/pricing` is no mechanic: it holds what casting and activation work out of a cost alike, the cost changes in force and how they apply to it (601.2f, 613.11), and the values of X that may be announced and paid (107.3, 601.2b, 601.3a). It imports only `model`.
 
-`sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
+`sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. It reports a series of them between decks (`Series`, #608), counting each game as its observer (`Tally`, `docs/adr/0003-events-told-per-act.md`). The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
 
 `internal/testcards` holds the fixture cards of the tests (`docs/testing.md`, Fixtures). It imports only `model`, and only tests import it (depguard).
 
