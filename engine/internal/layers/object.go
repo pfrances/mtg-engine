@@ -52,6 +52,9 @@ type Object struct {
 	// LastKnownController is who controlled it then, the rest of its last known information; meaningful once LastKnown is set. It is apart from
 	// [ObjectState.Controller], which the layers go on reading while the object is still there, as what leaves with it is known (608.2h, 613.1b).
 	LastKnownController model.PlayerID
+	// LastKnownGoaded is whether it was goaded then (701.15b), the rest of its last known information: a designation, which is none of its characteristics (109.3);
+	// meaningful once LastKnown is set.
+	LastKnownGoaded bool
 	// Timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached, transformed or was turned face up (613.7e-g).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
 	Timestamp cardtext.Timestamp

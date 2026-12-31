@@ -199,6 +199,9 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Num(int(o.Timestamp))
 	w.Characteristics(o.LastKnown)
 	w.Num(int(o.LastKnownController))
+	if o.LastKnownGoaded { // left out otherwise: the number that follows can't be read as it
+		w.Flag(true)
+	}
 	w.Num(int(o.AttachedTo))
 	w.Num(o.turnedOver)
 	w.Num(o.sourceTurnedOver)
