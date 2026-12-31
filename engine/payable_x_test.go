@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -64,6 +65,47 @@ func TestRule601_2g_TheValuesOfXCountTheManaInThePoolAndOfEachSource(t *testing.
 	got = g.CastOptions(0, g.Hand(0)[0], engine.CastChoices{}).X
 	if want := []int{0, 1}; !slices.Equal(got, want) {
 		t.Errorf("CastOptions(0, Walking Ballista).X with mana in the pool = %v, want %v", got, want)
+	}
+}
+
+// TestRule119_4_TheValuesOfXCountTheDamageOfAManaAbility checks 119.4, 601.2g-h: Toxic Deluge pays X life, and Ancient Tomb, tapped for its {2}, deals 2 damage first,
+// so X is at most what is left after it, unless Forests pay the {2}, which are then tapped rather than the Tomb, or for Spire of Industry's 1 life to be left beside X.
+func TestRule119_4_TheValuesOfXCountTheDamageOfAManaAbility(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name  string
+		life  int
+		lands []string
+		xs    []int
+		left  int // once cast with the greatest of xs
+	}{
+		{name: "the damage and X take the whole life total", life: 4, lands: []string{"Swamp", "Ancient Tomb"}, xs: []int{0, 1, 2}},
+		{name: "one life less", life: 3, lands: []string{"Swamp", "Ancient Tomb"}, xs: []int{0, 1}},
+		{name: "beside lands without damage", life: 4, lands: []string{"Swamp", "Ancient Tomb", "Forest", "Forest"}, xs: []int{0, 1, 2, 3, 4}},
+		{name: "beside a land that costs life", life: 5, lands: []string{"Ancient Tomb", "Spire of Industry", porcelainLegionnaire, "Forest", "Forest"}, xs: []int{0, 1, 2, 3, 4}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustXStart(t, mustCatalog(t), []string{"Toxic Deluge"}, tc.lands, nil)
+			engine.SetLife(g, 0, tc.life)
+			deluge := g.Hand(0)[0]
+			most := tc.xs[len(tc.xs)-1]
+
+			if got := g.CastOptions(0, deluge, engine.CastChoices{}).X; !slices.Equal(got, tc.xs) {
+				t.Errorf("CastOptions(0, Toxic Deluge).X = %v, want %v", got, tc.xs)
+			}
+			if err := g.CastSpell(0, deluge, engine.CastChoices{X: most + 1}); !errors.Is(err, engine.ErrNotEnoughLife) {
+				t.Errorf("CastSpell(0, Toxic Deluge, X=%d) error = %v, want %v", most+1, err, engine.ErrNotEnoughLife)
+			}
+			if err := g.CastSpell(0, deluge, engine.CastChoices{X: most}); err != nil {
+				t.Fatalf("CastSpell(0, Toxic Deluge, X=%d) returned unexpected error: %v", most, err)
+			}
+			if got := g.Life(0); got != tc.left {
+				t.Errorf("Life(0) = %d, want %d", got, tc.left)
+			}
+		})
 	}
 }
 
