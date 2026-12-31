@@ -403,6 +403,7 @@ func generatedNames() []string {
 		"Graven Cairns",
 		"Gravity Sphere",
 		"Gray Merchant of Asphodel",
+		"Greater Good",
 		"Grenzo, Havoc Raiser",
 		"Grilka, Widowed Warrior",
 		"Grim Monolith",
@@ -453,6 +454,7 @@ func generatedNames() []string {
 		"Infectious Bite",
 		"Infernal Idol",
 		"Infinity Formula",
+		"Ingenious Smith",
 		"Inspiring Overseer",
 		"Invoke the Divine",
 		"Iron Monger, Sadistic Tycoon",
@@ -940,8 +942,10 @@ func generatedNames() []string {
 		"Tireless Tracker",
 		"Tobias Andrion",
 		"Tom Paris, Risk-Taker",
+		"Tombstone, Career Criminal",
 		"Tome of Legends",
 		"Toxic Deluge",
+		"Trading Post",
 		"Training Center",
 		"Training Grounds",
 		"Tranquil Landscape",
@@ -4013,6 +4017,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 4,
 		}, Oracle: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)"}, true
+	case "Greater Good":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Greater Good",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Sacrifice a creature: Draw cards equal to the sacrificed creature's power, then discard three cards."}, true
 	case "Grenzo, Havoc Raiser":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Grenzo, Havoc Raiser",
@@ -4383,6 +4393,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Ingenious Smith":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ingenious Smith",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Artificer"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "When this creature enters, look at the top four cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\nWhenever one or more artifacts you control enter, put a +1/+1 counter on this creature. This ability triggers only once each turn."}, true
 	case "Inspiring Overseer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Inspiring Overseer",
@@ -8130,6 +8149,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, creatures you control gain flying, double strike, vigilance, and haste until end of turn."}, true
+	case "Tombstone, Career Criminal":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Tombstone, Career Criminal",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "When Tombstone enters, return target Villain card from your graveyard to your hand.\nVillain spells you cast cost {1} less to cast."}, true
 	case "Tome of Legends":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Tome of Legends",
@@ -8143,6 +8172,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn."}, true
+	case "Trading Post":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Trading Post",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{1}, {T}, Discard a card: You gain 4 life.\n{1}, {T}, Pay 1 life: Create a 0/1 white Goat creature token.\n{1}, {T}, Sacrifice a creature: Return target artifact card from your graveyard to your hand.\n{1}, {T}, Sacrifice an artifact: Draw a card."}, true
 	case "Training Center":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Training Center",
@@ -11769,6 +11804,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Greater Good":
+		return printed{
+			Name: "Greater Good", Layout: "normal",
+			Faces:         []string{"Greater Good"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Grenzo, Havoc Raiser":
 		return printed{
 			Name: "Grenzo, Havoc Raiser", Layout: "normal",
@@ -12123,6 +12165,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Equip"},
+		}, true
+	case "Ingenious Smith":
+		return printed{
+			Name: "Ingenious Smith", Layout: "normal",
+			Faces:         []string{"Ingenious Smith"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Inspiring Overseer":
 		return printed{
@@ -15628,6 +15677,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out"},
 		}, true
+	case "Tombstone, Career Criminal":
+		return printed{
+			Name: "Tombstone, Career Criminal", Layout: "normal",
+			Faces:         []string{"Tombstone, Career Criminal"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Tome of Legends":
 		return printed{
 			Name: "Tome of Legends", Layout: "normal",
@@ -15640,6 +15696,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Toxic Deluge"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Trading Post":
+		return printed{
+			Name: "Trading Post", Layout: "normal",
+			Faces:     []string{"Trading Post"},
+			ManaValue: 4,
 		}, true
 	case "Training Center":
 		return printed{

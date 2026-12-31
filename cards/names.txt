@@ -393,6 +393,7 @@ Gravecrawler
 Graven Cairns
 Gravity Sphere
 Gray Merchant of Asphodel
+Greater Good
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
 Grim Monolith
@@ -443,6 +444,7 @@ Inexorable Tide
 Infectious Bite
 Infernal Idol
 Infinity Formula
+Ingenious Smith
 Inspiring Overseer
 Invoke the Divine
 Iron Monger, Sadistic Tycoon
@@ -930,8 +932,10 @@ Timeline Culler
 Tireless Tracker
 Tobias Andrion
 Tom Paris, Risk-Taker
+Tombstone, Career Criminal
 Tome of Legends
 Toxic Deluge
+Trading Post
 Training Center
 Training Grounds
 Tranquil Landscape
