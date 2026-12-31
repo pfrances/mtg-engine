@@ -22,6 +22,7 @@ type tallied struct {
 // CardTally is what a player did in a game with the cards of one name they own.
 type CardTally struct {
 	// Drawn is how many times they drew one: those of the hand they kept, as the first step began (103.5), and each draw after it (121.1).
+	// Those of that hand they began the game with on the battlefield count too (103.6a).
 	Drawn int
 }
 
@@ -95,8 +96,11 @@ func (t *Tally) left(g *engine.Game, e model.LeftZone) {
 	if e.From != model.ZoneHand {
 		return
 	}
-	if _, owner, ok := t.card(g, e.Object); ok {
+	if name, owner, ok := t.card(g, e.Object); ok {
 		delete(owner.hand, e.Object)
+		if !t.begun && e.To == model.ZoneBattlefield { // begun on the battlefield from the opening hand (103.6a)
+			owner.count(name, func(c *CardTally) { c.Drawn++ })
+		}
 	}
 }
 

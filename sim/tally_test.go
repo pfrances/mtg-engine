@@ -93,3 +93,18 @@ func TestRule103_5_ATallyCountsTheKeptOpeningHandAndEachDrawAsDrawn(t *testing.T
 		}
 	}
 }
+
+// TestRule103_6a_ACardBegunOnTheBattlefieldCountsAsDrawn checks 103.6a: the seven Leylines of Sanctity of the opening hand are on the battlefield as the first step begins,
+// and were drawn all the same.
+func TestRule103_6a_ACardBegunOnTheBattlefieldCountsAsDrawn(t *testing.T) {
+	t.Parallel()
+
+	g, tally := newTalliedGame(t, opening{}, "Leyline of Sanctity", "Forest")
+
+	if got := len(g.Permanents(0)); got != 7 {
+		t.Fatalf("player 0 has %d permanents, want the seven Leylines", got)
+	}
+	if got := tally.Players(g)[0].Cards["Leyline of Sanctity"].Drawn; got != 7 {
+		t.Errorf("player 0 drew Leyline of Sanctity %d times, want 7", got)
+	}
+}
