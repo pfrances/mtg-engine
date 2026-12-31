@@ -353,6 +353,7 @@ Giant Spider
 Gift of Perfection
 Gigantosaurus
 Gigastorm Titan
+Gilded Lotus
 Ginger, Queen of Sweets
 Gingerbrute
 Glacial Fortress
@@ -802,6 +803,7 @@ Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
 Sunfall
+Sungrass Prairie
 Sunken Hollow
 Sunken Ruins
 Sunpetal Grove
@@ -875,6 +877,7 @@ Thought Vessel
 Thoughtcast
 Thoughtseize
 Thraben Watcher
+Thran Dynamo
 Thrashing Brontodon
 Three Visits
 Thrill of Possibility

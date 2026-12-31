@@ -363,6 +363,7 @@ func generatedNames() []string {
 		"Gift of Perfection",
 		"Gigantosaurus",
 		"Gigastorm Titan",
+		"Gilded Lotus",
 		"Ginger, Queen of Sweets",
 		"Gingerbrute",
 		"Glacial Fortress",
@@ -812,6 +813,7 @@ func generatedNames() []string {
 		"Sun Titan",
 		"Sunblast Angel",
 		"Sunfall",
+		"Sungrass Prairie",
 		"Sunken Hollow",
 		"Sunken Ruins",
 		"Sunpetal Grove",
@@ -885,6 +887,7 @@ func generatedNames() []string {
 		"Thoughtcast",
 		"Thoughtseize",
 		"Thraben Watcher",
+		"Thran Dynamo",
 		"Thrashing Brontodon",
 		"Three Visits",
 		"Thrill of Possibility",
@@ -3653,6 +3656,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "This spell costs {3} less to cast if you've cast another spell this turn."}, true
+	case "Gilded Lotus":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Gilded Lotus",
+			ManaCost: model.ManaCost{Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add three mana of any one color."}, true
 	case "Ginger, Queen of Sweets":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ginger, Queen of Sweets",
@@ -7131,6 +7140,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Exile all creatures. Incubate X, where X is the number of creatures exiled this way. (Create an Incubator token with X +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Phyrexian artifact creature.)"}, true
+	case "Sungrass Prairie":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Sungrass Prairie",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{1}, {T}: Add {G}{W}."}, true
 	case "Sunken Hollow":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sunken Hollow",
@@ -7662,6 +7676,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying, vigilance\nOther nontoken creatures you control get +1/+1 and have vigilance."}, true
+	case "Thran Dynamo":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thran Dynamo",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {C}{C}{C}."}, true
 	case "Thrashing Brontodon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Thrashing Brontodon",
@@ -11071,6 +11091,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Gilded Lotus":
+		return printed{
+			Name: "Gilded Lotus", Layout: "normal",
+			Faces:     []string{"Gilded Lotus"},
+			ManaValue: 5,
+		}, true
 	case "Ginger, Queen of Sweets":
 		return printed{
 			Name: "Ginger, Queen of Sweets", Layout: "normal",
@@ -14293,6 +14319,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Incubate", "Transform"},
 		}, true
+	case "Sungrass Prairie":
+		return printed{
+			Name: "Sungrass Prairie", Layout: "normal",
+			Faces:         []string{"Sungrass Prairie"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
 	case "Sunken Hollow":
 		return printed{
 			Name: "Sunken Hollow", Layout: "normal",
@@ -14822,6 +14854,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
+	case "Thran Dynamo":
+		return printed{
+			Name: "Thran Dynamo", Layout: "normal",
+			Faces:     []string{"Thran Dynamo"},
+			ManaValue: 4,
 		}, true
 	case "Thrashing Brontodon":
 		return printed{

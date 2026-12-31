@@ -3549,6 +3549,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Gilded Lotus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Ginger, Queen of Sweets": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8039,6 +8049,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sungrass Prairie": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sunken Hollow": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8763,6 +8783,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thran Dynamo": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
