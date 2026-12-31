@@ -269,6 +269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Arachnogenesis": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Arasta of the Endless Web": {
 		"commander": "legal",
 		"legacy": "legal",

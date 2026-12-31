@@ -35,6 +35,7 @@ func generatedNames() []string {
 		"Anger",
 		"Anguished Unmaking",
 		"Anticipate",
+		"Arachnogenesis",
 		"Arasta of the Endless Web",
 		"Arcane Sanctum",
 		"Arcane Signet",
@@ -1161,6 +1162,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order."}, true
+	case "Arachnogenesis":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Arachnogenesis",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Create X 1/2 green Spider creature tokens with reach, where X is the number of creatures attacking you. Prevent all combat damage that would be dealt this turn by non-Spider creatures."}, true
 	case "Arasta of the Endless Web":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Arasta of the Endless Web",
@@ -8318,6 +8325,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Anticipate"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Arachnogenesis":
+		return printed{
+			Name: "Arachnogenesis", Layout: "normal",
+			Faces:         []string{"Arachnogenesis"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Arasta of the Endless Web":
 		return printed{
