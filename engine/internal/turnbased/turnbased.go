@@ -3,8 +3,12 @@
 package turnbased
 
 import (
+	"slices"
+	"sync"
+
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
@@ -72,7 +76,11 @@ func Perform(w *world.State, g Asks, s model.Step) {
 }
 
 // EmptyPools empties each player's mana pool, as a step or phase ends (500.5, 703.4q);
-// as the cleanup step ends, the mana kept until end of turn empties too (514.2).
+// as the cleanup step ends, the mana kept until end of turn empties too (514.2). A player keeps the mana a rule in force says they don't lose (613.11).
 func EmptyPools(w *world.State) {
-	w.Players.EmptyPools(w.Turn.Step() == model.StepCleanup)
+	// Read once, and only if a pool holds mana to lose.
+	keeping := sync.OnceValue(func() []rules.Rule[model.KeepUnspentMana] { return rules.InForce[model.KeepUnspentMana](w) })
+	w.Players.EmptyPools(w.Turn.Step() == model.StepCleanup, func(p model.PlayerID, c model.Color) bool {
+		return slices.ContainsFunc(keeping(), func(r rules.Rule[model.KeepUnspentMana]) bool { return r.Mod.Color == c && r.Mod.About(r.View, p) })
+	})
 }

@@ -86,10 +86,25 @@ func (mp *pool) takeTermed(color, n int, fire func(*model.ManaRider, model.Objec
 	return n
 }
 
-// empty empties the pool of the unspent mana as a step ends (500.5), but for what is kept until the turn ends, unless its effects end with the step (514.2).
-func (mp *pool) empty(turnEnds bool) {
-	mp.plain = model.Mana{}
-	mp.termed = slices.DeleteFunc(mp.termed, func(t termedMana) bool { return turnEnds || !t.terms.UntilEndOfTurn })
+// empty empties the pool of the unspent mana as a step ends (500.5), but for that of the colors kept reports, and for what is kept until the turn ends,
+// unless its effects end with the step (514.2).
+func (mp *pool) empty(turnEnds bool, kept func(model.Color) bool) {
+	lose(&mp.plain, kept)
+	for i := range mp.termed {
+		if t := &mp.termed[i]; turnEnds || !t.terms.UntilEndOfTurn {
+			lose(&t.mana, kept)
+		}
+	}
+	mp.termed = slices.DeleteFunc(mp.termed, func(t termedMana) bool { return t.mana == model.Mana{} })
+}
+
+// lose takes out of the mana that of each color kept doesn't report.
+func lose(mana *model.Mana, kept func(model.Color) bool) {
+	for c, n := range mana {
+		if n > 0 && !kept(model.Color(c)) {
+			mana[c] = 0
+		}
+	}
 }
 
 // copyInto returns a copy of the pool that shares with it no memory changed in place, made in what into holds where it is large enough.

@@ -188,6 +188,25 @@ func (r SpendMana) check() error {
 	return nil
 }
 
+// KeepUnspentMana is "[Players] don't lose unspent [color] mana as steps and phases end" (106.4, 500.5): Leyline Tyrant's "You don't lose unspent red mana" is [You]
+// with [ColorRed]. It is about the mana in their pool, restricted or not, the cleanup step included.
+type KeepUnspentMana struct {
+	Players PlayerFilter
+	Color   Color
+}
+
+func (KeepUnspentMana) isRulesMod() {} // 500.5, 613.11
+
+// About reports whether the rule is about the player.
+func (r KeepUnspentMana) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+func (r KeepUnspentMana) check() error {
+	if r.Color < ColorWhite || r.Color > ColorColorless {
+		return errors.New("a rule about keeping unspent mana that says no type of mana") // 106.1b
+	}
+	return nil
+}
+
 // MayLookAtTopCard is "[Players] may look at the top card of their library any time" (401.5): Bolas's Citadel's "You may look at the top card of your library any time" is [You].
 // It shows each of those players the top card of their own library, and nobody else.
 type MayLookAtTopCard struct{ Players PlayerFilter }

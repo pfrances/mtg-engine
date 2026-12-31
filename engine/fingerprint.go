@@ -926,6 +926,10 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("spendMana")
 		w.num(int(m.Players))
 		w.num(int(m.AsThough))
+	case model.KeepUnspentMana:
+		w.text("keepUnspentMana")
+		w.num(int(m.Players))
+		w.num(int(m.Color))
 	}
 }
 

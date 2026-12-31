@@ -673,6 +673,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/continuous$
             - mtg-engine/engine/internal/eventbatch$
+            - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/turnbased$
             - mtg-engine/engine/internal/world$
         # What the mechanics share of an object's characteristics, under the same terms as a mechanic: the layers read the abilities of an object, which are the compiled card's.
