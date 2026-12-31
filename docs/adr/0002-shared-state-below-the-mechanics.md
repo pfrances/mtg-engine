@@ -8,13 +8,13 @@ Status: accepted. A prototype on `permanents` and `zonechange` passed its limits
 
 ## Decision
 
-- `engine/internal/world` holds `State`: the table of objects, the players, the turn, the layers, the batch, the store of continuous effects and the checks. A field enters it only if it is state no mechanic owns, or a package below must read it to compute a derived read; that several mechanics read something is no reason. An eighth field needs a new decision.
+- `engine/internal/world` holds `State`: the table of objects, the players, the turn, the layers, the batch, the store of continuous effects and the checks. A field enters it only if it is state no mechanic owns, or a package below must read it to compute a derived read; that several mechanics read something is no reason. An eighth field needs a new decision. `CanActAtSorcerySpeed` (117.1a, 307.1) is one of its derived reads, as casting, activating and the special actions ask it and it reads the turn and the stack alone. The derived reads count reads only, the methods a mechanic calls that answer from more than one use of the state, under 10: 8 today, `Record` and `End` being writes.
 - A package below `world` never imports it: it takes its reads as an interface `*world.State` satisfies, and what it calls upward as an exported interface of its own: `eventbatch.Closing`, `replacement.Asks` and `continuous.Asks`.
 - A mechanic takes `*world.State` for the shared state, and declares one exported `Asks` for what it calls in other mechanics, in state `Game` holds, or of the driver. `permanents` and `zonechange` were the first. A function that takes no `Asks` asks no other mechanic to act.
 - `engine` implements every `Asks` on one type, `asks`, each method once. A mechanic never takes `*Game`.
 - `State` keeps one port up to the cards, of two methods (`View`, `ViewOfTable`), which `engine` binds and `Clone` rebinds; `CopyInto` leaves it out.
 - `TestOneWriterPerMutator` (`scripts/`) holds each mutator of the objects, the players and the turn to one writing package, its exceptions listed with their rule (603.2: a tap that skips the permanents records no event).
-- `TestSplitNumbers` (`scripts/`) stops the move at two limits: a field more in `State`, and a mechanic calling more than 20 methods of its `Asks`, which is then split. It also fails on a method of `asks` that is a bare read or write of `State`, which whoever asks does itself: so the batch reads how many changes there were from the state, and `eventbatch.Closing` asks 12 things of the 13 it did.
+- `TestSplitNumbers` (`scripts/`) stops the move at three limits: a field more in `State`, a tenth derived read, and a mechanic calling more than 20 methods of its `Asks`. The limit of 20 calls is a trigger: a mechanic over it is split where the rules give a seam (116 from activating, into `special`); one the rules make one mechanic is listed in `TestSplitNumbers` with its count and rules (`paying`, 24). It also fails on a method of `asks` that is a bare read or write of `State`, which whoever asks does itself: so the batch reads how many changes there were from the state, and `eventbatch.Closing` asks 12 things of the 13 it did.
 
 ## Order
 
@@ -27,8 +27,10 @@ A package below the mechanics that they all ask moves first, then the mechanics,
 - **The closing stored in the shared type.** Hides the one call that reaches every mechanic.
 - **A pair of state and cards passed in place of the stored port.** The stored one costs nothing measured and a missing rebinding fails the corpus' clone test.
 - **Fake ports to test a mechanic alone.** Rules are tested through the public API with real cards (`docs/testing.md`).
+- **A limit of 25.** No rule gives the number, and it would have hidden the seam of 116.
+- **Reads moved below `world` to lower a count.** `Controls`, `Puttable` and the like take the state, so they would become methods of `State` or the read interfaces rejected above.
 
-Open: mechanics that keep no state calling each other directly, decided once the `Asks` lists exist.
+Open: direct calls between mechanics are step 11 of #613, outside this move.
 
 ## Consequences
 

@@ -5,20 +5,14 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// alikeReading is what telling whether two permanents are alike asks.
-type alikeReading interface {
-	Battlefield() []model.ObjectID
-	Object(id model.ObjectID) model.Object
-	Characteristics(id model.ObjectID) layers.Characteristics
-}
-
 // lookalikes tells which permanents are the same to what a cost may ask but for which is which, so that tapping one for mana is tapping another:
 // their objects and characteristics are equal, and neither has a static ability that applies in a layer, whose effect has its own place in the timestamp order (613.7a).
-// What singles a permanent out otherwise, as a card naming it would, it doesn't see, which the game's checks compare ([tapSampling]).
+// What singles a permanent out otherwise, as a card naming it would, it doesn't see, which the game's checks compare ([world.Checks.Tapping]).
 // It reads each permanent once, so it answers for the game as it was then.
 type lookalikes struct {
 	source model.ObjectID   // of the cost
@@ -34,27 +28,27 @@ type likeness struct {
 }
 
 // alike reports whether the two permanents are alike.
-func (l *lookalikes) alike(g alikeReading, a, b model.ObjectID) bool {
+func (l *lookalikes) alike(w *world.State, a, b model.ObjectID) bool {
 	if l.read == nil {
-		l.readAll(g)
+		l.readAll(w)
 	}
 	x, y := l.read[a], l.read[b]
 	return !x.apart && !y.apart && reflect.DeepEqual(x.object, y.object) && reflect.DeepEqual(x.characteristics, y.characteristics)
 }
 
 // readAll reads the permanents on the battlefield.
-func (l *lookalikes) readAll(g alikeReading) {
-	ids := g.Battlefield()
+func (l *lookalikes) readAll(w *world.State) {
+	ids := w.Battlefield()
 	l.read = make(map[model.ObjectID]likeness, len(ids))
 	var hosts []model.ObjectID
 	for _, id := range ids {
-		o := g.Object(id)
+		o := w.Object(id)
 		apart := id == l.source || slices.Contains(l.named, id) || o.AttachedTo != 0
 		if o.AttachedTo != 0 {
 			hosts = append(hosts, o.AttachedTo)
 		}
 		o.ID = 0
-		c := g.Characteristics(id)
+		c := w.Characteristics(id)
 		l.read[id] = likeness{object: o, characteristics: c, apart: apart || hasLayeredStatic(c)}
 	}
 	for _, id := range hosts {

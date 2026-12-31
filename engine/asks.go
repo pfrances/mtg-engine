@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/counters"
@@ -11,10 +13,12 @@ import (
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/opening"
+	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/sagas"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/triggering"
@@ -26,7 +30,9 @@ import (
 type asks Game
 
 var (
+	_ activating.Asks = (*asks)(nil)
 	_ attaching.Asks  = (*asks)(nil)
+	_ casting.Asks    = (*asks)(nil)
 	_ combat.Asks     = (*asks)(nil)
 	_ continuous.Asks = (*asks)(nil)
 	_ counters.Asks   = (*asks)(nil)
@@ -36,10 +42,12 @@ var (
 	_ leaving.Asks    = (*asks)(nil)
 	_ libraries.Asks  = (*asks)(nil)
 	_ opening.Asks    = (*asks)(nil)
+	_ paying.Asks     = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)
 	_ phasing.Asks    = (*asks)(nil)
 	_ resolving.Asks  = (*asks)(nil)
 	_ sagas.Asks      = (*asks)(nil)
+	_ special.Asks    = (*asks)(nil)
 	_ statebased.Asks = (*asks)(nil)
 	_ targeting.Asks  = (*asks)(nil)
 	_ triggering.Asks = (*asks)(nil)

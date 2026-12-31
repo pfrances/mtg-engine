@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"fmt"
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
@@ -49,12 +48,4 @@ func (g *Game) IsGoaded(id model.ObjectID) bool {
 	defer func() { g.tellingGoaded = false }()
 	o := rules.Lazy(&g.world, id)
 	return slices.ContainsFunc(rules.InForce[model.Goaded](&g.world), func(r rules.Rule[model.Goaded]) bool { return o.CoveredBy(r.View, r.Scope) })
-}
-
-// label returns the object's name for an error message, or its ID if no object has it.
-func label(g *Game, id model.ObjectID) string {
-	if !g.world.Objects.Exists(id) {
-		return fmt.Sprintf("object %d", id)
-	}
-	return g.name(id)
 }

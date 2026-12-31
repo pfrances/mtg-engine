@@ -27,3 +27,7 @@ func (g *asks) BatchCloses() { g.world.Effects.BatchCloses(&g.world, g) }
 func (g *asks) CopyUntil(id model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face) {
 	g.world.Effects.Copy(&g.world, g, id, you, until, values, id)
 }
+
+func (g *asks) UseUp(effect cardtext.EffectID) {
+	g.world.Effects.EndAt(&g.world, g, continuous.UsedUp(effect))
+}

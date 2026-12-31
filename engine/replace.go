@@ -30,7 +30,7 @@ func newApplying(g *Game, source model.ObjectID, you model.PlayerID, affected mo
 }
 
 func (a *applying) MayPayLife(p model.PlayerID, n int) bool {
-	return paying.MayPayLife((*payingPort)(a.g), p, n, a.affected)
+	return paying.MayPayLife(&a.g.world, (*asks)(a.g), p, n, a.affected)
 }
 
 func (a *applying) MayChooseObject(p model.PlayerID, purpose model.Purpose, m model.Matching) (chosen model.ObjectID, ok bool) {

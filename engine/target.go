@@ -34,7 +34,7 @@ var (
 // it lists every object that may be named, whether or not the total cost can be paid. [Game.ActivationOptions] lists them alike.
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
 func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, chosen CastChoices) choices.Options {
-	return g.casting.Options((*castingPort)(g), p, id, chosen.Proposal, chosen.Announced)
+	return g.casting.Options(&g.world, (*asks)(g), p, id, chosen.Proposal, chosen.Announced)
 }
 
 // ActivationOptions returns what player p can choose as they activate the ability of the object, the one an [Action] names,
@@ -43,5 +43,5 @@ func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, chosen CastChoic
 // It returns none for an ID no object has, for an ability that isn't an activated ability the object has, a mana ability included (605.3b),
 // and for an ability that doesn't function in the zone the object is in (113.6).
 func (g *Game) ActivationOptions(p model.PlayerID, id model.ObjectID, ability model.AbilityID, chosen CastChoices) choices.Options {
-	return activating.Options((*activatingPort)(g), p, id, ability, chosen.Announced)
+	return activating.Options(&g.world, (*asks)(g), p, id, ability, chosen.Announced)
 }

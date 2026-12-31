@@ -1,0 +1,57 @@
+package paying
+
+import (
+	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/model"
+)
+
+// Asks is what paying a cost, and activating the mana abilities it is paid with, ask of the other mechanics, of the game and of the driver.
+type Asks interface {
+	eventbatch.Closing
+	manaAbilities
+	permanentUsing
+	costActing
+	counterPaying
+	CheckInGame(p model.PlayerID) error
+	Choose(c choices.Choice) []choices.Option
+	HasPriority(p model.PlayerID) bool
+	RetainPriority()
+}
+
+// manaAbilities is what the rules say of activating a mana ability, and what it triggers (605, 603.3).
+type manaAbilities interface {
+	ActivationAllowance(p model.PlayerID) func(model.ObjectID) bool // 602.5, 605.3
+	WaitingTriggers() int
+	ForgetTriggersSince(n int) // 734.1
+	TriggerReflexive(source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering)
+}
+
+// permanentUsing is what telling whether a permanent pays a cost, and tapping it, ask (107.5, 302.6).
+type permanentUsing interface {
+	Controls(p model.PlayerID, id model.ObjectID) bool
+	IsSummoningSick(id model.ObjectID) bool
+	SetTapped(id model.ObjectID, tapped bool)
+	SupposeTapped(ids []model.ObjectID, read func())
+}
+
+// costActing is what the parts of a cost that are acts, and the damage of a mana ability, ask (118, 601.2h, 605.3b).
+type costActing interface {
+	Discard(ids ...model.ObjectID)
+	Sacrifice(ids ...model.ObjectID)
+	ReturnToHand(ids ...model.ObjectID)
+	Move(m objects.ZoneChange) model.LeftZone
+	LoseLife(p model.PlayerID, n int)
+	DealDamage(dealt []model.ProposedDamage)
+	WouldPrevent(d model.ProposedDamage) (all bool, shields int) // 615
+}
+
+// counterPaying is what a cost that puts or removes counters asks (118.3, 122).
+type counterPaying interface {
+	Puttable(p model.ProposedCounters) model.Counters
+	CounterOptions(ids ...model.ObjectID) []choices.Option
+	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)
+	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)
+	RemoveChosenCounters(chosen []choices.Option)
+}

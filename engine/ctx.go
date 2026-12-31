@@ -830,14 +830,14 @@ func (r *resolution) MayPayLife(p model.PlayerID, n int) bool {
 	if r.over {
 		return false
 	}
-	return paying.MayPayLife((*payingPort)(r.g), p, n, r.object)
+	return paying.MayPayLife(&r.g.world, (*asks)(r.g), p, n, r.object)
 }
 
 func (r *resolution) MayPayMana(p model.PlayerID, cost model.ManaCost) bool {
 	if r.over {
 		return false
 	}
-	return paying.MayPayMana((*payingPort)(r.g), p, cost, r.object)
+	return paying.MayPayMana(&r.g.world, (*asks)(r.g), p, cost, r.object)
 }
 
 func (r *resolution) Proliferate() {

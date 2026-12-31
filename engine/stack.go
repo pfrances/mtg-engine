@@ -86,7 +86,7 @@ type TotalCost struct {
 // or a value of X for a total cost without X (107.3, 118.9d).
 func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, chosen CastChoices) (TotalCost, error) {
 	proposed := chosen.clone()
-	cost, payable, err := g.casting.Cost((*castingPort)(g), p, id, proposed.Proposal, proposed.Announced)
+	cost, payable, err := g.casting.Cost(&g.world, (*asks)(g), p, id, proposed.Proposal, proposed.Announced)
 	if err != nil {
 		return TotalCost{}, err
 	}

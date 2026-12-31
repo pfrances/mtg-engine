@@ -1,9 +1,9 @@
 package engine
 
 import (
-	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
@@ -49,7 +49,7 @@ func (r *resolution) MayPlayWithoutPaying(id model.ObjectID) bool {
 	if down {
 		r.turn(id, layers.FaceUp)
 	}
-	if r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}) || activating.PlayByInstruction((*activatingPort)(r.g), r.you, id) {
+	if r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}) || special.PlayByInstruction(&r.g.world, (*asks)(r.g), r.you, id) {
 		return true
 	}
 	if down {

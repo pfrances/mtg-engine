@@ -93,6 +93,17 @@ func (t *Table) Card(c model.CardID) *Card { return &t.cards[c] }
 // Cards returns every card of the game, by ID, index 0 being no card. The slice is the table's, not to be modified.
 func (t *Table) Cards() []Card { return t.cards }
 
+// Commanders returns the commander cards player p owns (903.3).
+func (t *Table) Commanders(p model.PlayerID) []model.CardID {
+	var commanders []model.CardID
+	for c := range t.cards {
+		if card := &t.cards[c]; card.IsCommander() && card.Owner() == p {
+			commanders = append(commanders, model.CardID(c))
+		}
+	}
+	return commanders
+}
+
 // Entry returns the definition of the card of the object.
 func (t *Table) Entry(id model.ObjectID) *cardtext.Entry { return t.cards[t.byID[id].card].entry }
 

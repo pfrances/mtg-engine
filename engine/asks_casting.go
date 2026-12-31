@@ -1,9 +1,23 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 
 func (g *asks) CanApply(source model.ObjectID, r model.ScopedRulesMod) bool {
-	return g.casting.CheckRule((*castingPort)(g), source, r)
+	return g.casting.CheckRule(&g.world, g, source, r)
+}
+
+func (g *asks) FormsFrom(id model.ObjectID) []model.Form {
+	return g.casting.FormsFrom(&g.world, id)
+}
+
+func (g *asks) MayPlayLand(p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool {
+	return g.casting.MayPlayLand(&g.world, p, id, face, effects)
+}
+
+func (g *asks) CanBeginFromHand(p model.PlayerID, id model.ObjectID) error {
+	_, err := g.casting.CanBegin(&g.world, g, p, id, nil)
+	return err
 }

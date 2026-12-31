@@ -511,8 +511,3 @@ func (*Effects) ProtectedFrom(w rulesInForce, p model.PlayerID, source model.Obj
 	held := rules.InForce[model.PlayerProtection](w)
 	return slices.ContainsFunc(held, func(r rules.Rule[model.PlayerProtection]) bool { return r.Mod.Protects(r.View, p, source) })
 }
-
-// SpendingNow is [rules.Spending] for a call that has walked no rules in force: a payment as a spell or ability resolves (608.2d).
-func (*Effects) SpendingNow(w rulesInForce, p model.PlayerID) model.SpendAsThough {
-	return rules.Spending(rules.InForce[model.SpendMana](w), p)
-}

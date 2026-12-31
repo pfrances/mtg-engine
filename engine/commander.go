@@ -124,13 +124,7 @@ func (g *Game) CommandZone(p model.PlayerID) []model.ObjectID {
 
 // Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
 func (g *Game) Commanders(p model.PlayerID) []model.CardID {
-	var commanders []model.CardID
-	for c, cd := range g.world.Objects.Cards() {
-		if cd.IsCommander() && cd.Owner() == p {
-			commanders = append(commanders, model.CardID(c))
-		}
-	}
-	return commanders
+	return g.world.Objects.Commanders(p)
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).

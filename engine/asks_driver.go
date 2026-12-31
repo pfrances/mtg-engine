@@ -22,3 +22,7 @@ func (g *asks) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 func (g *asks) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 
 func (g *asks) Waiting() bool { return g.waiting != nil }
+
+func (g *asks) ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int {
+	return chooseX((*Game)(g).choose, p, id, values, least)
+}

@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
@@ -54,7 +55,7 @@ type castingSpell struct {
 
 func (a castingSpell) do(g *Game) error {
 	return g.duringAct(func() error {
-		_, err := g.casting.Cast((*castingPort)(g), a.player, a.card, nil, a.choices.Proposal, a.choices.Announced)
+		_, err := g.casting.Cast(&g.world, (*asks)(g), a.player, a.card, nil, a.choices.Proposal, a.choices.Announced)
 		return err
 	})
 }
@@ -69,7 +70,7 @@ type activatingAbility struct {
 
 func (a activatingAbility) do(g *Game) error {
 	return g.duringAct(func() error {
-		return activating.Activate((*activatingPort)(g), a.player, a.object, a.ability, a.choices.Announced)
+		return activating.Activate(&g.world, (*asks)(g), a.player, a.object, a.ability, a.choices.Announced)
 	})
 }
 
@@ -82,7 +83,7 @@ type tappingForMana struct {
 
 func (a tappingForMana) do(g *Game) error {
 	return g.duringAct(func() error {
-		return paying.TapForMana((*payingPort)(g), a.player, a.permanent, paying.ManaChoice(a.choice))
+		return paying.TapForMana(&g.world, (*asks)(g), a.player, a.permanent, paying.ManaChoice(a.choice))
 	})
 }
 
@@ -95,7 +96,7 @@ type playingLand struct {
 
 func (a playingLand) do(g *Game) error {
 	return g.duringAct(func() error {
-		return activating.PlayLand((*activatingPort)(g), a.player, a.card, a.face)
+		return special.PlayLand(&g.world, (*asks)(g), a.player, a.card, a.face)
 	})
 }
 

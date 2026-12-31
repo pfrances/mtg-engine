@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -145,7 +146,7 @@ func abilityPayment(id model.ObjectID, a *cardtext.ManaDef, spend model.SpendAsT
 // not the permanents that paying it taps, whose ability it is or which its controller names, as they couldn't be tapped for it once tapped for mana; nor a mana ability that sacrifices
 // a permanent the cost sacrifices or returns, a Treasure's, as none would be left to sacrifice or return. It is the only place that excludes them.
 // It marks, among those left, the ways whose mana no mana ability may be paid with ([markReserved]).
-func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
+func usableSources(w *world.State, p model.PlayerID, sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
 	tapped, sacrificed, returned := pay.Tapped(id), pay.Sacrificed(id), pay.Returned()
 	if len(tapped) == 0 && len(sacrificed) == 0 && len(returned) == 0 && !slices.ContainsFunc(sources, manaSource.restricted) {
 		return sources
@@ -156,7 +157,7 @@ func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, i
 			continue
 		}
 		leaves := slices.Contains(sacrificed, s.id) || slices.Contains(returned, s.id)
-		refused := func(o manaOption) bool { return o.terms != nil && !g.Allows(p, *o.terms, pay.Use()) }
+		refused := func(o manaOption) bool { return o.terms != nil && !allows(w, p, *o.terms, pay.Use()) }
 		changed := func(o manaOption) bool { return leaves && o.sacrifice || refused(o) }
 		if slices.ContainsFunc(s.options, changed) {
 			var options []manaOption // a new list: the source's is the caller's
@@ -174,8 +175,18 @@ func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, i
 			usable = append(usable, s)
 		}
 	}
-	markReserved(g, p, usable)
+	markReserved(w, p, usable)
 	return usable
+}
+
+// allows reports whether player p may spend mana with those terms on the use (106.6).
+func allows(w *world.State, p model.PlayerID, terms model.ManaTerms, use model.ManaUse) bool {
+	return terms.Allows(w.View(0, p), use)
+}
+
+// spendablePool returns the mana in player p's pool that they may spend on the use (106.6).
+func spendablePool(w *world.State, p model.PlayerID, use model.ManaUse) model.Mana {
+	return w.Players.SpendablePool(p, func(t model.ManaTerms) bool { return allows(w, p, t, use) })
 }
 
 // sacrificedForMana returns 1 if one of the sources is the permanent and a mana ability of it sacrifices it, and 0 otherwise.
