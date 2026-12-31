@@ -42,6 +42,13 @@ func searchesForABasicLand(ctx model.Ctx, p model.PlayerID, tapped bool) []model
 	return model.Became(put)
 }
 
+// mayFetchATappedBasicLand is "you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle".
+func mayFetchATappedBasicLand(ctx model.Ctx) {
+	if ctx.May(ctx.You(), model.Purpose{Action: model.ActionSearch}) {
+		searchesForABasicLand(ctx, ctx.You(), true)
+	}
+}
+
 func pathToExile() *model.OracleCard {
 	return model.Instant(face("Path to Exile", model.CopiableValues{
 		Abilities: []model.Ability{

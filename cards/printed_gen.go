@@ -223,6 +223,7 @@ func generatedNames() []string {
 		"Day of Judgment",
 		"Dazzling Angel",
 		"Death Baron",
+		"Deep Analysis",
 		"Defy Death",
 		"Delirium Skeins",
 		"Deliver from Chaos",
@@ -789,6 +790,7 @@ func generatedNames() []string {
 		"Smoldering Marsh",
 		"Sodden Verdure",
 		"Sol Ring",
+		"Solemn Simulacrum",
 		"Soltari Foot Soldier",
 		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
@@ -839,6 +841,7 @@ func generatedNames() []string {
 		"Swamp Mosquito",
 		"Swiftfoot Boots",
 		"Sword of Light and Shadow",
+		"Sword of the Animist",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
 		"Syndicate Liquidators",
@@ -994,6 +997,7 @@ func generatedNames() []string {
 		"Whirler Rogue",
 		"Whirlwind of Thought",
 		"Whisperer of the Wilds",
+		"Whispersilk Cloak",
 		"White Sun's Twilight",
 		"Wight of Precinct Six",
 		"Windborn Muse",
@@ -2636,6 +2640,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Skeletons you control and other Zombies you control get +1/+1 and have deathtouch. (Any amount of damage they deal to a creature is enough to destroy it.)"}, true
+	case "Deep Analysis":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Deep Analysis",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target player draws two cards.\nFlashback—{1}{U}, Pay 3 life. (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
 	case "Defy Death":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Defy Death",
@@ -6950,6 +6960,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}{C}."}, true
+	case "Solemn Simulacrum":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Solemn Simulacrum",
+			ManaCost:  model.ManaCost{Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Golem"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.\nWhen this creature dies, you may draw a card."}, true
 	case "Soltari Foot Soldier":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Soltari Foot Soldier",
@@ -7329,6 +7348,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +2/+2 and has protection from white and from black.\nWhenever equipped creature deals combat damage to a player, you gain 3 life and you may return up to one target creature card from your graveyard to your hand.\nEquip {2}"}, true
+	case "Sword of the Animist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Sword of the Animist",
+			ManaCost:   model.ManaCost{Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {2}"}, true
 	case "Swords to Plowshares":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Swords to Plowshares",
@@ -8484,6 +8511,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Human", "Shaman"),
 			Toughness: 2,
 		}, Oracle: "{T}: Add {G}.\nFerocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater."}, true
+	case "Whispersilk Cloak":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Whispersilk Cloak",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature can't be blocked and has shroud. (It can't be the target of spells or abilities.)\nEquip {2}"}, true
 	case "White Sun's Twilight":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "White Sun's Twilight",
@@ -10189,6 +10223,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Death Baron"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Deep Analysis":
+		return printed{
+			Name: "Deep Analysis", Layout: "normal",
+			Faces:         []string{"Deep Analysis"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flashback"},
 		}, true
 	case "Defy Death":
 		return printed{
@@ -14242,6 +14284,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Sol Ring"},
 			ManaValue: 1,
 		}, true
+	case "Solemn Simulacrum":
+		return printed{
+			Name: "Solemn Simulacrum", Layout: "normal",
+			Faces:     []string{"Solemn Simulacrum"},
+			ManaValue: 4,
+		}, true
 	case "Soltari Foot Soldier":
 		return printed{
 			Name: "Soltari Foot Soldier", Layout: "normal",
@@ -14592,6 +14640,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Sword of Light and Shadow", Layout: "normal",
 			Faces:     []string{"Sword of Light and Shadow"},
 			ManaValue: 3,
+			Keywords:  []string{"Equip"},
+		}, true
+	case "Sword of the Animist":
+		return printed{
+			Name: "Sword of the Animist", Layout: "normal",
+			Faces:     []string{"Sword of the Animist"},
+			ManaValue: 2,
 			Keywords:  []string{"Equip"},
 		}, true
 	case "Swords to Plowshares":
@@ -15710,6 +15765,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Ferocious"},
+		}, true
+	case "Whispersilk Cloak":
+		return printed{
+			Name: "Whispersilk Cloak", Layout: "normal",
+			Faces:     []string{"Whispersilk Cloak"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "White Sun's Twilight":
 		return printed{

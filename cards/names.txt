@@ -213,6 +213,7 @@ Dauthi Horror
 Day of Judgment
 Dazzling Angel
 Death Baron
+Deep Analysis
 Defy Death
 Delirium Skeins
 Deliver from Chaos
@@ -779,6 +780,7 @@ Sludge Monster
 Smoldering Marsh
 Sodden Verdure
 Sol Ring
+Solemn Simulacrum
 Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
@@ -829,6 +831,7 @@ Swamp
 Swamp Mosquito
 Swiftfoot Boots
 Sword of Light and Shadow
+Sword of the Animist
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
@@ -984,6 +987,7 @@ Whiptongue Hydra
 Whirler Rogue
 Whirlwind of Thought
 Whisperer of the Wilds
+Whispersilk Cloak
 White Sun's Twilight
 Wight of Precinct Six
 Windborn Muse
