@@ -408,5 +408,6 @@ func All() []*model.OracleCard {
 		windcragSiege(),
 		serrasEmissary(),
 		graspOfFate(),
+		heraldOfWar(),
 	}
 }

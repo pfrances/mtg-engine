@@ -824,9 +824,6 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("spellCostEffect")
 		w.num(m.Generic)
 		w.num(m.LeastMana)
-		if m.ForEachOpponent {
-			w.text("forEachOpponent")
-		}
 	case model.ActivationCostEffect:
 		w.text("activationCostEffect")
 		w.num(m.Generic)

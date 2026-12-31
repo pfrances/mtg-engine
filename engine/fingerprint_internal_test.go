@@ -218,7 +218,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CantBlock":                       "Attackers",
 	"model.MinimumBlockers":                 "N",
 	"model.MaximumBlockers":                 "N",
-	"model.SpellCostEffect":                 "CostChange -Spells ForEachOpponent",
+	"model.SpellCostEffect":                 "CostChange -Spells -ForEach",
 	"model.CostChange":                      "Generic LeastMana",
 	"model.ActivationCostEffect":            "CostChange",
 	"model.ActivationProhibition":           "-Activations LoyaltyAbilities Text",

@@ -396,6 +396,7 @@ func generatedNames() []string {
 		"Hedron Archive",
 		"Hellkite Charger",
 		"Herald of Eternal Dawn",
+		"Herald of War",
 		"Herald's Horn",
 		"Heraldic Banner",
 		"Heroic Intervention",
@@ -3881,6 +3882,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 6,
 		}, Oracle: "Flash (You may cast this spell any time you could cast an instant.)\nFlying\nYou can't lose the game and your opponents can't win the game."}, true
+	case "Herald of War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Herald of War",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever this creature attacks, put a +1/+1 counter on it.\nAngel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature."}, true
 	case "Herald's Horn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Herald's Horn",
@@ -10968,6 +10978,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Flash"},
+		}, true
+	case "Herald of War":
+		return printed{
+			Name: "Herald of War", Layout: "normal",
+			Faces:         []string{"Herald of War"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Herald's Horn":
 		return printed{
