@@ -69,6 +69,14 @@ func (w *State) CharacteristicsIn(id model.ObjectID, st layers.ObjectState) laye
 	return w.Layers.CharacteristicsIn(w, id, st)
 }
 
+// Name returns the name of the object (201), or "" for one the game never had.
+func (w *State) Name(id model.ObjectID) string {
+	if !w.Objects.Known(id) {
+		return ""
+	}
+	return w.Characteristics(id).Name
+}
+
 // Controller returns the controller of the object, which layer 2 may have changed (613.1b).
 func (w *State) Controller(id model.ObjectID) model.PlayerID { return w.Layers.Controller(w, id) }
 

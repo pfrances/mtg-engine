@@ -11,7 +11,7 @@ type endingPort Game
 
 func (g *endingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *endingPort) LeaveGame(players []model.PlayerID) {
-	leaving.Leave((*leavingPort)(g), players)
+	leaving.Leave(&g.world, (*asks)(g), players)
 }
 func (g *endingPort) EndIfDecided() bool { return g.outcome.Decide(g.world.Players) }
 

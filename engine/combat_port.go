@@ -67,7 +67,7 @@ func (g *combatPort) PayAttackCost(p model.PlayerID, cost model.ManaCost) error 
 
 func (g *combatPort) WaitingTriggers() int { return g.triggers.WaitingCount() }
 func (g *combatPort) ForgetTriggersBetween(from, to int) {
-	g.triggers.ForgetBetween((*triggersPort)(g), from, to)
+	g.triggers.ForgetBetween(&g.world, from, to)
 }
 
 func (g *combatPort) BeginSimultaneous()   { g.world.Batch.Begin() }

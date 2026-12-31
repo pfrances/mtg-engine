@@ -5,9 +5,19 @@ import (
 )
 
 func (g *asks) CollectTriggered(events []model.Event) {
-	g.triggers.CollectTriggered((*triggersPort)(g), events)
+	g.triggers.CollectTriggered(&g.world, g, events)
+}
+
+func (g *asks) LookBackAtPermanents() { g.triggers.LookBackAtPermanents(&g.world) }
+
+func (g *asks) ExiledAfterwards(permanents []model.ObjectID) {
+	g.triggers.ExiledAfterwards(permanents)
+}
+
+func (g *asks) CreateDelayed(source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
+	g.triggers.CreateDelayed(&g.world, g, source, controller, a)
 }
 
 func (g *asks) CollectStateTriggers() {
-	g.triggers.CollectStateTriggers((*triggersPort)(g))
+	g.triggers.CollectStateTriggers(&g.world, g)
 }

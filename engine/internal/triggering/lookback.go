@@ -3,21 +3,10 @@ package triggering
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// sourceReading is what reading the abilities of a source, and who controls it, asks.
-type sourceReading interface {
-	Abilities(id model.ObjectID) []cardtext.Ability // as the layers have them (613.1f)
-	Controller(id model.ObjectID) model.PlayerID
-}
-
-// lookBackReading is what reading the permanents as they are before players leave the game asks.
-type lookBackReading interface {
-	sourceReading
-	Listed(z model.Zone, owner model.PlayerID) []model.ObjectID // the objects in the zone, of the owner for a zone each player has their own of
-}
 
 // lookBack is the permanents as they are immediately before players leave the game (603.10a), until the batch of their departure is collected.
 // The departure ends effects that give a permanent that stays its controller and abilities (800.4a), so the game as the batch closes no longer tells them.
@@ -36,11 +25,11 @@ type permanentBefore struct {
 
 // LookBackAtPermanents reads the permanents as players are about to leave the game (603.10a): the next [Abilities.CollectTriggered] has each
 // see what leaves a zone then, and is looked back on, with the abilities and the controller it has at this call (603.3a).
-func (ta *Abilities) LookBackAtPermanents(g lookBackReading) {
-	ids := g.Listed(model.ZoneBattlefield, 0)
+func (ta *Abilities) LookBackAtPermanents(w *world.State) {
+	ids := w.Battlefield()
 	permanents := make([]permanentBefore, len(ids))
 	for i, id := range ids {
-		permanents[i] = permanentBefore{id: id, controller: g.Controller(id), abilities: g.Abilities(id)}
+		permanents[i] = permanentBefore{id: id, controller: w.Controller(id), abilities: w.Characteristics(id).Abilities}
 	}
 	ta.lookBack = lookBack{permanents: permanents}
 }

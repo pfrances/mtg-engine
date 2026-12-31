@@ -21,7 +21,7 @@ func TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt(t *testing.T
 		t.Fatalf("Attach(Control Magic, Grizzly Bears) = true and controller(Grizzly Bears) = 0, want both: player 0 controls the Bears with it")
 	}
 
-	leaving.Leave((*leavingPort)(g), []model.PlayerID{0})
+	leaving.Leave(&g.world, (*asks)(g), []model.PlayerID{0})
 
 	if g.world.Objects.Object(bears).Zone != model.ZoneBattlefield || g.controller(bears) != 1 {
 		t.Errorf("Grizzly Bears are in zone %v under player %d after player 0 left, want the battlefield, under player 1: Control Magic left with player 0 before the game settled", g.world.Objects.Object(bears).Zone, g.controller(bears))
@@ -51,7 +51,7 @@ func TestRule603_10a_WhatLeavesWithItsOwnerSeesTheRestLeaveEvenWithNoBracketArou
 		}
 	}
 
-	leaving.Leave((*leavingPort)(g), []model.PlayerID{0})
+	leaving.Leave(&g.world, (*asks)(g), []model.PlayerID{0})
 
 	if got := g.triggers.WaitingCount(); got != 1 {
 		t.Errorf("%d abilities wait after player 0 left, want 1: the Luminous Phantom saw the Grizzly Bears leave with it", got)

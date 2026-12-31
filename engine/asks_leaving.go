@@ -6,5 +6,5 @@ import (
 )
 
 func (g *asks) ExileWhatLeftPlayersControl(changed []objects.Controlled) {
-	leaving.ExileWhatLeftPlayersControl((*leavingPort)(g), changed)
+	leaving.ExileWhatLeftPlayersControl(&g.world, g, changed)
 }

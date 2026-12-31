@@ -51,7 +51,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `ending` (104): imports `model` alone.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `model` alone.
-- `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `layers`, `objects`.
+- `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
 - `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `layers`, `objects`, `replacement`.
 - `monarch` (726): imports `internal/cardtext`.
 - `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`; `engine` re-exports `ErrUnknownCard`.
@@ -59,11 +59,11 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
-- `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.
+- `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`, `world`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `layers`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
 - `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `layers`, `objects`; `engine` re-exports its errors.
-- `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`.
+- `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`, `world`.
 - `turn` (117, 500-514, 725.2): imports `model` alone.
 - `zonechange` (111, 114, 400.7, 608.2h, 610.3, 707.10, 707.12): imports `internal/cardtext`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 

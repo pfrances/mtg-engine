@@ -10,7 +10,7 @@ Status: accepted. A prototype on `permanents` and `zonechange` passed its limits
 
 - `engine/internal/world` holds `State`: the table of objects, the players, the turn, the layers, the batch, the store of continuous effects and the checks. A field enters it only if it is state no mechanic owns, or a package below must read it to compute a derived read; that several mechanics read something is no reason. An eighth field needs a new decision.
 - A package below `world` never imports it: it takes its reads as an interface `*world.State` satisfies, and what it calls upward as an exported interface of its own: `eventbatch.Closing` and `replacement.Asks` today, that of `continuous` once it takes `State`.
-- A mechanic takes `*world.State` for the shared state, and declares one exported `Asks` for what it calls in other mechanics, in state `Game` holds, or of the driver: `permanents` and `zonechange` so far. A function that takes no `Asks` asks no other mechanic to act.
+- A mechanic takes `*world.State` for the shared state, and declares one exported `Asks` for what it calls in other mechanics, in state `Game` holds, or of the driver. `permanents` and `zonechange` were the first. A function that takes no `Asks` asks no other mechanic to act.
 - `engine` implements every `Asks` on one type, `asks`, each method once. A mechanic never takes `*Game`.
 - `State` keeps one port up to the cards, of two methods (`View`, `ViewOfTable`), which `engine` binds and `Clone` rebinds; `CopyInto` leaves it out.
 - `TestOneWriterPerMutator` (`scripts/`) holds each mutator of the objects, the players and the turn to one writing package, its exceptions listed with their rule (603.2: a tap that skips the permanents records no event).

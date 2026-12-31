@@ -26,7 +26,7 @@ func (g *turnPort) Waiting() bool   { return g.waiting != nil }
 func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
 
 func (g *turnPort) Resolving() bool  { return g.stackResolving.InProgress() }
-func (g *turnPort) ResolveTop()      { g.stackResolving.ResolveTop((*resolvingPort)(g)) }
+func (g *turnPort) ResolveTop()      { g.stackResolving.ResolveTop(&g.world, (*asks)(g)) }
 func (g *turnPort) StackEmpty() bool { return g.world.Objects.StackEmpty() }
 
 func (g *turnPort) BeforePriority() (acted, triggered bool) {

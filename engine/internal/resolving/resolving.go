@@ -3,6 +3,7 @@ package resolving
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
 
@@ -19,37 +20,34 @@ type Resolution interface {
 	End()
 }
 
-// stackObjectReading is what reading the spells and abilities on the stack asks (113.3, 601.2, 603.3).
-type stackObjectReading interface {
-	Stack() []model.ObjectID
-	IsAbility(id model.ObjectID) bool
-	Ability(id model.ObjectID) objects.OnStack // nil for a spell
-	Triggering(id model.ObjectID) *model.Triggering
-	Cast(id model.ObjectID) objects.CastRecord
-	Characteristics(id model.ObjectID) layers.Characteristics
-	Controller(id model.ObjectID) model.PlayerID
-}
-
-// targetsRechecking is what telling which targets of a spell or ability are still legal as it resolves asks (608.2b).
-type targetsRechecking interface {
-	Triggering(id model.ObjectID) *model.Triggering
-	Cast(id model.ObjectID) objects.CastRecord
+// targets is how the targets of a spell or ability are told legal as it resolves (608.2b).
+type targets interface {
+	ResolvingSight(id model.ObjectID) Sight
 	IsLegalTarget(instance model.TargetInstance, t model.Target, v Sight, spell model.ObjectID) bool
+	TargetingIn(c layers.Characteristics) objects.OnStack // what a spell with the characteristics targets (601.2c)
 }
 
-// instructionsFollowing is what having a spell or ability follow its instructions asks (608.2a-c).
-type instructionsFollowing interface {
-	targetsRechecking
-	onceActions
-	SightOf(id model.ObjectID) Sight
-	Resolution(id model.ObjectID) Resolution
+// zoneChanges is how what has resolved moves or ceases to exist (608.2n, 608.3).
+type zoneChanges interface {
+	Move(m objects.ZoneChange) model.LeftZone
+	RemoveObject(id model.ObjectID)
 }
 
-// warping is what creating the delayed triggered ability of a permanent cast for its warp cost asks (702.185a).
-type warping interface {
-	Controller(id model.ObjectID) model.PlayerID
-	WarpExile(permanent model.ObjectID) model.TriggeredAbility
+// creating is how what a spell leaves behind as it resolves is created (603.7, 611.2).
+type creating interface {
 	CreateDelayed(source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility)
+	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous)
+	WarpExile(permanent model.ObjectID) model.TriggeredAbility // what the delayed one of a permanent cast for its warp cost does (702.185a)
+}
+
+// Asks is what the resolution of the stack asks of the others: of the mechanics and of the cards' code.
+type Asks interface {
+	targets
+	zoneChanges
+	creating
+	Resolution(id model.ObjectID) Resolution
+	Bestowed(id model.ObjectID) bool // 702.103b
+	AfterResolving()                 // the active player receives priority (117.3b), unless the combat phase ended (725.2)
 }
 
 // writer is what writing whether a spell or ability is resolving in the fingerprint asks.
@@ -70,69 +68,59 @@ func (r *Resolving) InProgress() bool { return r.resolving }
 func (r *Resolving) Fingerprint(w writer) { w.Flag(r.resolving) }
 
 // ResolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b), unless it ended the combat phase (725.2).
-func (r *Resolving) ResolveTop(g interface {
-	stackObjectReading
-	instructionsFollowing
-	auraSpellResolving
-	warping
-	spellLeaving
-	Exists(id model.ObjectID) bool
-	RemoveObject(id model.ObjectID)
-	DropUnstartedEffects()
-	AfterResolving()
-}) {
-	stack := g.Stack()
+func (r *Resolving) ResolveTop(w *world.State, g Asks) {
+	stack := w.Objects.Stack()
 	top := stack[len(stack)-1]
-	ability := g.Ability(top)
+	ability := w.Objects.Object(top).Ability()
 	if ability == nil {
-		ability = g.TargetingIn(g.Characteristics(top))
+		ability = g.TargetingIn(w.Characteristics(top))
 	}
 	r.resolving = true
 	switch {
-	case g.IsAbility(top):
-		r.resolve(g, top, ability)
-		if g.Exists(top) { // one that ended the combat phase is gone already (725.2b)
+	case w.Objects.IsAbility(top):
+		r.resolve(w, g, top, ability)
+		if w.Objects.Exists(top) { // one that ended the combat phase is gone already (725.2b)
 			g.RemoveObject(top) // 608.2n: an ability ceases to exist
 		}
-	case layers.IsAura(g.Characteristics(top)):
-		r.resolveAura(g, top) // 608.3b-c
-	case g.Characteristics(top).Types.IsPermanent():
-		permanent := g.Move(r.asPermanent(g, top)).Became // 608.3a
-		if g.Cast(permanent).AlternativeCost == model.AlternativeCostKindWarp {
-			g.CreateDelayed(permanent, g.Controller(permanent), g.WarpExile(permanent)) // 702.185a
+	case layers.IsAura(w.Characteristics(top)):
+		r.resolveAura(w, g, top) // 608.3b-c
+	case w.Characteristics(top).Types.IsPermanent():
+		permanent := g.Move(asPermanent(w, top)).Became // 608.3a
+		if w.Objects.Object(permanent).Cast().AlternativeCost == model.AlternativeCostKindWarp {
+			g.CreateDelayed(permanent, w.Controller(permanent), g.WarpExile(permanent)) // 702.185a
 		}
 	default:
-		r.leaveStack(g, top, r.resolve(g, top, ability))
+		r.leaveStack(w, g, top, r.resolve(w, g, top, ability))
 	}
 	r.resolving = false
-	g.DropUnstartedEffects() // 611.2b
-	g.AfterResolving()       // 117.3b
+	w.Effects.DropUnstarted() // 611.2b
+	g.AfterResolving()        // 117.3b
 }
 
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
 // It returns whether the spell or ability resolved: what happens as a spell resolves, the exile of an Adventure (716.3d), doesn't happen otherwise.
-func (r *Resolving) resolve(g instructionsFollowing, id model.ObjectID, ability objects.OnStack) bool {
-	v := g.SightOf(id)
-	if t := g.Triggering(id); t != nil && !t.If(g.SightOf(id).Cards()) {
+func (r *Resolving) resolve(w *world.State, g Asks, id model.ObjectID, ability objects.OnStack) bool {
+	v := g.ResolvingSight(id)
+	if t := w.Objects.Object(id).Triggering(); t != nil && !t.If(g.ResolvingSight(id).Cards()) {
 		return false // 608.2a, 603.4
 	}
-	legal, division, resolves := r.legalTargets(g, id, ability, v)
+	legal, division, resolves := r.legalTargets(w, g, id, ability, v)
 	if !resolves {
 		return false
 	}
 	effect := ability.Effect()
-	if t := g.Triggering(id); t != nil {
+	if t := w.Objects.Object(id).Triggering(); t != nil {
 		effect = t.Effect()
 	}
 	if effect != nil {
 		res := g.Resolution(id)
 		defer res.End()
-		if purpose, can, ok := effect.DoneOnceEachTurn(); ok && !takesAction(g, res, id, purpose, can) {
+		if purpose, can, ok := effect.DoneOnceEachTurn(); ok && !takesAction(w, res, id, purpose, can) {
 			return true
 		}
-		effect.Resolve(res, g.Cast(id).Modes, legal, division)
+		effect.Resolve(res, w.Objects.Object(id).Cast().Modes, legal, division)
 	}
 	return true
 }
@@ -140,9 +128,9 @@ func (r *Resolving) resolve(g instructionsFollowing, id model.ObjectID, ability 
 // legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);
 // and division, what each of those receives of what is divided among them, nil if nothing is: the share of an illegal target goes to no other (608.2b).
 // resolves is false if it has targets and none is.
-func (*Resolving) legalTargets(g targetsRechecking, id model.ObjectID, ability objects.OnStack, v Sight) (legal [][]model.Target, division [][]int, resolves bool) {
-	cast := g.Cast(id)
-	instances := ability.Announcement(g.Triggering(id)).TargetInstances(cast.Modes)
+func (*Resolving) legalTargets(w *world.State, g targets, id model.ObjectID, ability objects.OnStack, v Sight) (legal [][]model.Target, division [][]int, resolves bool) {
+	cast := w.Objects.Object(id).Cast()
+	instances := ability.Announcement(w.Objects.Object(id).Triggering()).TargetInstances(cast.Modes)
 	legal = make([][]model.Target, len(cast.Targets))
 	if cast.Division != nil {
 		division = make([][]int, len(cast.Division))

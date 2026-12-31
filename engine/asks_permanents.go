@@ -2,8 +2,13 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/model"
 )
+
+func (g *asks) ControlledBy(p model.PlayerID) []model.ObjectID {
+	return permanents.ControlledBy(&g.world, p)
+}
 
 func (g *asks) NoteEntered(events []model.Event) {
 	g.permanents.NoteEntered(&g.world, events)

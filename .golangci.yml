@@ -284,6 +284,7 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/resolving$
             - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/internal/world$
         # Casting compiles nothing: it reads the costs of compiled cards, asks what the rules in force let a player cast, and builds the proposal and payment of a spell.
         "casting mechanic":
           files:
@@ -478,7 +479,9 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/leaving$
+            - mtg-engine/engine/internal/world$
         "ending mechanic":
           files:
             - "${base-path}/engine/internal/ending/**"
@@ -555,6 +558,7 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/triggering$
+            - mtg-engine/engine/internal/world$
         # Phasing writes how a permanent phased out, which its object keeps.
         "phasing mechanic":
           files:

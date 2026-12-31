@@ -14,6 +14,10 @@ func (g *asks) CreateEffect(source model.ObjectID, you model.PlayerID, until mod
 	g.world.Effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
+func (g *asks) EndEffectsOfLeaving(p model.PlayerID) {
+	g.world.Effects.EndAt((*effectsPort)(g), continuous.LeftGame(p))
+}
+
 func (g *asks) ReduceShield(from cardtext.EffectID, n int) {
 	g.world.Effects.ReduceShield((*effectsPort)(g), from, n)
 }
