@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/discarding"
+	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/opening"
@@ -31,6 +32,7 @@ var (
 	_ counters.Asks   = (*asks)(nil)
 	_ damage.Asks     = (*asks)(nil)
 	_ discarding.Asks = (*asks)(nil)
+	_ ending.Asks     = (*asks)(nil)
 	_ leaving.Asks    = (*asks)(nil)
 	_ libraries.Asks  = (*asks)(nil)
 	_ opening.Asks    = (*asks)(nil)

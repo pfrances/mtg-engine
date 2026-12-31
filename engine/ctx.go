@@ -972,21 +972,21 @@ func (r *resolution) WinGame(p model.PlayerID) {
 	if r.over {
 		return
 	}
-	ending.Win((*endingPort)(r.g), p)
+	ending.Win(&r.g.world, (*asks)(r.g), p)
 }
 
 func (r *resolution) LoseGame(players ...model.PlayerID) {
 	if r.over {
 		return
 	}
-	ending.Lose((*endingPort)(r.g), players...)
+	ending.Lose(&r.g.world, (*asks)(r.g), players...)
 }
 
 func (r *resolution) DrawGame() {
 	if r.over {
 		return
 	}
-	ending.Draw((*endingPort)(r.g))
+	ending.Draw(&r.g.world, (*asks)(r.g))
 }
 
 func (r *resolution) TakeExtraTurn(p model.PlayerID) {

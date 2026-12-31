@@ -17,3 +17,7 @@ func (g *asks) NoteCombatDamaged(p model.PlayerID, source model.ObjectID) {
 }
 
 func (g *asks) RemoveWhatStoppedBeing() { g.combat.RemoveWhatStoppedBeing(&g.world) }
+
+func (g *asks) WithdrawDeclaration(p model.PlayerID) bool {
+	return g.combat.Withdraw(&g.world, g, p)
+}

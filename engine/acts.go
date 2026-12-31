@@ -133,7 +133,7 @@ type conceding struct {
 }
 
 func (a conceding) do(g *Game) error {
-	if err := ending.Concede((*endingPort)(g), a.player); err != nil {
+	if err := ending.Concede(&g.world, (*asks)(g), a.player); err != nil {
 		return fmt.Errorf("conceding: %w", err)
 	}
 	return nil

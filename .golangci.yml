@@ -506,6 +506,8 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/ending$
+            - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/internal/world$
         "permanents mechanic":
           files:
             - "${base-path}/engine/internal/permanents/**"

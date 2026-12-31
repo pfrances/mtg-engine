@@ -13,3 +13,5 @@ func (g *asks) ExileWhatLeftPlayersControl(changed []objects.Controlled) {
 func (g *asks) LookBack(players []model.PlayerID) { leaving.LookBack(&g.world, g, players) }
 
 func (g *asks) Depart(players []model.PlayerID) { leaving.Depart(&g.world, g, players) }
+
+func (g *asks) LeaveGame(players []model.PlayerID) { leaving.Leave(&g.world, g, players) }

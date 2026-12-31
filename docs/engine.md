@@ -48,7 +48,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `damage` (120, 615): imports `eventbatch`, `replacement`, `rules`, `world`.
 - `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`, `world`.
 - `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
-- `ending` (104): imports `model` alone.
+- `ending` (104): imports `rules`, `world`.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `layers`, `world`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
