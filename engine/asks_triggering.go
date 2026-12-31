@@ -21,3 +21,7 @@ func (g *asks) CreateDelayed(source model.ObjectID, controller model.PlayerID, a
 func (g *asks) CollectStateTriggers() {
 	g.triggers.CollectStateTriggers(&g.world, g)
 }
+
+func (g *asks) WaitingTriggers() int { return g.triggers.WaitingCount() }
+
+func (g *asks) ForgetTriggersBetween(from, to int) { g.triggers.ForgetBetween(&g.world, from, to) }

@@ -38,7 +38,7 @@ func (g *Game) Question() (q Question, ok bool) {
 		c := copyOfChoice(*g.waiting)
 		return Question{Kind: QuestionKindChoice, Player: c.Player, Choice: c}, true
 	}
-	if p, attackers, ok := g.combat.DeclaringPlayer((*combatPort)(g)); ok {
+	if p, attackers, ok := g.combat.DeclaringPlayer(&g.world, (*asks)(g)); ok {
 		kind := QuestionKindBlockers
 		if attackers {
 			kind = QuestionKindAttackers

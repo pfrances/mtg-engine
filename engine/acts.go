@@ -114,7 +114,7 @@ type declaringAttackers struct {
 }
 
 func (a declaringAttackers) do(g *Game) error {
-	return g.combat.DeclareAttackers((*combatPort)(g), a.player, a.attacks)
+	return g.combat.DeclareAttackers(&g.world, (*asks)(g), a.player, a.attacks)
 }
 
 // declaringBlockers is [Game.DeclareBlockers].
@@ -124,7 +124,7 @@ type declaringBlockers struct {
 }
 
 func (a declaringBlockers) do(g *Game) error {
-	return g.combat.DeclareBlockers((*combatPort)(g), a.player, a.blocks)
+	return g.combat.DeclareBlockers(&g.world, (*asks)(g), a.player, a.blocks)
 }
 
 // conceding is [Game.Concede].

@@ -35,7 +35,7 @@ func (g *endingPort) HasPriority(p model.PlayerID) bool {
 func (g *endingPort) PriorityHolderLeft() { g.world.Turn.PriorityHolderLeft((*turnPort)(g)) }
 
 func (g *endingPort) WithdrawDeclaration(p model.PlayerID) bool {
-	return g.combat.Withdraw((*combatPort)(g), p)
+	return g.combat.Withdraw(&g.world, (*asks)(g), p)
 }
 func (g *endingPort) Active() model.PlayerID        { return g.world.Turn.Active() }
 func (g *endingPort) GivePriority(p model.PlayerID) { g.world.Turn.GivePriority((*turnPort)(g), p) }

@@ -18,3 +18,7 @@ func (g *asks) Random() *rand.Rand { return g.rng }
 func (g *asks) Unwinding() bool { return g.driver.stopping }
 
 func (g *asks) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
+
+func (g *asks) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
+
+func (g *asks) Waiting() bool { return g.waiting != nil }

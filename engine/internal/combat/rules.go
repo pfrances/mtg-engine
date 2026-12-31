@@ -5,10 +5,11 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
 
-// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([Combat.rulesInForce]).
+// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([rulesInForce]).
 // A declaration of attackers reads those about attacking (508.1c), a declaration of blockers those about blocking (509.1b).
 type combatRules struct {
 	cantBeBlocked []rules.Rule[model.CantBeBlocked]
@@ -21,6 +22,23 @@ type combatRules struct {
 	goads         []rules.Rule[model.Goaded]
 	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
 	mayExerts     []rules.Rule[model.MayExert]
+}
+
+// rulesInForce returns the rules of combat in force, which nothing changes while the declaration they are collected for is checked: no player receives priority in between.
+func rulesInForce(w *world.State) combatRules {
+	effects := rules.EffectsInForce(w)
+	return combatRules{
+		cantBeBlocked: rules.Of[model.CantBeBlocked](w, effects),
+		cantBlock:     rules.Of[model.CantBlock](w, effects),
+		minimums:      rules.Of[model.MinimumBlockers](w, effects),
+		maximums:      rules.Of[model.MaximumBlockers](w, effects),
+		cantAttack:    rules.Of[model.CantAttack](w, effects),
+		cantAttackYou: rules.Of[model.CantAttackYou](w, effects),
+		requirements:  rules.Of[model.AttackRequirement](w, effects),
+		goads:         rules.Of[model.Goaded](w, effects),
+		attackCosts:   rules.Of[model.CantAttackYouUnlessPaid](w, effects),
+		mayExerts:     rules.Of[model.MayExert](w, effects),
+	}
 }
 
 // obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone, goad's included.

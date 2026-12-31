@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
@@ -24,6 +25,7 @@ type asks Game
 
 var (
 	_ attaching.Asks  = (*asks)(nil)
+	_ combat.Asks     = (*asks)(nil)
 	_ continuous.Asks = (*asks)(nil)
 	_ counters.Asks   = (*asks)(nil)
 	_ damage.Asks     = (*asks)(nil)

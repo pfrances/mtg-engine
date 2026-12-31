@@ -42,7 +42,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `activating` (113.6, 116.2a, 116.2b, 116.2f, 305, 602, 606.3, 608.2g, 701.40b, 702.62a): activates non-mana abilities, plays lands, as a resolving spell or ability has a player do too (305.3), turns a manifested permanent face up, and suspends cards; imports `internal/cardtext`, `choices`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 - `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
-- `combat` (506-511): imports `choices`, `choosing`, `rules`; `engine` re-exports its errors.
+- `combat` (506-511): imports `choices`, `choosing`, `eventbatch`, `rules`, `world`; `engine` re-exports its errors.
 - `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`; below `world`, it reads the shared state through interfaces of its own.
 - `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`, `world`.
 - `damage` (120, 615): imports `eventbatch`, `replacement`, `rules`, `world`.
