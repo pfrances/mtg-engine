@@ -14,8 +14,8 @@ func voxStart(step model.Step, permanents []string, held ...string) engine.Start
 	return engine.Start{
 		Turn: 3, Step: step,
 		Players: []engine.PlayerStart{
-			{Life: 40, Hand: hand, Library: []string{"Forest", "Forest"}},
-			{Life: 40, Library: []string{"Forest"}}, {Life: 40}, {Life: 40},
+			{Life: 40, Hand: hand, Library: engine.NewLibrary("Forest", "Forest")},
+			{Life: 40, Library: engine.NewLibrary("Forest")}, {Life: 40}, {Life: 40},
 		},
 		Battlefield: permanentsNamed(permanents...),
 	}

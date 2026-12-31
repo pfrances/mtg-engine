@@ -102,8 +102,8 @@ func assaultStart(step model.Step) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: step,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Aggravated Assault"},

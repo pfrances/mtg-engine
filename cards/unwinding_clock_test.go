@@ -15,7 +15,7 @@ func TestUnwindingClockUntapsYourArtifactsInEachOtherPlayersUntapStep(t *testing
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Library: []string{"Island"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Unwinding Clock"},
 			{Card: "Howling Mine", Tapped: true},
@@ -43,7 +43,7 @@ func TestUnwindingClockLeavesAloneInYourUntapStepWhatDoesNotUntapThen(t *testing
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Active: 1, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Unwinding Clock"},
 			{Card: "Grim Monolith", Tapped: true},

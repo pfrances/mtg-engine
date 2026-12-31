@@ -12,7 +12,7 @@ import (
 func farragutStart(permanents ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest", "Grizzly Bears", "Swords to Plowshares"}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest", "Grizzly Bears", "Swords to Plowshares"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: permanentsNamed(append([]string{"U.S.S. Farragut, Bold Explorer"}, permanents...)...),
 	}
 }
@@ -71,7 +71,7 @@ func TestFarragutPutsNothingForAnOpponentsLand(t *testing.T) {
 	t.Parallel()
 
 	start := farragutStart()
-	start.Players[1] = engine.PlayerStart{Life: 20, Hand: []string{"Forest"}, Library: []string{"Island"}}
+	start.Players[1] = engine.PlayerStart{Life: 20, Hand: []string{"Forest"}, Library: engine.NewLibrary("Island")}
 	var asked [][2]int
 	g := mustGameChoosingAt(t, takingMost{asked: &asked}, start)
 

@@ -13,8 +13,8 @@ func mendingStart(archiveOf model.PlayerID) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Faithful Mending"}, Library: []string{"Island", "Island", "Island", "Island", "Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Faithful Mending"}, Library: engine.NewLibrary("Island", "Island", "Island", "Island", "Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Plains"}, {Card: "Island"}, {Card: "Island"}},
 	}
@@ -61,7 +61,7 @@ func TestAlhammarretsArchiveDoesNotDoubleTheFirstDrawOfItsControllersDrawStep(t 
 	library := []string{"Island", "Island", "Island", "Island", "Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Alhammarret's Archive"}, {Card: "Howling Mine"}},
 	})
 
@@ -114,8 +114,8 @@ func TestAlhammarretsArchiveExceptsTheFirstCardDrawnInTheDrawStep(t *testing.T) 
 	g := mustGameOfFormatAt(t, model.FormatCommander, returningCommanders{}, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
 		Players: []engine.PlayerStart{
-			{Life: 40, Library: []string{"Island", "Island", "Island", "Data, Exploring Humanity"}, Commanders: commander},
-			{Life: 40, Library: []string{"Data, Exploring Humanity"}, Commanders: commander},
+			{Life: 40, Library: engine.NewLibrary("Island", "Island", "Island", "Data, Exploring Humanity"), Commanders: commander},
+			{Life: 40, Library: engine.NewLibrary("Data, Exploring Humanity"), Commanders: commander},
 		},
 		Battlefield: permanentsNamed("Alhammarret's Archive", "Howling Mine"),
 	})
@@ -136,7 +136,7 @@ func TestAlhammarretsArchiveDoublesADrawAfterOneInAnEarlierStep(t *testing.T) {
 	library := []string{"Island", "Island", "Island", "Island", "Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Opt"}, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Opt"}, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Alhammarret's Archive"}, {Card: "Island"}},
 	})
 
@@ -155,7 +155,7 @@ func TestAlhammarretsArchiveDoublesADrawInAnOpponentsDrawStep(t *testing.T) {
 	library := []string{"Island", "Island", "Island", "Island", "Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 4, Active: 1, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Opt"}, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Opt"}, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Alhammarret's Archive"}, {Card: "Island"}},
 	})
 

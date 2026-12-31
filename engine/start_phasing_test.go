@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"mtg-engine/engine"
 	"mtg-engine/engine/choices"
 	"mtg-engine/model"
@@ -135,5 +137,31 @@ func TestNewGameAtRefusesAPhasedInPermanentOnAPhasedOutOne(t *testing.T) {
 	)
 	if _, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, start); err == nil {
 		t.Errorf("NewGameAt(%+v) error = nil, want a refusal", start.Battlefield)
+	}
+}
+
+// TestRule702_26b_APhasedOutPermanentOfAStartRevealsNoCard checks that a phased-out permanent of a start, treated as though it doesn't exist (702.26b),
+// has no player see the top card of a library: neither Garruk's Horde, which has its controller play with it revealed, nor Augur of Autumn, which lets its controller look at it.
+func TestRule702_26b_APhasedOutPermanentOfAStartRevealsNoCard(t *testing.T) {
+	t.Parallel()
+
+	for _, card := range []string{"Garruk's Horde", "Augur of Autumn"} {
+		t.Run(card, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 3, Active: 0, Step: model.StepPrecombatMain,
+				Battlefield: []engine.Permanent{{Card: card, PhasedOut: true}},
+				Players: []engine.PlayerStart{
+					{Life: 20, Library: engine.NewLibrary("Island", "Forest")},
+					{Life: 20},
+				},
+			})
+
+			for viewer := range model.PlayerID(2) {
+				if diff := cmp.Diff([]model.ObjectID{0, 0}, g.ViewOf(viewer).Library(0)); diff != "" {
+					t.Errorf("ViewOf(%d).Library(0) mismatch (-want +got):\n%s", viewer, diff)
+				}
+			}
+		})
 	}
 }

@@ -12,7 +12,7 @@ import (
 func gloriousPurposeStart(plan int, library []string, others ...string) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Kang, Temporal Tyrant"}, {Card: "Glorious Purpose", Counters: model.CountersOf(model.CounterKindPlan, plan)},
 		},
@@ -90,7 +90,7 @@ func TestGloriousPurposeDoesntCountAnOpponentsCreatureConniving(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Active: 1, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Library: []string{"Grizzly Bears"}}},
+		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Library: engine.NewLibrary("Grizzly Bears")}},
 		Battlefield: []engine.Permanent{{Card: "Kang, Temporal Tyrant", Owner: 1, EnteredUnder: 1}, {Card: "Glorious Purpose"}},
 	})
 	kang := g.Permanents(1)[0]

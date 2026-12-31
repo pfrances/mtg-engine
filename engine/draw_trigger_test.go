@@ -38,8 +38,8 @@ func TestRule504_1_TheDrawOfTheDrawStepIsADraw(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: pingPlayer1()}, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Forest", "Forest"}},
-			{Life: 20, Library: []string{"Forest", "Forest"}},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Niv-Mizzet, the Firemind"}},
 	})
@@ -243,8 +243,8 @@ func pulaskiStart(step model.Step) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: step,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Careful Study"}, Library: []string{"Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}},
-			{Life: 20, Library: []string{"Forest", "Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Careful Study"}, Library: engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Dr. Pulaski, Cynical Clinician"}, {Card: "Niv-Mizzet, the Firemind"}, {Card: "Island"}},
 	}

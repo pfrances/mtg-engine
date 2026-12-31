@@ -39,8 +39,8 @@ func TestRule500_9_AddedStepsComeDirectlyAfterTheStepTheMostRecentFirst(t *testi
 			)}, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 20, Library: []string{"Island", "Island"}},
-					{Life: 20, Library: []string{"Island", "Island"}},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 				},
 				Battlefield: []engine.Permanent{{Card: "Upkeep Adder"}, {Card: "Draw Adder"}, {Card: "Opponents Adder"}},
 			})

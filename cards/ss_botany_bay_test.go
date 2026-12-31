@@ -19,8 +19,8 @@ func TestSSBotanyBayReturnsTheCreatureCardsYouOwnExiledWithIt(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: library, Graveyard: []string{"Hill Giant", "Serra Angel"}, Exile: []string{"Llanowar Elves"}},
-			{Life: 20, Library: library, Graveyard: []string{"Grizzly Bears"}},
+			{Life: 20, Library: engine.NewLibrary(library...), Graveyard: []string{"Hill Giant", "Serra Angel"}, Exile: []string{"Llanowar Elves"}},
+			{Life: 20, Library: engine.NewLibrary(library...), Graveyard: []string{"Grizzly Bears"}},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "S.S. Botany Bay", Counters: model.CountersOf(model.CounterKindCharge, 8)},

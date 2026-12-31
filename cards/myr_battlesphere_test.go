@@ -15,7 +15,7 @@ func mustSetBattlesphereAttacking(t *testing.T) *engine.Game {
 	battlefield := append(permanentsNamed("Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Grizzly Bears"), theirs("Silver Myr", "Plains")...)
 	g := mustGameChoosingAt(t, untappingAll{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Myr Battlesphere"}, Library: []string{"Forest"}}, {Life: 20, Hand: []string{"Swords to Plowshares"}, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Myr Battlesphere"}, Library: engine.NewLibrary("Forest")}, {Life: 20, Hand: []string{"Swords to Plowshares"}, Library: engine.NewLibrary("Forest")}},
 		Battlefield: append(battlefield, liliana),
 	})
 	mustCastAndResolve(t, g, "Myr Battlesphere")

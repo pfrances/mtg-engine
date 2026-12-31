@@ -30,7 +30,7 @@ func TestCelestialConvergenceEndsTheGameAsItsLastOmenCounterIsRemoved(t *testing
 
 			players := make([]engine.PlayerStart, len(tc.life))
 			for p, life := range tc.life {
-				players[p] = engine.PlayerStart{Life: life, Library: []string{"Island"}}
+				players[p] = engine.PlayerStart{Life: life, Library: engine.NewLibrary("Island")}
 			}
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepUpkeep, Players: players,

@@ -15,8 +15,8 @@ func TestRule614_10_ATurnWhoseUntapStepIsSkippedStillBegins(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, stasis())}, engine.Start{
 		Turn: 3, Active: 1, Step: model.StepEnd,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Stasis"}, {Card: "Island", Tapped: true}, {Card: "Grizzly Bears", SummoningSick: true}},
 	})
@@ -43,8 +43,8 @@ func TestRule500_11_ACombatStepWithAttackersCanBeSkipped(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, combatDamageSkipper())}, engine.Start{
 		Turn: 3, Step: model.StepDeclareAttackers,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Combat Damage Skipper"}, {Card: "Grizzly Bears"}},
 	})

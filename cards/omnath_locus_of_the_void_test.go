@@ -41,7 +41,7 @@ func TestOmnathLocusOfTheVoidMakesManaKeptUntilEndOfTurnColorlessAtCleanup(t *te
 
 	g := mustGameChoosingAt(t, colorPicker{color: model.ColorRed}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Terminate"}}, {Life: 20, Library: []string{"Mountain"}}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Terminate"}}, {Life: 20, Library: engine.NewLibrary("Mountain")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Qo'noS Quartermaster"}, {Card: "Omnath, Locus of the Void"}, {Card: "Swamp"}, {Card: "Mountain"},
 		},

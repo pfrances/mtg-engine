@@ -13,7 +13,7 @@ func TestHeraldOfEternalDawnKeepsItsControllerInTheGameAndItsOpponentsFromWinnin
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 0}, {Life: 0}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 0}, {Life: 0}},
 		Battlefield: []engine.Permanent{
 			{Card: "Celestial Convergence", Counters: model.CountersOf(model.CounterKindOmen, 1)},
 			{Card: "Herald of Eternal Dawn", Owner: 1, EnteredUnder: 1},

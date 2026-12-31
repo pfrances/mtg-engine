@@ -458,7 +458,7 @@ func sagaStart(permanents ...engine.Permanent) engine.Start {
 	islands := []string{"Island", "Island", "Island"}
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: islands}, {Life: 20, Library: islands}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(islands...)}, {Life: 20, Library: engine.NewLibrary(islands...)}},
 		Battlefield: permanents,
 	}
 }

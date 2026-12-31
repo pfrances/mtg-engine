@@ -16,7 +16,7 @@ func TestSilverSurferHasTheTargetCreatureAttackThatPlayerUntilTheEndOfYourNextTu
 	library := []string{"Island", "Island", "Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 4, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Grizzly Bears", Owner: 2, EnteredUnder: 2}, {Card: "Silver Surfer, Galactus's Herald"}},
 	})
 	bears, surfer := model.ObjectID(1), model.ObjectID(2)

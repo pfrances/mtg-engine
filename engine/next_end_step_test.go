@@ -69,7 +69,7 @@ func mustGiveFlyingUntilYourNextEndStep(t *testing.T, step model.Step, players i
 	cfg, _ := testConfig(t, wings)
 	s := startAt(step, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1})
 	library := slices.Repeat([]string{"Island"}, 6)
-	s.Players = slices.Repeat([]engine.PlayerStart{{Life: 20, Library: library}}, players)
+	s.Players = slices.Repeat([]engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}}, players)
 	g := mustStartAt(t, cfg, s)
 	bears = g.Permanents(1)[0]
 	mustCastWith(t, g, 0, "Wings", engine.CastChoices{})

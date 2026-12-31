@@ -64,7 +64,7 @@ func testReport(tb testing.TB) func(error) {
 func agentStart(step model.Step, battlefield ...engine.Permanent) engine.Start {
 	players := make([]engine.PlayerStart, 4)
 	for p := range players {
-		players[p] = engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island", "Island", "Island"}}
+		players[p] = engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island", "Island", "Island")}
 	}
 	return engine.Start{Turn: 5, Active: 0, Step: step, Players: players, Battlefield: battlefield}
 }

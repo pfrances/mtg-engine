@@ -20,7 +20,7 @@ func TestThopterFabricatorCreatesAThopterAsItsControllerDrawsTheirSecondCard(t *
 		s := mainPhase(nil, permanentsNamed("Thopter Fabricator")...)
 		s.Active = test.drawer
 		s.Players[test.drawer].Hand = slices.Repeat([]string{"Opt"}, test.spells)
-		s.Players[test.drawer].Library = slices.Repeat([]string{"Forest"}, 4)
+		s.Players[test.drawer].Library = engine.NewLibrary(slices.Repeat([]string{"Forest"}, 4)...)
 		s.Battlefield = append(s.Battlefield, slices.Repeat([]engine.Permanent{{Card: "Island", Owner: test.drawer, EnteredUnder: test.drawer}}, test.spells)...)
 		g := mustGameAt(t, s)
 		for range test.spells {

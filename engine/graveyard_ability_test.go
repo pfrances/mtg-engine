@@ -90,7 +90,7 @@ func drednokStart() engine.Start {
 	swamp := engine.Permanent{Card: "Swamp"}
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Graveyard: []string{drednok}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Graveyard: []string{drednok}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{swamp, swamp, swamp},
 	}
 }

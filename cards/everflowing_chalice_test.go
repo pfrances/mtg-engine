@@ -156,7 +156,7 @@ func TestEverflowingChalice_CastByCascade(t *testing.T) {
 
 			start := engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Bloodbraid Elf"}, Library: []string{"Island", tc.card}}, {Life: 20}},
+				Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Bloodbraid Elf"}, Library: engine.NewLibrary("Island", tc.card)}, {Life: 20}},
 			}
 			start.Battlefield = append(start.Battlefield, engine.Permanent{Card: "Merfolk of the Pearl Trident"})
 			for _, land := range []string{"Mountain", "Mountain", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"} {

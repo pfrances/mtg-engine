@@ -42,7 +42,7 @@ func TestPadeemDrawsWithTheArtifactOfTheGreatestManaValue(t *testing.T) {
 	} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Step: model.StepUntap,
-			Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest"}}, {Life: 20}},
+			Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 			Battlefield: append(permanentsNamed(append([]string{"Padeem, Consul of Innovation"}, test.yours...)...), theirs(test.theirs...)...),
 		})
 		mustPassTo(t, g, 3, model.StepUpkeep)

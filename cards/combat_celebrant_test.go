@@ -139,8 +139,8 @@ func celebrantStart(creatures ...string) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island", "Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island", "Island", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island", "Island")},
 		},
 	}
 	for _, c := range creatures {

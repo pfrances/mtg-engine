@@ -15,8 +15,8 @@ import (
 // for player 0 and Jin-Gitaxias for player 1, which the start lists nowhere.
 func commanderStart() engine.Start {
 	return engine.Start{Turn: 3, Active: 0, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
-		{Life: 40, Library: []string{"Island"}, Commanders: []engine.Commander{{Card: atraxa}}},
-		{Life: 40, Library: []string{"Island"}, Commanders: []engine.Commander{{Card: "Jin-Gitaxias, Core Augur"}}},
+		{Life: 40, Library: engine.NewLibrary("Island"), Commanders: []engine.Commander{{Card: atraxa}}},
+		{Life: 40, Library: engine.NewLibrary("Island"), Commanders: []engine.Commander{{Card: "Jin-Gitaxias, Core Augur"}}},
 	}}
 }
 

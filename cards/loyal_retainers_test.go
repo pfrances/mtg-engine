@@ -13,8 +13,8 @@ func retainersStart(step model.Step) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: step,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Forest", "Forest"}, Graveyard: []string{"Tobias Andrion"}},
-			{Life: 20, Library: []string{"Forest"}},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest"), Graveyard: []string{"Tobias Andrion"}},
+			{Life: 20, Library: engine.NewLibrary("Forest")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Loyal Retainers"}},
 	}

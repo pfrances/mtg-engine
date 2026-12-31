@@ -13,7 +13,7 @@ func TestLootPutsACreatureWithManaValueUpToItsLandsAmongTheTopSix(t *testing.T) 
 
 	for card, want := range map[string]int{"Hill Giant": 1, "Gigantosaurus": 0} {
 		s := mainPhase(nil, with(append(forests(4), opponents("Forest", "Forest", "Forest")...), "Loot, Exuberant Explorer", "Sol Ring")...)
-		s.Players[0].Library = []string{"Island", "Island", card, "Island", "Island", "Island"}
+		s.Players[0].Library = engine.NewLibrary("Island", "Island", card, "Island", "Island", "Island")
 		g := mustGameAt(t, s)
 
 		if err := g.ActivateAbility(0, mustPermanentNamed(t, g, 0, "Loot, Exuberant Explorer").ID, 1, engine.CastChoices{}); err != nil {

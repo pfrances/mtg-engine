@@ -18,7 +18,7 @@ func TestEzriEntersAsACopyOfACreatureCardOfHersThatDiedThisTurn(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Heartless Act", "Ezri Dax, Newly Joined"}, Library: []string{"Swamp"}, Graveyard: []string{"Grizzly Bears"}},
+			{Life: 20, Hand: []string{"Heartless Act", "Ezri Dax, Newly Joined"}, Library: engine.NewLibrary("Swamp"), Graveyard: []string{"Grizzly Bears"}},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Hill Giant"}, swamp, swamp, plains, plains},
@@ -43,7 +43,7 @@ func TestEzriCopiesNoCardOfAnOpponent(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Heartless Act", "Ezri Dax, Newly Joined"}, Library: []string{"Swamp"}},
+			{Life: 20, Hand: []string{"Heartless Act", "Ezri Dax, Newly Joined"}, Library: engine.NewLibrary("Swamp")},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Hill Giant", Owner: 1, EnteredUnder: 1}, swamp, swamp, plains, plains},

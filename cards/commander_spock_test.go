@@ -56,7 +56,7 @@ func TestCommanderSpockCastsOrPutsTheTopCardOrDrawsIt(t *testing.T) {
 			}
 			g := mustGameChoosingAt(t, tc.chooser, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Plains", tc.top}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Plains", tc.top)}, {Life: 20}},
 				Battlefield: battlefield,
 			})
 
@@ -85,7 +85,7 @@ func TestCommanderSpockOffersTheSpellOfALandCardWithAnAdventure(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Plains", "Midgar, City of Mako"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Plains", "Midgar, City of Mako")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Commander Spock"}, {Card: "Forest"}, {Card: "Island"}, {Card: "Swamp"}},
 	})
 
@@ -109,7 +109,7 @@ func TestCommanderSpockRevealsTheTopCardAsItEnters(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Commander Spock"}, Library: []string{"Plains", "Mountain"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Commander Spock"}, Library: engine.NewLibrary("Plains", "Mountain")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Plains"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}},
 	})
 

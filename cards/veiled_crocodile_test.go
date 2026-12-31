@@ -35,8 +35,8 @@ func TestVeiledCrocodileTriggersOnAHandEmptyOnlyWhileWindfallResolves(t *testing
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Windfall", "Island"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Hand: []string{"Island"}, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"Windfall", "Island"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Hand: []string{"Island"}, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Veiled Crocodile"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}},
 	})

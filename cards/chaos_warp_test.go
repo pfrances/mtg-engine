@@ -23,7 +23,7 @@ func TestChaosWarpShufflesAPermanentIntoItsOwnersLibraryAndPutsAPermanentCardBac
 		{name: "yours", target: engine.Permanent{Card: "Grizzly Bears", Tapped: true}},
 	} {
 		s := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, test.target)
-		s.Players[0].Library = nil
+		s.Players[0].Library = engine.Library{}
 		g := mustGameAt(t, s)
 
 		mustCastAt(t, g, g.Permanents(test.target.EnteredUnder)[len(g.Permanents(test.target.EnteredUnder))-1])
@@ -39,7 +39,7 @@ func TestChaosWarpLeavesANonpermanentCardOnTop(t *testing.T) {
 	t.Parallel()
 
 	s := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true})
-	s.Players[1].Library = []string{"Lightning Bolt"}
+	s.Players[1].Library = engine.NewLibrary("Lightning Bolt")
 	g := mustGameAt(t, s)
 
 	mustCastAt(t, g, g.Permanents(1)[0])
@@ -59,7 +59,7 @@ func TestChaosWarpRevealsTheTopCardAndNotATokenShuffledIn(t *testing.T) {
 
 	for seed := range uint64(8) {
 		s := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, engine.Permanent{Card: "Hill Giant", Owner: 1, EnteredUnder: 1, Token: true})
-		s.Players[1].Library = []string{"Grizzly Bears"}
+		s.Players[1].Library = engine.NewLibrary("Grizzly Bears")
 		g := mustGameConfiguredAt(t, engine.Config{Format: model.FormatNoCommander, Seed: seed}, s)
 
 		mustCastAt(t, g, g.Permanents(1)[0])
@@ -77,7 +77,7 @@ func TestChaosWarpShufflesTheLibrary(t *testing.T) {
 	others := 0
 	for seed := range uint64(8) {
 		s := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, opponents("Grizzly Bears")...)
-		s.Players[1].Library = []string{"Hill Giant", "Hill Giant", "Hill Giant"}
+		s.Players[1].Library = engine.NewLibrary("Hill Giant", "Hill Giant", "Hill Giant")
 		g := mustGameConfiguredAt(t, engine.Config{Format: model.FormatNoCommander, Seed: seed}, s)
 
 		mustCastAt(t, g, g.Permanents(1)[0])

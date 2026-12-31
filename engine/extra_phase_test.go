@@ -38,8 +38,8 @@ func TestRule500_8_AddedPhasesComeDirectlyAfterThePhaseTheMostRecentFirst(t *tes
 			start := engine.Start{
 				Turn: 3, Step: tc.step,
 				Players: []engine.PlayerStart{
-					{Life: 20, Library: []string{"Island", "Island", "Island"}},
-					{Life: 20, Library: []string{"Island", "Island"}},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island")},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 				},
 				Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Mountain"}, {Card: "Mountain"}, {Card: "Mountain"}, {Card: "Mountain"}},
 			}
@@ -67,8 +67,8 @@ func TestRule103_8a_AnAddedDrawStepOfTheFirstTurnHappens(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, sphinxOfTheSecondSun())}, engine.Start{
 		Turn: 1, Step: model.StepPostcombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Sphinx of the Second Sun"}},
 	})

@@ -17,7 +17,7 @@ func TestShoreLeavePlanetBecomesACreatureUntilEndOfTurn(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island", "Island"}}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island", "Island")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Shore Leave Planet"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"},
 			{Card: "Kurn, Son of Mogh"},
@@ -51,7 +51,7 @@ func TestShoreLeavePlanetCopyingKudoSetsPowerAfterTurnToFrog(t *testing.T) {
 	island := engine.Permanent{Card: "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Turn to Frog"}, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Turn to Frog"}, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Shore Leave Planet"}, {Card: "Kudo, King Among Bears"}, {Card: "Hill Giant"},
 			island, island, island, island, island, island, island,
@@ -80,7 +80,7 @@ func TestShoreLeavePlanetsActionsNameTheCopyTheyWereListedFor(t *testing.T) {
 	library := []string{"Island", "Island", "Island", "Island"}
 	g := mustGameChoosingAt(t, choosingObject{&chosen}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain, Battlefield: battlefield,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Chameleon, Master of Disguise", "Chameleon, Master of Disguise"}, Library: library}, {Life: 20, Library: library}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Chameleon, Master of Disguise", "Chameleon, Master of Disguise"}, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 	})
 	planet, elves, myr := g.Permanents(0)[0], g.Permanents(0)[1], g.Permanents(0)[2]
 	chameleonAs := func(creature model.ObjectID) model.ObjectID {

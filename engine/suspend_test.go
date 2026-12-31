@@ -105,8 +105,8 @@ func TestRule702_62a_OnlyRemovingTheLastTimeCounterOffersTheCast(t *testing.T) {
 				model.SpellAbility{Effect: model.Do(func(model.Ctx) {})})})
 			library := slices.Repeat([]string{"Island"}, 8)
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, card)}, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
-				{Life: 20, Exile: []string{"Delay"}, Library: library},
-				{Life: 20, Library: library},
+				{Life: 20, Exile: []string{"Delay"}, Library: engine.NewLibrary(library...)},
+				{Life: 20, Library: engine.NewLibrary(library...)},
 			}})
 
 			mustPassUntil(t, g, 5, model.StepUpkeep)
@@ -285,8 +285,8 @@ func TestRule116_2f_ACostThatCannotBePaidIsRefusedBeforeAnyChoice(t *testing.T) 
 	}}
 	library := slices.Repeat([]string{"Island"}, 8)
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, card), Chooser: asked}, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
-		{Life: 20, Hand: []string{"Delay"}, Library: library},
-		{Life: 20, Library: library},
+		{Life: 20, Hand: []string{"Delay"}, Library: engine.NewLibrary(library...)},
+		{Life: 20, Library: engine.NewLibrary(library...)},
 	}})
 
 	if err := suspend(g, g.Hand(0)[0]); err == nil {
@@ -321,8 +321,8 @@ func TestRule116_2f_ActionsListsSuspendingAndPerformDoesIt(t *testing.T) {
 func suspendStart(step model.Step) engine.Start {
 	library := slices.Repeat([]string{"Island"}, 8)
 	s := engine.Start{Turn: 3, Step: step, Players: []engine.PlayerStart{
-		{Life: 20, Hand: []string{"Chronomantic Escape", "Grizzly Bears"}, Library: library},
-		{Life: 20, Library: library},
+		{Life: 20, Hand: []string{"Chronomantic Escape", "Grizzly Bears"}, Library: engine.NewLibrary(library...)},
+		{Life: 20, Library: engine.NewLibrary(library...)},
 	}}
 	for range 3 {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Plains"})

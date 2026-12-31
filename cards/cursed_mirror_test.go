@@ -16,8 +16,8 @@ func mirrorStart(creature string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{cursedMirror}, Library: []string{"Forest", "Forest"}},
-			{Life: 20, Library: []string{"Forest", "Forest"}},
+			{Life: 20, Hand: []string{cursedMirror}, Library: engine.NewLibrary("Forest", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest")},
 		},
 		Battlefield: append([]engine.Permanent{mountain, mountain, mountain}, theirs(creature)...),
 	}

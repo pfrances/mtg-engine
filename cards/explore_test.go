@@ -14,8 +14,8 @@ func TestExploreLetsYouPlayAnAdditionalLandThisTurnAndDrawsACard(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}, Hand: []string{"Explore", "Forest", "Forest", "Forest", "Forest"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island"), Hand: []string{"Explore", "Forest", "Forest", "Forest", "Forest"}},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}},
 	})
@@ -47,8 +47,8 @@ func TestExploreCastOnAnotherPlayersTurnGivesThatPlayerNoAdditionalLand(t *testi
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Forest", "Forest"}, Library: []string{"Island"}},
-			{Life: 20, Hand: []string{"Explore"}, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Forest", "Forest"}, Library: engine.NewLibrary("Island")},
+			{Life: 20, Hand: []string{"Explore"}, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Vedalken Orrery", Owner: 1, EnteredUnder: 1},

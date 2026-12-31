@@ -159,7 +159,7 @@ func mustProtectionGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 
 	return mustStartAt(t, engine.Config{Catalog: mustCatalog(t, protectionCards()...), Chooser: chooser}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Island"}}, {Life: 20, Library: []string{"Island", "Island"}}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Island")}, {Life: 20, Library: engine.NewLibrary("Island", "Island")}},
 	})
 }
 

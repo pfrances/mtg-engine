@@ -15,8 +15,8 @@ func TestLoveSongOfNightAndDayHasYouAndAnOpponentDrawTwoCards(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Love Song of Night and Day"}, Library: library},
-			{Life: 20, Library: library},
+			{Life: 20, Hand: []string{"Love Song of Night and Day"}, Library: engine.NewLibrary(library...)},
+			{Life: 20, Library: engine.NewLibrary(library...)},
 		},
 		Battlefield: []engine.Permanent{{Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}},
 	})
@@ -36,7 +36,7 @@ func TestLoveSongOfNightAndDaysLastChaptersMakeABirdAndPutCounters(t *testing.T)
 	islands := []string{"Island", "Island", "Island", "Island"}
 	g := mustGameChoosingAt(t, allTargets{}, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players: []engine.PlayerStart{{Life: 20, Library: islands}, {Life: 20, Library: islands}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(islands...)}, {Life: 20, Library: engine.NewLibrary(islands...)}},
 		Battlefield: []engine.Permanent{
 			{Card: "Love Song of Night and Day", Counters: model.CountersOf(model.CounterKindLore, 1)}, {Card: "Grizzly Bears"},
 		},

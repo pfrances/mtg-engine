@@ -29,9 +29,9 @@ func TestSinsOfTheFatherSacrificesMakesKlingonsAndExilesAGraveyard(t *testing.T)
 	g := mustGameChoosingAt(t, atLastPlayer{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Sins of the Father"}, Library: islands},
-			{Life: 20, Library: islands},
-			{Life: 20, Library: islands, Graveyard: []string{"Grizzly Bears", "Hill Giant", "Island"}},
+			{Life: 20, Hand: []string{"Sins of the Father"}, Library: engine.NewLibrary(islands...)},
+			{Life: 20, Library: engine.NewLibrary(islands...)},
+			{Life: 20, Library: engine.NewLibrary(islands...), Graveyard: []string{"Grizzly Bears", "Hill Giant", "Island"}},
 		},
 		Battlefield: append(permanentsNamed("Swamp", "Swamp", "Swamp", "Mountain", "Mountain", "Ferocious Colonist"),
 			engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true},

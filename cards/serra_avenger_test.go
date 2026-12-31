@@ -12,7 +12,7 @@ func avengerAt(t *testing.T, turn int, active model.PlayerID, players int, battl
 
 	s := engine.Start{Turn: turn, Active: active, Step: model.StepPrecombatMain, Players: make([]engine.PlayerStart, players)}
 	for i := range s.Players {
-		s.Players[i] = engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island"}}
+		s.Players[i] = engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island")}
 	}
 	s.Players[0].Hand = []string{"Serra Avenger"}
 	s.Battlefield = permanentsNamed(append([]string{"Plains", "Plains"}, battlefield...)...)

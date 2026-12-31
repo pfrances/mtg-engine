@@ -11,7 +11,7 @@ import (
 func mainPhase(hand []string, permanents ...engine.Permanent) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: []string{"Forest", "Island", "Forest", "Island", "Forest", "Island"}}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: engine.NewLibrary("Forest", "Island", "Forest", "Island", "Forest", "Island")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: permanents,
 	}
 }

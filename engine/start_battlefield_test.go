@@ -12,8 +12,8 @@ import (
 // startAt returns a start at the step of player 0's third turn, with the permanents, between two players of 20 life with a library each.
 func startAt(step model.Step, battlefield ...engine.Permanent) engine.Start {
 	return engine.Start{Turn: 3, Active: 0, Step: step, Battlefield: battlefield, Players: []engine.PlayerStart{
-		{Life: 20, Library: []string{"Island", "Island"}},
-		{Life: 20, Library: []string{"Island", "Island"}},
+		{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+		{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 	}}
 }
 
@@ -59,9 +59,9 @@ func TestRule800_4k_TheTurnThatBeginsInPlaceOfAStartsIsTheNextPlayers(t *testing
 					{Card: "Llanowar Elves", Owner: 1, EnteredUnder: 1, SummoningSick: true, Tapped: true},
 				},
 				Players: []engine.PlayerStart{
-					{Life: 0, Library: []string{"Island"}},
-					{Life: 20, Library: []string{"Island", "Island"}},
-					{Life: 20, Library: []string{"Island", "Island"}},
+					{Life: 0, Library: engine.NewLibrary("Island")},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 				}})
 			const elves = 2
 
@@ -104,9 +104,9 @@ func TestRule302_6_AnotherPlayersPermanentKeepsItsSicknessInTheTurnThatBeginsInP
 			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: model.StepUpkeep,
 				Battlefield: []engine.Permanent{{Card: "Llanowar Elves", Owner: 2, EnteredUnder: 2, SummoningSick: tc.sick}},
 				Players: []engine.PlayerStart{
-					{Life: 0, Library: []string{"Island"}},
-					{Life: 20, Library: []string{"Island", "Island"}},
-					{Life: 20, Library: []string{"Island", "Island"}},
+					{Life: 0, Library: engine.NewLibrary("Island")},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+					{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 				}})
 			mustPassToPlayer(t, g, 2) // player 1 passes in their upkeep
 

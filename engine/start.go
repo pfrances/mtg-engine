@@ -8,6 +8,7 @@ import (
 
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/doublefaced"
+	"mtg-engine/engine/internal/knowing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/priority"
@@ -30,7 +31,8 @@ type Start struct {
 	// Step is the step the game begins. It can be any step but the declare blockers and combat damage steps, which a combat with no attacker declared skips (508.8), and a start has no combat.
 	Step model.Step
 	// Players are the players in the game, in turn order (101.4): Players[i] is player i; at least two.
-	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, in the order they list them.
+	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, with IDs in the order they list them,
+	// which a shuffled library's positions don't follow.
 	Players []PlayerStart
 	// Battlefield lists the permanents in their timestamp order (613.7): each entered the battlefield, or last became attached or transformed, after the ones before it
 	// (613.7d, 613.7e, 613.7g). The permanents are the game's first objects: Battlefield[i] is object i+1. A phased-out permanent is listed too (702.26d).
@@ -44,8 +46,8 @@ type PlayerStart struct {
 	Life int
 	// Counters are the counters the player has (122.1), poison counters included (122.1f).
 	Counters model.Counters
-	// Library names the cards of the player's library from the bottom up, the last one on top, which they draw next (121.1), as [Game.Library] lists them. It isn't shuffled.
-	Library []string
+	// Library is the player's library ([NewLibrary]), which says which part of its order is stated: all of it ([NewLibrary]), none of it ([Library.Shuffled]), or its top alone ([Library.Shuffled] with [Library.WithTop]).
+	Library Library
 	// Hand names the cards in the player's hand.
 	Hand []string
 	// Graveyard names the cards of the player's graveyard from the bottom up, the last one on top (404.1).
@@ -146,6 +148,8 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
 	phasing.PhaseOut(&g.world, (*asks)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
+	g.knowledge = knowing.Knowledge{}                      // what a permanent then phased out showed was never seen (702.26b)
+	(*asks)(g).NoteShown()
 	if err := noteSummoningSickness(g, s); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
@@ -246,7 +250,7 @@ func permanentID(i int) model.ObjectID { return model.ObjectID(i + 1) }
 // permanent returns the permanent of the start that the object id of the game is, as [permanentID] gives it.
 func (s Start) permanent(id model.ObjectID) Permanent { return s.Battlefield[id-1] }
 
-// putStart puts the objects of the start in their zones, in the order the start gives them.
+// putStart makes the objects of the start and puts them in their zones, in the order the start gives them, a shuffled library's then shuffled.
 func putStart(g *Game, s Start) error {
 	for i, permanent := range s.Battlefield {
 		if err := putPermanent(g, permanent); err != nil {
@@ -375,24 +379,35 @@ func noteSummoningSickness(g *Game, s Start) error {
 	return nil
 }
 
-// putPlayer gives player p their life total and counters, and puts their cards in their zones, each list from its first card.
+// putPlayer gives player p their life total and counters, and puts their cards in their zones, their library first, then each list from its first card.
 func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
 	g.world.Players.StartWithLife(p, ps.Life)
 	g.world.Layers.ChangedIfRead(layers.LifeTotals)
 	g.world.Players.StartWithCounters(p, ps.Counters)
+	if err := putLibrary(g, p, ps.Library); err != nil {
+		return err
+	}
 	zones := []struct {
 		name  string
 		zone  model.Zone
 		cards []string
-	}{{"library", model.ZoneLibrary, ps.Library}, {"hand", model.ZoneHand, ps.Hand}, {"graveyard", model.ZoneGraveyard, ps.Graveyard}, {"exile", model.ZoneExile, ps.Exile}}
+	}{{"hand", model.ZoneHand, ps.Hand}, {"graveyard", model.ZoneGraveyard, ps.Graveyard}, {"exile", model.ZoneExile, ps.Exile}}
 	for _, z := range zones {
-		for _, name := range z.cards {
-			def, ok := g.catalog.lookup(name)
-			if !ok {
-				return fmt.Errorf("%s card %s: %w", z.name, name, ErrUnknownCard)
-			}
-			zonechange.PutCard(&g.world, g.world.Objects.NewCard(def, p, false), z.zone, p)
+		if err := putCards(g, p, z.zone, z.name, z.cards); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// putCards puts new cards of the names, which player p owns, on top of the zone in turn; zoneName names it in the error for a card the catalog doesn't hold.
+func putCards(g *Game, p model.PlayerID, zone model.Zone, zoneName string, names []string) error {
+	for _, name := range names {
+		def, ok := g.catalog.lookup(name)
+		if !ok {
+			return fmt.Errorf("%s card %s: %w", zoneName, name, ErrUnknownCard)
+		}
+		zonechange.PutCard(&g.world, g.world.Objects.NewCard(def, p, false), zone, p)
 	}
 	return nil
 }

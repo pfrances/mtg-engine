@@ -85,7 +85,7 @@ func withStunCounters(permanent engine.Permanent, n int, tapped bool) engine.Per
 func longStart(battlefield ...engine.Permanent) engine.Start {
 	s := startAt(model.StepPrecombatMain, battlefield...)
 	for i := range s.Players {
-		s.Players[i].Library = slices.Repeat([]string{"Island"}, 5)
+		s.Players[i].Library = engine.NewLibrary(slices.Repeat([]string{"Island"}, 5)...)
 	}
 	return s
 }

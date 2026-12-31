@@ -91,7 +91,7 @@ func mustAttackWithACommunicator(t *testing.T, c engine.Chooser) *engine.Game {
 
 	g := mustGameChoosingAt(t, c, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest", "Forest"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest", "Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Grizzly Bears"}, {Card: "Hill Giant"}, {Card: "Mother of Runes"}, {Card: "Grizzly Bears"}, // with no Communicator
 			{Card: "Hill Giant", Owner: 1, EnteredUnder: 1},

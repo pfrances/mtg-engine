@@ -77,8 +77,8 @@ func mustFlawlessManeuverGame(t *testing.T, battlefield ...engine.Permanent) *en
 	return mustGameOfFormatAt(t, model.FormatCommander, nil, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Hand: []string{"Flawless Maneuver"}, Library: []string{"Island"}},
-			{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Library: []string{"Island"}},
+			{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Hand: []string{"Flawless Maneuver"}, Library: engine.NewLibrary("Island")},
+			{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: battlefield,
 	})

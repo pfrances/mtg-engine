@@ -15,7 +15,7 @@ func TestLieutenantSuluExploresWhenHeBecomesTapped(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepDeclareAttackers,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Lieutenant Hikaru Sulu"}},
 	})
 	sulu := g.Permanents(0)[0]
@@ -38,7 +38,7 @@ func TestLieutenantSulusControllerPutsTheCounter(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 4, Active: 1, Step: model.StepDeclareAttackers,
-		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Library: []string{"Grizzly Bears"}}},
+		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Library: engine.NewLibrary("Grizzly Bears")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Lieutenant Hikaru Sulu", EnteredUnder: 1},
 			{Card: "Vorinclex, Monstrous Raider", Owner: 1, EnteredUnder: 1},
@@ -98,7 +98,7 @@ func TestLieutenantSuluMakesTheTargetCreatureUnblockableThisTurn(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Lieutenant Hikaru Sulu"},
 			{Card: "Grizzly Bears"},

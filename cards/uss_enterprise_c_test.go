@@ -22,7 +22,7 @@ func TestUSSEnterpriseCDiscardsTheHandAndDrawsAsManyAsItEnters(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"U.S.S. Enterprise-C, Time-Tossed", "Grizzly Bears", "Grizzly Bears"}, Library: []string{"Island", "Island", "Forest"}},
+			{Life: 20, Hand: []string{"U.S.S. Enterprise-C, Time-Tossed", "Grizzly Bears", "Grizzly Bears"}, Library: engine.NewLibrary("Island", "Island", "Forest")},
 			{Life: 20},
 		},
 		Battlefield: permanentsNamed("Island", "Island", "Island", "Island", "Island"),
@@ -46,7 +46,7 @@ func TestUSSEnterpriseCKeepsAHandItsControllerDoesNotDiscard(t *testing.T) {
 	g := mustGameChoosingAt(t, decliner{declined: []model.Action{model.ActionDiscard}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"U.S.S. Enterprise-C, Time-Tossed", "Grizzly Bears"}, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"U.S.S. Enterprise-C, Time-Tossed", "Grizzly Bears"}, Library: engine.NewLibrary("Island")},
 			{Life: 20},
 		},
 		Battlefield: permanentsNamed("Island", "Island", "Island", "Island", "Island"),
@@ -67,7 +67,7 @@ func TestUSSEnterpriseCDiscardsTheHandAndDrawsAsItDies(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Beast Within", "Grizzly Bears"}, Library: []string{"Forest"}},
+			{Life: 20, Hand: []string{"Beast Within", "Grizzly Bears"}, Library: engine.NewLibrary("Forest")},
 			{Life: 20},
 		},
 		Battlefield: permanentsNamed("U.S.S. Enterprise-C, Time-Tossed", "Forest", "Forest", "Forest"),

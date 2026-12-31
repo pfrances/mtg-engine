@@ -78,8 +78,8 @@ func mustTeferisProtectionGame(t *testing.T, active model.PlayerID) *engine.Game
 	s := engine.Start{
 		Turn: 2, Active: active, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Teferi's Protection"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Hand: []string{"Exsanguinate", "Hope Charm"}, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Teferi's Protection"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Hand: []string{"Exsanguinate", "Hope Charm"}, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}},
 	}

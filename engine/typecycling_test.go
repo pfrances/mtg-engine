@@ -18,7 +18,7 @@ func TestRule702_29e_TypecyclingSearchesForACardOfItsType(t *testing.T) {
 	t.Parallel()
 
 	s := cyclingStart(horta)
-	s.Players[0].Library = []string{"Grizzly Bears", "Island", "Forest"}
+	s.Players[0].Library = engine.NewLibrary("Grizzly Bears", "Island", "Forest")
 	g := mustStartAt(t, engine.Config{}, s)
 
 	if err := g.ActivateAbility(0, inHand(t, g, 0, horta), 0, engine.CastChoices{}); err != nil {
@@ -45,7 +45,7 @@ func TestRule702_29e_TypecyclingShufflesAfterASearchThatFindsNothing(t *testing.
 
 	library := []string{"Grizzly Bears", "Hill Giant", "Lightning Greaves", "Dissenter's Deliverance", "Macetail Hystrodon", "Reconstructed Thopter", "Relentless Drednok", "Horta"}
 	s := cyclingStart(horta)
-	s.Players[0].Library = library
+	s.Players[0].Library = engine.NewLibrary(library...)
 	g := mustStartAt(t, engine.Config{}, s)
 
 	if err := g.ActivateAbility(0, inHand(t, g, 0, horta), 0, engine.CastChoices{}); err != nil {

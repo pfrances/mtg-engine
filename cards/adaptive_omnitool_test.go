@@ -37,7 +37,7 @@ func TestAdaptiveOmnitoolPutsAnArtifactCardOfTheTopSixIntoHand(t *testing.T) {
 		{name: "the artifact seventh", chooser: engine.DefaultChooser{}, library: []string{"Sol Ring", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}},
 	} {
 		s := mainPhase(nil, engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Adaptive Omnitool", AttachedTo: 1})
-		s.Players[0].Library = test.library
+		s.Players[0].Library = engine.NewLibrary(test.library...)
 		g := mustGameChoosingAt(t, test.chooser, s)
 
 		mustAttackWithFirstAndResolve(t, g)
@@ -56,7 +56,7 @@ func TestAdaptiveOmnitoolLooksAtNothingAsAnotherCreatureAttacks(t *testing.T) {
 	t.Parallel()
 
 	s := mainPhase(nil, engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Hill Giant"}, engine.Permanent{Card: "Adaptive Omnitool", AttachedTo: 2})
-	s.Players[0].Library = []string{"Sol Ring"}
+	s.Players[0].Library = engine.NewLibrary("Sol Ring")
 	g := mustGameAt(t, s)
 
 	mustAttackWithFirstAndResolve(t, g)

@@ -72,8 +72,8 @@ func TestRule702_26d_PhasingInIsNotEnteringTheBattlefield(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Brokers Confluence", "Entry Probe"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Brokers Confluence", "Entry Probe"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: permanentsFor(0, "Grizzly Bears", "Plains", "Island", "Forest", "Forest", "Forest"),
 	})
@@ -129,9 +129,9 @@ func TestRule608_2i_PermanentsThatEnteredAreCountedAsEachEntered(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe, putter)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Grizzly Bears", "Entry Probe"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Hand: []string{"Turn to Frog"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Grizzly Bears", "Entry Probe"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Hand: []string{"Turn to Frog"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: append(
 			permanentsFor(0, "Glorious Anthem", "Forest", "Forest"),
@@ -205,8 +205,8 @@ func TestRule603_2_CastNthCountsEachPlayersOwnSpells(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, watcher, ping)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: permanentsFor(0, "Second Spell Watcher"),
 	})

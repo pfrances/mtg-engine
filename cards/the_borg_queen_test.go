@@ -38,7 +38,7 @@ func TestTheBorgQueenAssimilatesAsItEntersOrAttacks(t *testing.T) {
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
 					{Life: 20, Hand: tc.hand},
-					{Life: 20, Library: []string{"Island", "Grizzly Bears", "Forest", "Opt"}},
+					{Life: 20, Library: engine.NewLibrary("Island", "Grizzly Bears", "Forest", "Opt")},
 				},
 			}
 			for _, card := range tc.battlefield {

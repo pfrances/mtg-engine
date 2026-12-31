@@ -18,7 +18,7 @@ func TestVoqEntersAsACopyOfACreatureCardInAGraveyard(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Voq, Torchbearer"}, Library: []string{"Swamp"}},
+			{Life: 20, Hand: []string{"Voq, Torchbearer"}, Library: engine.NewLibrary("Swamp")},
 			{Life: 20, Graveyard: []string{"Night's Whisper", "Hill Giant"}},
 		},
 		Battlefield: []engine.Permanent{swamp, swamp, swamp, swamp},
@@ -90,7 +90,7 @@ func voqStart(card string, permanents ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Voq, Torchbearer"}, Library: []string{"Swamp"}},
+			{Life: 20, Hand: []string{"Voq, Torchbearer"}, Library: engine.NewLibrary("Swamp")},
 			{Life: 20, Graveyard: []string{card}},
 		},
 		Battlefield: permanentsNamed(append([]string{"Swamp", "Swamp", "Swamp", "Swamp"}, permanents...)...),

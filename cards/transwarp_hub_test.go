@@ -16,7 +16,7 @@ func TestTranswarpHubMillsFiveAndTakesUpToTwoArtifactCardsAmongThem(t *testing.T
 	g := mustGameChoosingAt(t, takingAllIntoHand{asked: &asked}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Transwarp Hub"}, Graveyard: []string{"Sol Ring"}, Library: []string{"Island", "Eon Hub", "Grizzly Bears", "Sol Ring", "Forest", "Command Subadjunct"}},
+			{Life: 20, Hand: []string{"Transwarp Hub"}, Graveyard: []string{"Sol Ring"}, Library: engine.NewLibrary("Island", "Eon Hub", "Grizzly Bears", "Sol Ring", "Forest", "Command Subadjunct")},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Island"}, {Card: "Island"}, {Card: "Island"}},

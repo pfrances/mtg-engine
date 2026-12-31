@@ -11,7 +11,7 @@ import (
 func heraldAttacked(t *testing.T, hand0, hand1, battlefield []string) *engine.Game {
 	t.Helper()
 
-	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Hand: hand0, Library: []string{"Island"}}, {Life: 20, Hand: hand1, Library: []string{"Island"}}}}
+	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Hand: hand0, Library: engine.NewLibrary("Island")}, {Life: 20, Hand: hand1, Library: engine.NewLibrary("Island")}}}
 	s.Battlefield = permanentsNamed(append([]string{"Herald of War"}, battlefield...)...)
 	for range 4 {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Plains", Owner: 1, EnteredUnder: 1})

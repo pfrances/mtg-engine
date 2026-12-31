@@ -14,8 +14,8 @@ func TestNullProfusionHasItsControllerSkipTheirDrawStep(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Active: 0, Step: model.StepEnd,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Null Profusion"}},
 	})

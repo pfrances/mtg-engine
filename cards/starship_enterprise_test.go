@@ -27,7 +27,7 @@ func TestStarshipEnterpriseDrawsAsManyCardsAsItDealsCombatDamage(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest", "Forest", "Forest"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Starship Enterprise", Counters: model.CountersOf(model.CounterKindCharge, 16)}},
 	})
 
@@ -50,7 +50,7 @@ func TestStarshipEnterpriseDrawsNothingBelowSixteenChargeCounters(t *testing.T) 
 
 	g := mustAnimatedArtifactsGame(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Starship Enterprise"}, {Card: "Probe Animator"}},
 	})
 

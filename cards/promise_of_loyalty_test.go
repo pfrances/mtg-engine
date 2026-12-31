@@ -19,7 +19,7 @@ func TestPromiseOfLoyaltyKeepsOneCreatureOfEachPlayerWithAVowCounter(t *testing.
 	}
 	g := mustGameAt(t, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Battlefield: battlefield, Players: []engine.PlayerStart{
 		{Life: 20, Hand: []string{"Promise of Loyalty"}},
-		{Life: 20, Library: []string{"Plains"}},
+		{Life: 20, Library: engine.NewLibrary("Plains")},
 		{Life: 20},
 	}})
 
@@ -55,7 +55,7 @@ func TestPromiseOfLoyaltyLetsACreatureAttackYouOnceItsVowCounterIsRemoved(t *tes
 	battlefield = append(battlefield, engine.Permanent{Card: "Serra Angel", Owner: 1, EnteredUnder: 1})
 	g := mustGameAt(t, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Battlefield: battlefield, Players: []engine.PlayerStart{
 		{Life: 20, Hand: []string{"Promise of Loyalty", "Heartless Act"}},
-		{Life: 20, Library: []string{"Plains"}},
+		{Life: 20, Library: engine.NewLibrary("Plains")},
 	}})
 	mustCastFromHandAndResolve(t, g)
 	angel := mustPermanentNamed(t, g, 1, "Serra Angel").ID

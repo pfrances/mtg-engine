@@ -18,7 +18,7 @@ func TestBalanceOfTerrorDestroysAnOpponentsArtifactThenExilesTheControllersCreat
 	islands := []string{"Island", "Island", "Island", "Island"}
 	g := mustGameChoosingAt(t, targeting{"Balance of Terror", "Windborn Muse", "Talisman of Dominance", "Grizzly Bears"}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Balance of Terror"}, Library: islands}, {Life: 20, Library: islands}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Balance of Terror"}, Library: engine.NewLibrary(islands...)}, {Life: 20, Library: engine.NewLibrary(islands...)}},
 		Battlefield: []engine.Permanent{
 			{Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}, {Card: "Grizzly Bears"}, {Card: "Hill Giant", Owner: 1},
 			{Card: "Talisman of Dominance", Owner: 1, EnteredUnder: 1}, {Card: "Windborn Muse", Owner: 1, EnteredUnder: 1},
@@ -60,7 +60,7 @@ func TestBalanceOfTerrorReturnsAPermanentItsControllerDoesNotOwnToItsOwner(t *te
 	islands := []string{"Island", "Island", "Island", "Island"}
 	g := mustGameChoosingAt(t, targeting{"Hill Giant"}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Balance of Terror"}, Library: islands}, {Life: 20, Library: islands}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Balance of Terror"}, Library: engine.NewLibrary(islands...)}, {Life: 20, Library: engine.NewLibrary(islands...)}},
 		Battlefield: []engine.Permanent{
 			{Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}, {Card: "Hill Giant", Owner: 1}, {Card: "Talisman of Dominance", Owner: 1, EnteredUnder: 1},
 		},

@@ -129,7 +129,7 @@ func TestRule701_50c_TheControllerChoosesWhichOfTheirPermanentsConnivesNext(t *t
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, changeOfPlans()), Chooser: chooser}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Forest", "Grizzly Bears"}}, // the Bears are on top
+			{Life: 20, Library: engine.NewLibrary("Forest", "Grizzly Bears")}, // the Bears are on top
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Grizzly Bears"}, {Card: "Hill Giant"}},
@@ -165,7 +165,7 @@ func TestRule701_50d_ConniveNDrawsAndDiscardsNCards(t *testing.T) {
 
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, raffine())}, engine.Start{
 				Turn: 3, Step: model.StepBeginningOfCombat,
-				Players:     []engine.PlayerStart{{Life: 20, Library: tc.library}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(tc.library...)}, {Life: 20}},
 				Battlefield: []engine.Permanent{{Card: "Raffine, Scheming Seer"}, {Card: "Grizzly Bears"}},
 			})
 			seer, bears := g.Permanents(0)[0], g.Permanents(0)[1]
@@ -187,7 +187,7 @@ func TestRule701_50e_ConnivingZeroDoesNothing(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, spymastersVault())}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest"}, Library: []string{"Hill Giant"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest"}, Library: engine.NewLibrary("Hill Giant")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Spymaster's Vault"}, {Card: "Grizzly Bears"}},
 	})
 	vault, bears := g.Permanents(0)[0], g.Permanents(0)[1]

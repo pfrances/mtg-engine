@@ -19,7 +19,7 @@ func hellkiteAt(t *testing.T) *engine.Game {
 	}
 	players := make([]engine.PlayerStart, 3)
 	for i := range players {
-		players[i] = engine.PlayerStart{Life: 20, Library: []string{"Island", "Island"}}
+		players[i] = engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island")}
 	}
 	return mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain, Players: players,

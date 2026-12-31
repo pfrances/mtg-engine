@@ -3,6 +3,8 @@ package cards_test
 import (
 	"slices"
 	"testing"
+
+	"mtg-engine/engine"
 )
 
 // TestDataDiscoversFourOnTheSecondCardDrawn checks "Whenever you draw your second card each turn, discover 4." (701.57a): the Macetail Hystrodon, of mana value 5,
@@ -11,7 +13,7 @@ func TestDataDiscoversFourOnTheSecondCardDrawn(t *testing.T) {
 	t.Parallel()
 
 	s := carefulStudyStart("Data, Exploring Humanity")
-	s.Players[0].Library = []string{"Grizzly Bears", "Hill Giant", "Macetail Hystrodon", "Forest", "Forest"}
+	s.Players[0].Library = engine.NewLibrary("Grizzly Bears", "Hill Giant", "Macetail Hystrodon", "Forest", "Forest")
 	g := mustGameAt(t, s)
 
 	mustCastFromHandAndResolve(t, g)

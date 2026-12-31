@@ -40,7 +40,7 @@ func TestEnsignHarryKimRemovesTwoPlusOneCountersToDraw(t *testing.T) {
 	} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
-			Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest"}}, {Life: 20}},
+			Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 			Battlefield: append(permanentsNamed("Island", "Island"),
 				engine.Permanent{Card: "Ensign Harry Kim, Operations", Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1)},
 				engine.Permanent{Card: "Grizzly Bears", Counters: tc.bears}),
@@ -66,7 +66,7 @@ func TestEnsignHarryKimCountsOnlyYourCreatures(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Active: 1, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Hand: []string{"Grizzly Bears"}}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Hand: []string{"Grizzly Bears"}}},
 		Battlefield: []engine.Permanent{
 			{Card: "Ensign Harry Kim, Operations"}, {Card: "Island"}, {Card: "Island"},
 			{Card: "Forest", Owner: 1, EnteredUnder: 1}, {Card: "Forest", Owner: 1, EnteredUnder: 1},

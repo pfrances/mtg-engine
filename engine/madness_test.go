@@ -103,7 +103,7 @@ func TestRule702_35a_ACardDiscardedForHandSizeIsCastForItsMadnessCost(t *testing
 	hand := []string{"Arrogant Wurm", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
 	s := engine.Start{
 		Turn: 3, Step: model.StepEnd,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: hand}, {Life: 20, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: hand}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}},
 	}
 	g := mustStartAt(t, engine.Config{Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {

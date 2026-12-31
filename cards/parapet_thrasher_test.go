@@ -64,7 +64,7 @@ func TestParapetThrasherAbilityWithNoModeLeftIsRemoved(t *testing.T) {
 	dragons := []string{"Parapet Thrasher", "Firespitter Whelp", "Firespitter Whelp", "Firespitter Whelp"}
 	start := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Battlefield: permanentsNamed(dragons...)}
 	for p := range model.PlayerID(5) {
-		start.Players = append(start.Players, engine.PlayerStart{Life: 20, Library: []string{"Mountain"}})
+		start.Players = append(start.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Mountain")})
 		if p > 0 { // an artifact to destroy for each opponent, so that no mode lacks a target
 			start.Battlefield = append(start.Battlefield, engine.Permanent{Card: "Sol Ring", Owner: p, EnteredUnder: p})
 		}
@@ -161,7 +161,7 @@ func TestParapetThrasherPlaysTheCardItExiles(t *testing.T) {
 // thrasherStart is player 0's main phase with the creatures, facing two opponents with a Sol Ring each.
 func thrasherStart(creatures ...string) engine.Start {
 	s := threePlayers(permanentsNamed(creatures...)...)
-	s.Players[0].Library = []string{"Mountain", "Mountain", "Mountain"}
+	s.Players[0].Library = engine.NewLibrary("Mountain", "Mountain", "Mountain")
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Sol Ring", Owner: 1, EnteredUnder: 1}, engine.Permanent{Card: "Sol Ring", Owner: 2, EnteredUnder: 2})
 	return s
 }

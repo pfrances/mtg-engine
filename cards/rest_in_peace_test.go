@@ -15,8 +15,8 @@ func TestRestInPeaceExilesGraveyardsAndWhatWouldGoToOne(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Rest in Peace", "Thrill of Possibility", "Forest"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Graveyard: []string{"Island"}, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"Rest in Peace", "Thrill of Possibility", "Forest"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Graveyard: []string{"Island"}, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Plains"}, {Card: "Plains"}, {Card: "Mountain"}, {Card: "Mountain"}},
 	})

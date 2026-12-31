@@ -37,7 +37,7 @@ func TestRule508_1d_ACreatureThatAttacksIfAbleMayAttackAPlaneswalker(t *testing.
 	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 1, EnteredUnder: 1, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
 	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Bloodrock Cyclops", Owner: 1, EnteredUnder: 1}, liliana)
 	s.Active = 1
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island"}})
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")})
 	s.Battlefield[1].Owner, s.Battlefield[1].EnteredUnder = 0, 0
 	cyclops, walker := model.ObjectID(1), model.ObjectID(2)
 	g := mustStartAt(t, engine.Config{}, s)
@@ -134,7 +134,7 @@ func TestRule508_1b_APlayerWhoLeftTheGameIsNotAttacked(t *testing.T) {
 	t.Parallel()
 
 	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"})
-	s.Players = append(s.Players, engine.PlayerStart{Library: []string{"Island"}})
+	s.Players = append(s.Players, engine.PlayerStart{Library: engine.NewLibrary("Island")})
 	g := mustStartAt(t, engine.Config{}, s)
 	mustReachDeclareAttackers(t, g)
 

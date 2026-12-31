@@ -14,7 +14,7 @@ func TestRule504_1_AStartAtTheDrawStepDrawsTheTopCard(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 2, Active: 0, Step: model.StepDraw, Players: []engine.PlayerStart{
-		{Life: 20, Library: []string{"Island", "Forest"}},
+		{Life: 20, Library: engine.NewLibrary("Island", "Forest")},
 		{Life: 20},
 	}})
 
@@ -47,7 +47,7 @@ func TestRule103_8a_AStartAtTheDrawStepOfTurnOne(t *testing.T) {
 
 			players := make([]engine.PlayerStart, tc.players)
 			for p := range players {
-				players[p] = engine.PlayerStart{Life: 20, Library: []string{"Island"}}
+				players[p] = engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")}
 			}
 			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: model.StepDraw, Players: players})
 
@@ -76,7 +76,7 @@ func TestRule704_3_AStartsStateBasedActionsComeBeforeItsStep(t *testing.T) {
 			t.Parallel()
 
 			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 2, Active: 0, Step: model.StepDraw, Players: []engine.PlayerStart{
-				{Life: 20, Library: []string{"Island"}},
+				{Life: 20, Library: engine.NewLibrary("Island")},
 				tc.loser,
 			}})
 
@@ -99,9 +99,9 @@ func TestRule800_4j_AStartWhoseActivePlayerLosesGoesOnWithoutThem(t *testing.T) 
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 3, Active: 0, Step: model.StepDraw, Players: []engine.PlayerStart{
-		{Life: 0, Library: []string{"Island"}},
-		{Life: 20, Library: []string{"Island"}},
-		{Life: 20, Library: []string{"Island"}},
+		{Life: 0, Library: engine.NewLibrary("Island")},
+		{Life: 20, Library: engine.NewLibrary("Island")},
+		{Life: 20, Library: engine.NewLibrary("Island")},
 	}})
 
 	if !g.HasLost(0) {
@@ -125,9 +125,9 @@ func TestRule800_4k_AStartWhoseActivePlayerLosesBeforeTheirTurnBegan(t *testing.
 			t.Parallel()
 
 			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 4, Active: 0, Step: step, Players: []engine.PlayerStart{
-				{Life: 0, Library: []string{"Island"}},
-				{Life: 20, Library: []string{"Island"}},
-				{Life: 20, Library: []string{"Island"}},
+				{Life: 0, Library: engine.NewLibrary("Island")},
+				{Life: 20, Library: engine.NewLibrary("Island")},
+				{Life: 20, Library: engine.NewLibrary("Island")},
 			}})
 
 			if !g.HasLost(0) {
@@ -149,8 +149,8 @@ func TestNewGameAtListsTheZonesAsTheStartDoes(t *testing.T) {
 	t.Parallel()
 
 	start := engine.Start{Turn: 3, Active: 1, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
-		{Life: 20, Library: []string{"Island", "Forest", "Swamp"}, Hand: []string{"Brainstorm", "Opt"}, Graveyard: []string{"Plains", "Mountain"}, Exile: []string{"Grizzly Bears"}},
-		{Life: 7, Library: []string{"Llanowar Elves", "Forest"}, Hand: []string{"Island"}, Graveyard: []string{"Humility"}, Exile: []string{"Opalescence", "Control Magic"}},
+		{Life: 20, Library: engine.NewLibrary("Island", "Forest", "Swamp"), Hand: []string{"Brainstorm", "Opt"}, Graveyard: []string{"Plains", "Mountain"}, Exile: []string{"Grizzly Bears"}},
+		{Life: 7, Library: engine.NewLibrary("Llanowar Elves", "Forest"), Hand: []string{"Island"}, Graveyard: []string{"Humility"}, Exile: []string{"Opalescence", "Control Magic"}},
 	}}
 
 	g := mustStartAt(t, engine.Config{}, start)
@@ -163,9 +163,9 @@ func TestNewGameAtListsTheZonesAsTheStartDoes(t *testing.T) {
 				exile = append(exile, o.Name)
 			}
 		}
-		got = append(got, engine.PlayerStart{Life: g.Life(p), Library: names(g, g.Library(p)), Hand: names(g, g.Hand(p)), Graveyard: names(g, g.Graveyard(p)), Exile: exile})
+		got = append(got, engine.PlayerStart{Life: g.Life(p), Library: engine.NewLibrary(names(g, g.Library(p))...), Hand: names(g, g.Hand(p)), Graveyard: names(g, g.Graveyard(p)), Exile: exile})
 	}
-	if diff := cmp.Diff(start.Players, got, cmp.AllowUnexported(model.Counters{})); diff != "" {
+	if diff := cmp.Diff(start.Players, got, cmp.AllowUnexported(model.Counters{}, engine.Library{})); diff != "" {
 		t.Errorf("the players of the game started at the start mismatch (-want +got):\n%s", diff)
 	}
 	if got := names(g, g.Exile()); !cmp.Equal(got, []string{"Grizzly Bears", "Opalescence", "Control Magic"}) {
@@ -180,8 +180,8 @@ func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 
 	hand := []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Forest"}
 	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{Turn: 4, Active: 0, Step: model.StepCleanup, Players: []engine.PlayerStart{
-		{Life: 20, Hand: hand, Library: []string{"Island"}},
-		{Life: 20, Library: []string{"Island"}},
+		{Life: 20, Hand: hand, Library: engine.NewLibrary("Island")},
+		{Life: 20, Library: engine.NewLibrary("Island")},
 	}})
 
 	c, ok := engine.Waiting(g)
@@ -205,8 +205,8 @@ func TestNewGameAtComesToTheSameGameFromTheSameStart(t *testing.T) {
 	t.Parallel()
 
 	start := engine.Start{Turn: 2, Active: 1, Step: model.StepUpkeep, Players: []engine.PlayerStart{
-		{Life: 12, Library: []string{"Island", "Forest"}, Hand: []string{"Opt"}, Graveyard: []string{"Plains"}},
-		{Life: 3, Counters: model.CountersOf(model.CounterKindPoison, 2), Library: []string{"Swamp"}, Exile: []string{"Humility"}},
+		{Life: 12, Library: engine.NewLibrary("Island", "Forest"), Hand: []string{"Opt"}, Graveyard: []string{"Plains"}},
+		{Life: 3, Counters: model.CountersOf(model.CounterKindPoison, 2), Library: engine.NewLibrary("Swamp"), Exile: []string{"Humility"}},
 	}}
 
 	a, b := mustStartAt(t, engine.Config{}, start), mustStartAt(t, engine.Config{}, start)
@@ -268,7 +268,12 @@ func TestNewGameAtRefusesWithTheSentinel(t *testing.T) {
 		{name: "no_format", mutate: func(c *engine.Config, _ *engine.Start) { c.Format = 0 }, wantErr: engine.ErrNoFormat},
 		{name: "no_format_before_turn_0", mutate: func(c *engine.Config, s *engine.Start) { c.Format, s.Turn = 0, 0 }, wantErr: engine.ErrNoFormat},
 		{name: "unknown_format", mutate: func(c *engine.Config, _ *engine.Start) { c.Format = 99 }, wantErr: engine.ErrNoFormat},
-		{name: "unknown_library_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[1].Library = []string{"Island", "Nonesuch"} }, wantErr: engine.ErrUnknownCard},
+		{name: "unknown_library_card", mutate: func(_ *engine.Config, s *engine.Start) {
+			s.Players[1].Library = engine.NewLibrary("Island", "Nonesuch")
+		}, wantErr: engine.ErrUnknownCard},
+		{name: "unknown_stated_top_card", mutate: func(_ *engine.Config, s *engine.Start) {
+			s.Players[1].Library = engine.NewLibrary("Island").WithTop("Nonesuch")
+		}, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_hand_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[1].Hand = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_graveyard_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[0].Graveyard = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_exile_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[0].Exile = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
@@ -293,7 +298,7 @@ func validStart(tb testing.TB) (engine.Config, engine.Start) {
 	tb.Helper()
 
 	return engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(tb)}, engine.Start{Turn: 2, Active: 1, Step: model.StepUpkeep, Players: []engine.PlayerStart{
-		{Life: 20, Library: []string{"Island"}},
-		{Life: 20, Library: []string{"Forest"}},
+		{Life: 20, Library: engine.NewLibrary("Island")},
+		{Life: 20, Library: engine.NewLibrary("Forest")},
 	}}
 }

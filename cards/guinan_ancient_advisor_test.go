@@ -24,8 +24,8 @@ func guinanStart(hand []string, more ...engine.Permanent) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: append([]engine.Permanent{{Card: "Guinan, Ancient Advisor"}, forest, forest, forest, forest, forest, forest}, more...),
 	}

@@ -26,7 +26,7 @@ func TestBloodletterOfAclazotzDoublesOnlyWhatItsOpponentsLoseDuringItsController
 			t.Parallel()
 
 			swamp := engine.Permanent{Card: "Swamp", Owner: tc.caster, EnteredUnder: tc.caster}
-			player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Forest", "Forest"}}
+			player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")}
 			players := []engine.PlayerStart{player, player}
 			players[tc.caster].Hand = []string{"Sign in Blood"}
 			g := mustGameAt(t, engine.Start{

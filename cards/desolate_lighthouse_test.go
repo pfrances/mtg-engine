@@ -14,7 +14,7 @@ func TestDesolateLighthouseDrawsACardThenDiscardsOne(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Sol Ring"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Sol Ring")}, {Life: 20}},
 		Battlefield: permanentsNamed("Desolate Lighthouse", "Island", "Island", "Mountain"),
 	})
 	lighthouse := mustPermanentNamed(t, g, 0, "Desolate Lighthouse")

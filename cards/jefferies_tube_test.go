@@ -12,7 +12,7 @@ import (
 func jefferiesStart(permanents ...string) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest"}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: permanentsNamed("Jefferies Tube", "Island", "Island", "Island", "Island"),
 	}
 	s.Battlefield = append(s.Battlefield, permanentsNamed(permanents...)...)

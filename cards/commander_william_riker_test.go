@@ -14,7 +14,7 @@ func TestCommanderWilliamRikerHasYouAndTargetOpponentEachDrawTwo(t *testing.T) {
 	library := []string{"Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: permanentsNamed("Commander William Riker", "Island"),
 	})
 	riker := mustPermanentNamed(t, g, 0, "Commander William Riker")

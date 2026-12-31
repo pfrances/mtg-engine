@@ -21,7 +21,7 @@ func TestScrawlingCrawlerHasEachPlayerDrawAndItsControllersOpponentsLoseLife(t *
 		{active: 0, hands: []int{1, 1, 1}, life: []int{20, 19, 19}},
 		{active: 1, hands: []int{0, 0, 0}, life: []int{20, 20, 20}},
 	} {
-		player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Forest"}}
+		player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Forest")}
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Active: test.active, Step: model.StepUntap,
 			Players:     []engine.PlayerStart{player, player, player},

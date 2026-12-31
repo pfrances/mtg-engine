@@ -15,7 +15,7 @@ func TestMindStoneIsSacrificedToDrawACard(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Swamp"}},
+			{Life: 20, Library: engine.NewLibrary("Swamp")},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Mind Stone"}, {Card: "Forest"}},

@@ -79,8 +79,8 @@ func mustStaffGame(t *testing.T, active model.PlayerID, hand []string, permanent
 	return mustGameAt(t, engine.Start{
 		Turn: 2, Active: active, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: []string{"Island", "Island"}},
-			{Life: 20, Hand: []string{"Lingering Souls"}, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Hand: []string{"Lingering Souls"}, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: permanents,
 	})

@@ -14,7 +14,7 @@ func TestKolothsTribblesAreGoaded(t *testing.T) {
 	t.Parallel()
 
 	s := searchStart("Beast Within")
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island"}})
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")})
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Koloth, Tribble Hunter"})
 	g := mustGameAt(t, s)
 	koloth := g.Permanents(0)[len(g.Permanents(0))-1]

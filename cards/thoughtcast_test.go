@@ -12,7 +12,7 @@ func TestThoughtcastCostsLessForEachArtifactYouControl(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Thoughtcast"}, Library: []string{"Plains", "Plains"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Thoughtcast"}, Library: engine.NewLibrary("Plains", "Plains")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Island"}, {Card: "Island"}, {Card: "Darksteel Myr"}, {Card: "Eon Hub"}, {Card: "Command Subadjunct"}, {Card: "Darksteel Myr", Owner: 1, EnteredUnder: 1}},
 	})
 	mustCastFromHandAndResolve(t, g)

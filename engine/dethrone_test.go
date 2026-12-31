@@ -20,7 +20,7 @@ func enragedRevolutionary() *model.OracleCard {
 func dethroneStart(life ...int) engine.Start {
 	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Battlefield: []engine.Permanent{{Card: "Enraged Revolutionary"}}}
 	for _, l := range life {
-		s.Players = append(s.Players, engine.PlayerStart{Life: l, Library: []string{"Island", "Island"}})
+		s.Players = append(s.Players, engine.PlayerStart{Life: l, Library: engine.NewLibrary("Island", "Island")})
 	}
 	return s
 }

@@ -14,7 +14,7 @@ func TestTheImmortalSunForbidsLoyaltyAbilities(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "The Immortal Sun"},
 			{Card: "Teferi, Time Raveler", Counters: model.CountersOf(model.CounterKindLoyalty, 4)},
@@ -37,7 +37,7 @@ func TestTheImmortalSunDrawsReducesAndPumps(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest"}, Hand: []string{"Grizzly Bears"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest"), Hand: []string{"Grizzly Bears"}}, {Life: 20}},
 		Battlefield: append(permanentsNamed("Forest"), engine.Permanent{Card: "The Immortal Sun"}),
 	})
 

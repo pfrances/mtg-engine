@@ -21,7 +21,7 @@ func TestBElannaTorresDrawsForAnArtifactRevealedOrGetsTwoCounters(t *testing.T) 
 	} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
-			Players:     []engine.PlayerStart{{Life: 20, Library: c.library}, {Life: 20}},
+			Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(c.library...)}, {Life: 20}},
 			Battlefield: permanentsNamed("B'Elanna Torres, Scrapper", "Island", "Island"),
 		})
 		belanna := mustPermanentNamed(t, g, 0, "B'Elanna Torres, Scrapper").ID
@@ -49,8 +49,8 @@ func TestBElannaTorresDidNotDrawTheCommanderPutInTheCommandZoneInstead(t *testin
 	g := mustGameOfFormatAt(t, model.FormatCommander, engine.DefaultChooser{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 40, Library: []string{"Data, Exploring Humanity"}, Commanders: commander},
-			{Life: 40, Library: []string{"Data, Exploring Humanity"}, Commanders: commander},
+			{Life: 40, Library: engine.NewLibrary("Data, Exploring Humanity"), Commanders: commander},
+			{Life: 40, Library: engine.NewLibrary("Data, Exploring Humanity"), Commanders: commander},
 		},
 		Battlefield: permanentsNamed("B'Elanna Torres, Scrapper", "Island", "Island"),
 	})

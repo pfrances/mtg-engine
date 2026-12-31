@@ -77,8 +77,8 @@ func escapeStart() engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{escape}, Library: []string{"Island", "Island", "Island", "Island"}},
-			{Life: 20, Hand: []string{"Timeline Culler"}, Library: []string{"Island", "Island", "Island", "Island"}},
+			{Life: 20, Hand: []string{escape}, Library: engine.NewLibrary("Island", "Island", "Island", "Island")},
+			{Life: 20, Hand: []string{"Timeline Culler"}, Library: engine.NewLibrary("Island", "Island", "Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Liliana, the Last Hope", Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)},

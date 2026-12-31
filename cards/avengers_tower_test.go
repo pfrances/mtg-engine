@@ -93,7 +93,7 @@ func TestAvengersTowerPutsAHeroOfTheTopThreeIntoHand(t *testing.T) {
 			t.Parallel()
 
 			s := mainPhase(nil, append(permanentsNamed("Avengers Tower"), lands("Island", 4)...)...)
-			s.Players[0].Library = tc.library
+			s.Players[0].Library = engine.NewLibrary(tc.library...)
 			g := mustGameChoosingAt(t, tc.chooser, s)
 
 			mustActivateAndResolve(t, g, "Avengers Tower", 2)

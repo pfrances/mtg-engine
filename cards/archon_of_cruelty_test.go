@@ -29,9 +29,9 @@ func TestArchonOfCrueltyTakesFromTheTargetOpponent(t *testing.T) {
 			s := engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 20, Library: []string{"Forest", "Forest"}},
-					{Life: 20, Hand: tc.hand, Library: []string{"Forest"}},
-					{Life: 20, Hand: []string{"Island"}, Library: []string{"Forest"}},
+					{Life: 20, Library: engine.NewLibrary("Forest", "Forest")},
+					{Life: 20, Hand: tc.hand, Library: engine.NewLibrary("Forest")},
+					{Life: 20, Hand: []string{"Island"}, Library: engine.NewLibrary("Forest")},
 				},
 				Battlefield: append([]engine.Permanent{{Card: "Archon of Cruelty"}, {Card: "Grizzly Bears", Owner: 2, EnteredUnder: 2}}, tc.theirs...),
 			}

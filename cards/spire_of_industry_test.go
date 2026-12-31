@@ -98,8 +98,8 @@ func TestSpireOfIndustryPaysAMadnessCost(t *testing.T) {
 			s := engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 20, Hand: []string{"Thrill of Possibility", "Fiery Temper"}, Library: []string{"Island", "Island"}},
-					{Life: 20, Library: []string{"Island"}},
+					{Life: 20, Hand: []string{"Thrill of Possibility", "Fiery Temper"}, Library: engine.NewLibrary("Island", "Island")},
+					{Life: 20, Library: engine.NewLibrary("Island")},
 				},
 				Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Mountain"}, {Card: "Spire of Industry"}},
 			}

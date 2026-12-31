@@ -84,7 +84,7 @@ func TestTheUrSphinxDoesntTriggerForAnOpponentsSphinx(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Active: 1, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{{Card: "The Ur-Sphinx"}, {Card: "Taurean Mauler", Owner: 1, EnteredUnder: 1}},
 	})
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
@@ -103,8 +103,8 @@ func mustSphinxesAttack(t *testing.T, chooser engine.Chooser, board []string, gr
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Serra Angel", "Colossal Dreadmaw"}},
-			{Life: 20, Library: []string{"Island", "Hill Giant", "Llanowar Elves"}, Graveyard: graveyard},
+			{Life: 20, Library: engine.NewLibrary("Island", "Serra Angel", "Colossal Dreadmaw")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Hill Giant", "Llanowar Elves"), Graveyard: graveyard},
 		},
 	}
 	for _, c := range board {

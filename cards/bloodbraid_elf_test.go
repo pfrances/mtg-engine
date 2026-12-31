@@ -30,7 +30,7 @@ func TestBloodbraidElfPutsTheRestOnTheBottomInARandomOrder(t *testing.T) {
 	g := mustGameChoosingAt(t, recordingChooser{asked: asked}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Bloodbraid Elf"}, Library: []string{"Island", "Grizzly Bears", "Swamp", "Plains"}},
+			{Life: 20, Hand: []string{"Bloodbraid Elf"}, Library: engine.NewLibrary("Island", "Grizzly Bears", "Swamp", "Plains")},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Mountain"}, {Card: "Forest"}, {Card: "Forest"}},

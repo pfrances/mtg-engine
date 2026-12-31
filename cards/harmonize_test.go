@@ -14,7 +14,7 @@ func TestHarmonizeDrawsThreeCards(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Harmonize"}, Library: []string{"Plains", "Island", "Swamp", "Mountain"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Harmonize"}, Library: engine.NewLibrary("Plains", "Island", "Swamp", "Mountain")}, {Life: 20}},
 		Battlefield: slices.Repeat([]engine.Permanent{{Card: "Forest"}}, 4),
 	})
 

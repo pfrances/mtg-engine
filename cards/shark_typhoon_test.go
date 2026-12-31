@@ -79,8 +79,8 @@ func mustSharkTyphoonGame(t *testing.T, hand []string, permanents ...engine.Perm
 	return mustGameAt(t, engine.Start{
 		Turn: 2, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: append(permanents,
 			engine.Permanent{Card: "Island"}, engine.Permanent{Card: "Island"}, engine.Permanent{Card: "Island"},

@@ -954,7 +954,7 @@ func TestRule800_4a_PhasedOutPermanentsOfEachPlayerWhoLosesAtOnceAreExiled(t *te
 		engine.Permanent{Card: "Hill Giant", Owner: 3, EnteredUnder: 1, PhasedOut: true},
 		engine.Permanent{Card: "Grizzly Bears", Owner: 3, EnteredUnder: 2, PhasedOut: true},
 	)
-	other := engine.PlayerStart{Life: 20, Library: []string{"Island", "Island"}}
+	other := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island")}
 	start.Players = append(start.Players, other, other)
 	start.Players[1].Life, start.Players[2].Life = 0, 0
 	g := mustStartAt(t, engine.Config{}, start)
@@ -1013,9 +1013,9 @@ func leftPlayerStart(hand ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}, {Card: "Plains"}, {Card: "Island"}},
 	}

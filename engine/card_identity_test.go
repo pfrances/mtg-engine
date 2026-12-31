@@ -19,7 +19,7 @@ func TestRule121_1_ADrawNamesTheCardDrawn(t *testing.T) {
 
 	o := &observed{}
 	s := startAt(model.StepUpkeep)
-	s.Players[0].Library = []string{"Forest"}
+	s.Players[0].Library = engine.NewLibrary("Forest")
 	g := mustStartAt(t, engine.Config{Observer: o}, s)
 
 	passAll(g)

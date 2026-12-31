@@ -16,7 +16,7 @@ func TestHowlingMineHasEachPlayerDrawAnAdditionalCard(t *testing.T) {
 			Turn: 3, Step: model.StepPrecombatMain,
 			Players: []engine.PlayerStart{
 				{Life: 20},
-				{Life: 20, Library: []string{"Island", "Island"}},
+				{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 			},
 			Battlefield: []engine.Permanent{{Card: "Howling Mine", Tapped: tapped}},
 		})

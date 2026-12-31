@@ -22,8 +22,8 @@ func TestRule903_3_AVehicleCommanderIsCastFromTheCommandZoneAndDealsCommanderDam
 	g := mustStartAt(t, engine.Config{Format: model.FormatCommander, Catalog: mustCatalog(t, flagship)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 40, Library: library, Commanders: []engine.Commander{{Card: name, Casts: 1}}},
-			{Life: 40, Library: library, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
+			{Life: 40, Library: engine.NewLibrary(library...), Commanders: []engine.Commander{{Card: name, Casts: 1}}},
+			{Life: 40, Library: engine.NewLibrary(library...), Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
 		},
 		Battlefield: []engine.Permanent{{Card: "Hill Giant"}},
 	})

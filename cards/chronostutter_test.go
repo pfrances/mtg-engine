@@ -27,7 +27,7 @@ func TestChronostutterPutsTheCreatureSecondFromTheTop(t *testing.T) {
 
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Chronostutter"}}, {Life: 20, Library: tc.library}},
+				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Chronostutter"}}, {Life: 20, Library: engine.NewLibrary(tc.library...)}},
 				Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 6), engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}),
 			})
 			bears := g.Permanents(1)[0]

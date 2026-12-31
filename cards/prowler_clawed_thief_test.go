@@ -14,7 +14,7 @@ func TestProwlerConnivesAsAnotherVillainYouControlEnters(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Kang, Temporal Tyrant"}, Library: []string{"Grizzly Bears"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Kang, Temporal Tyrant"}, Library: engine.NewLibrary("Grizzly Bears")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Prowler, Clawed Thief"}, {Card: "Island"}, {Card: "Swamp"}, {Card: "Island"}, {Card: "Island"},
 		},
@@ -51,7 +51,7 @@ func TestProwlerDoesntConniveAsItEntersOrAnotherCreatureOrAnOpponentsVillainDoes
 
 			s := engine.Start{
 				Turn: 3, Active: tc.caster, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Hill Giant"}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Hill Giant")}, {Life: 20}},
 				Battlefield: tc.battlefield,
 			}
 			s.Players[tc.caster].Hand = []string{tc.card}

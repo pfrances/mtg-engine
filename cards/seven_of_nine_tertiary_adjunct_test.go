@@ -32,7 +32,7 @@ func TestSevenOfNineChargesAnArtifactAsANonlandCardIsDiscarded(t *testing.T) {
 
 			g := mustGameChoosingAt(t, tc.chooser, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{tc.drawn}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(tc.drawn)}, {Life: 20}},
 				Battlefield: permanentsNamed(append([]string{"Grizzly Bears", "Seven of Nine, Tertiary Adjunct"}, tc.beside...)...),
 			})
 			seven := mustPermanentNamed(t, g, 0, "Seven of Nine, Tertiary Adjunct").ID

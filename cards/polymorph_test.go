@@ -47,7 +47,7 @@ func TestPolymorphsPutAsManyCreatureCardsAsCreaturesExiled(t *testing.T) {
 
 				battlefield := append(lands("Island", spell.lands), append(tc.mine, opponents("Boggart Brute")...)...)
 				s := mainPhase([]string{spell.name}, battlefield...)
-				s.Players[0].Library = library
+				s.Players[0].Library = engine.NewLibrary(library...)
 				g := mustGameAt(t, s)
 
 				mustCastAndResolve(t, g, spell.name)
@@ -93,7 +93,7 @@ func TestMassPolymorphShufflesTheLibrary(t *testing.T) {
 	shuffled := 0
 	for seed := range uint64(8) {
 		s := mainPhase([]string{"Mass Polymorph"}, lands("Island", 6)...)
-		s.Players[0].Library = library
+		s.Players[0].Library = engine.NewLibrary(library...)
 		g := mustGameConfiguredAt(t, engine.Config{Format: model.FormatNoCommander, Seed: seed}, s)
 
 		mustCastAndResolve(t, g, "Mass Polymorph")
@@ -113,7 +113,7 @@ func TestMassPolymorphPutsTheCreatureCardsOntoTheBattlefieldAtOnce(t *testing.T)
 	t.Parallel()
 
 	s := mainPhase([]string{"Mass Polymorph"}, append(lands("Island", 6), permanentsNamed("Typhoid Rats", "Typhoid Rats")...)...)
-	s.Players[0].Library = []string{"Lunarch Veteran", "Lunarch Veteran"}
+	s.Players[0].Library = engine.NewLibrary("Lunarch Veteran", "Lunarch Veteran")
 	g := mustGameAt(t, s)
 
 	mustCastAndResolve(t, g, "Mass Polymorph")

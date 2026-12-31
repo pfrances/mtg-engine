@@ -18,8 +18,8 @@ func TestGiftOfPerfectionAssimilatesOneOfTheCreaturesRevealed(t *testing.T) {
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
 			{Life: 20, Hand: []string{"Gift of Perfection"}},
-			{Life: 20, Library: []string{"Island", "Grizzly Bears", "Forest"}},
-			{Life: 20, Library: []string{"Island", "Hill Giant", "Forest"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Grizzly Bears", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Hill Giant", "Forest")},
 		},
 		Battlefield: permanentsNamed("Island", "Island", "Island", "Island", "Island"),
 	})
@@ -60,8 +60,8 @@ func TestGiftOfPerfectionShowsEveryPlayerTheCardsRevealed(t *testing.T) {
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
 			{Life: 20, Hand: []string{"Gift of Perfection"}},
-			{Life: 20, Library: []string{"Island", "Grizzly Bears", "Forest"}},
-			{Life: 20, Library: []string{"Island", "Serra Angel", "Hill Giant"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Grizzly Bears", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Serra Angel", "Hill Giant")},
 		},
 		Battlefield: permanentsNamed("Island", "Island", "Island", "Island", "Island"),
 	})

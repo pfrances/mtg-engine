@@ -43,7 +43,7 @@ func TestDragonhawkPlaysEndAsYourEndStepBegins(t *testing.T) {
 	t.Parallel()
 
 	s := dragonhawkToCast()
-	s.Players[0].Library = []string{"Lightning Bolt", "Island"}
+	s.Players[0].Library = engine.NewLibrary("Lightning Bolt", "Island")
 	s.Battlefield = append(s.Battlefield, lands("Mountain", 1)...)
 	g := mustGameAt(t, s)
 	mustCastFromHandAndResolve(t, g)
@@ -87,7 +87,7 @@ func TestDragonhawkAttackingExilesAndStillDealsDamageOnceGone(t *testing.T) {
 // dragonhawkToCast is player 0's main phase with Dragonhawk in hand, its mana, and the creatures, over a library of Mountains.
 func dragonhawkToCast(creatures ...string) engine.Start {
 	s := mainPhase([]string{"Dragonhawk, Fate's Tempest"}, append(lands("Mountain", 5), permanentsNamed(creatures...)...)...)
-	s.Players[0].Library = []string{"Mountain", "Mountain", "Island"}
+	s.Players[0].Library = engine.NewLibrary("Mountain", "Mountain", "Island")
 	return s
 }
 

@@ -13,7 +13,7 @@ func janiceStart(commander string, permanents ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 40, Commanders: []engine.Commander{{Card: commander}}, Library: []string{"Swamp", "Island", "Hill Giant", "Grizzly Bears"}},
+			{Life: 40, Commanders: []engine.Commander{{Card: commander}}, Library: engine.NewLibrary("Swamp", "Island", "Hill Giant", "Grizzly Bears")},
 			{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
 		},
 		Battlefield: permanentsNamed(permanents...),

@@ -83,8 +83,8 @@ func mustStateTriggerGame(t *testing.T, permanents ...engine.Permanent) *engine.
 	return mustStartAt(t, engine.Config{Catalog: mustCatalog(t, stifle(), vedalkenOrrery())}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Plains", "Plains"}},
-			{Life: 20, Library: []string{"Plains"}},
+			{Life: 20, Library: engine.NewLibrary("Plains", "Plains")},
+			{Life: 20, Library: engine.NewLibrary("Plains")},
 		},
 		Battlefield: permanents,
 	})

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine"
 	"mtg-engine/model"
 )
 
@@ -12,7 +13,7 @@ func TestProfessorHulkDrawsAsManyAsTheDamageItDeals(t *testing.T) {
 	t.Parallel()
 
 	s := mainPhase(nil, permanentsNamed("Professor Hulk")...)
-	s.Players[0].Library = slices.Repeat([]string{"Forest"}, 8)
+	s.Players[0].Library = engine.NewLibrary(slices.Repeat([]string{"Forest"}, 8)...)
 	g := mustGameAt(t, s)
 
 	mustAttackWith(t, g, []string{"Professor Hulk"}, []model.PlayerID{1})

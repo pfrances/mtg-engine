@@ -17,7 +17,7 @@ func TestOverlordOfTheMistmoorsCastForItsImpendingCostIsNotACreatureUntilItsTime
 
 	s := mainPhase([]string{"Overlord of the Mistmoors"}, permanentsNamed("Plains", "Plains", "Plains", "Plains")...)
 	for p := range s.Players {
-		s.Players[p].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
+		s.Players[p].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")
 	}
 	g := mustGameAt(t, s)
 

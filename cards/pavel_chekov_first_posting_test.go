@@ -47,7 +47,7 @@ func chekovAt(t *testing.T, c *chekovChoices, spell string, library []string, pe
 
 	return mustGameChoosingAt(t, c, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{spell}, Library: library}, {Life: 20, Library: []string{"Island", "Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{spell}, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary("Island", "Island")}},
 		Battlefield: permanentsNamed(append([]string{"Pavel Chekov, First Posting", "Island", "Forest", "Forest"}, permanents...)...),
 	})
 }
@@ -182,7 +182,7 @@ func TestPavelChekovReplacesTheDrawOfHisControllersDrawStep(t *testing.T) {
 	choices := &chekovChoices{may: []bool{true, false}, kind: revealNonland, first: "draw two"}
 	g := mustGameChoosingAt(t, choices, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Plains", "Grizzly Bears", "Swamp"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Plains", "Grizzly Bears", "Swamp")}, {Life: 20}},
 		Battlefield: permanentsNamed("Pavel Chekov, First Posting", "Howling Mine", "Alhammarret's Archive"),
 	})
 
@@ -273,7 +273,7 @@ func TestTwoPavelChekovs(t *testing.T) {
 			choices := &chekovChoices{may: test.may, kind: revealNonland, first: "reveal"}
 			g := mustGameChoosingAt(t, choices, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Colossal Clone Master", "Opt"}, Library: []string{"Grizzly Bears", "Swamp"}}, {Life: 20}},
+				Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Colossal Clone Master", "Opt"}, Library: engine.NewLibrary("Grizzly Bears", "Swamp")}, {Life: 20}},
 				Battlefield: permanentsNamed("Pavel Chekov, First Posting",
 					"Forest", "Forest", "Forest", "Forest", "Forest", "Island", "Island", "Island"),
 			})

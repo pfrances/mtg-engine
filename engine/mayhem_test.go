@@ -21,8 +21,8 @@ func mayhemStart(step model.Step, hand, graveyard []string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: step,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Graveyard: graveyard, Library: library},
-			{Life: 20, Library: library},
+			{Life: 20, Hand: hand, Graveyard: graveyard, Library: engine.NewLibrary(library...)},
+			{Life: 20, Library: engine.NewLibrary(library...)},
 		},
 		Battlefield: []engine.Permanent{island, island, island, island, mountain, mountain},
 	}
@@ -175,7 +175,7 @@ func TestRule702_187b_ACardDiscardedInTheCleanupStepWasDiscardedThisTurn(t *test
 	hand := []string{"Act of Treason", chameleon, "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}
 	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]choices.Choice), pick: pickNamed(chameleon)}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: []string{"Forest"}}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: engine.NewLibrary("Forest")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: []engine.Permanent{mountain, mountain, mountain, {Card: tobias, Owner: 1, EnteredUnder: 1}},
 	})
 	theirs := g.Permanents(1)[0]

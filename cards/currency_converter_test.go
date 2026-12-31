@@ -25,7 +25,7 @@ func TestCurrencyConverterExilesWhatYouDiscardThenConvertsIt(t *testing.T) {
 			t.Parallel()
 
 			s := mainPhase([]string{"Careful Study"}, permanentsNamed("Currency Converter", "Island")...)
-			s.Players[0].Library = []string{tt.card, tt.card}
+			s.Players[0].Library = engine.NewLibrary(tt.card, tt.card)
 			g := mustGameChoosingAt(t, tt.chooser, s)
 			mustCastAndResolve(t, g, "Careful Study")
 

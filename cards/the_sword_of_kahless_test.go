@@ -30,7 +30,7 @@ func kahlessStart() engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Hill Giant", "Island", "Island", "Island", "Ferocious Colonist", "Grizzly Bears"}},
+			{Life: 20, Library: engine.NewLibrary("Hill Giant", "Island", "Island", "Island", "Ferocious Colonist", "Grizzly Bears")},
 			{Life: 20},
 		},
 		Battlefield: permanentsNamed("The Sword of Kahless", "Grizzly Bears", "Forest", "Forest"),

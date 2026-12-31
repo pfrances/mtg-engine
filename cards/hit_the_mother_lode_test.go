@@ -24,7 +24,7 @@ func TestHitTheMotherLodeMakesTreasuresOfTheDifference(t *testing.T) {
 			t.Parallel()
 
 			s := mainPhase([]string{"Hit the Mother Lode"}, lands("Mountain", 7)...)
-			s.Players[0].Library = tc.library
+			s.Players[0].Library = engine.NewLibrary(tc.library...)
 			g := mustGameChoosingAt(t, engine.DefaultChooser{}, s)
 
 			mustCastFromHandAndResolve(t, g)
