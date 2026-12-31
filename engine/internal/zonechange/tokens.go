@@ -1,6 +1,8 @@
 package zonechange
 
 import (
+	"fmt"
+
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
@@ -29,6 +31,23 @@ func CompileToken(token *model.OracleCard) (*cardtext.Entry, error) {
 		return nil, err
 	}
 	return cardtext.CompileToken(token), nil
+}
+
+// createReplacementTokens creates at once the tokens the replacement effects applied to the moves of an event have had their controllers create (614.6, 614.16).
+// One that can't be ([model.OracleCard.Check]) isn't created, which the game keeps as its fault.
+func createReplacementTokens(w *world.State, g Asks, creations []model.TokenCreation) {
+	var sets []Tokens
+	for _, c := range creations {
+		def, err := CompileToken(c.Token)
+		if err != nil {
+			g.KeepFault(fmt.Errorf("creating a token a replacement effect creates: %v", err))
+			continue
+		}
+		sets = append(sets, NewTokens(def, c.Player, c.Count, model.Entering{}))
+	}
+	if len(sets) > 0 {
+		CreateTokens(w, g, sets)
+	}
 }
 
 // CreateTokens creates the tokens of the sets at once (608.2f) and returns those that entered, those of each set in the order of the sets.

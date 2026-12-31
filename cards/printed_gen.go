@@ -453,6 +453,7 @@ func generatedNames() []string {
 		"Jurati, Cordial Queen",
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
+		"Kalitas, Traitor of Ghet",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
 		"Kappa Cannoneer",
@@ -4343,6 +4344,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Spacecraft"),
 		}, Oracle: "Whenever this Spacecraft enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)\n4+ | Flying"}, true
+	case "Kalitas, Traitor of Ghet":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kalitas, Traitor of Ghet",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Vampire", "Warrior"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Lifelink\nIf a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.\n{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas."}, true
 	case "Kang, Suspicious Captain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kang, Suspicious Captain",
@@ -11570,6 +11581,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 3,
 			Keywords:  []string{"Station"},
 			PTBox:     &model.PT{Power: 5, Toughness: 5},
+		}, true
+	case "Kalitas, Traitor of Ghet":
+		return printed{
+			Name: "Kalitas, Traitor of Ghet", Layout: "normal",
+			Faces:         []string{"Kalitas, Traitor of Ghet"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Lifelink"},
 		}, true
 	case "Kang, Suspicious Captain":
 		return printed{

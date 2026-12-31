@@ -52,6 +52,7 @@ type Asks interface {
 	knowing
 	goading
 	RemoveLeaverFromCombat(id model.ObjectID)                                // 506.4, 608.2h
+	KeepFault(err error)                                                     // a token a replacement was to create that can't be
 	OpponentBecameMonarchSince(p model.PlayerID, at cardtext.Timestamp) bool // 610.3
 }
 
@@ -137,6 +138,7 @@ func Move(w *world.State, g Asks, m objects.ZoneChange) model.LeftZone {
 	if left.To == model.ZoneLibrary {
 		putInLibraries(w, g, []arrival{{id: left.Became, at: s.event.Position}})
 	}
+	createReplacementTokens(w, g, s.event.Creates)
 	return left
 }
 
@@ -147,7 +149,8 @@ func Move(w *world.State, g Asks, m objects.ZoneChange) model.LeftZone {
 // once it has changed zones it is a new object, and the one given is gone (400.7).
 //
 // From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b). All that says how an object enters is settled
-// before any of them is made ([settle]), so that what enters with it changes none of it (614.12). The game settles as the batch closes.
+// before any of them is made ([settle]), so that what enters with it changes none of it (614.12). The tokens the replacement effects have created are created once the
+// moves are made, in the same batch (614.6). The game settles as the batch closes.
 func MoveAll(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZone {
 	if len(ms) == 0 {
 		return nil
@@ -227,7 +230,7 @@ func proposeAll(w *world.State, ms []objects.ZoneChange) []proposedZoneChange {
 	return proposed
 }
 
-// makeAll makes the zone changes of one event as settled, and returns what really happened, in their order.
+// makeAll makes the zone changes of one event as settled, then creates the tokens their replacement effects have created, and returns what really happened, in their order.
 func makeAll(w *world.State, g Asks, ms []objects.ZoneChange, settled []settledZoneChange, together []model.ObjectID) []model.LeftZone {
 	moved := make([]model.LeftZone, 0, len(ms))
 	var arrivals []arrival
@@ -250,6 +253,11 @@ func makeAll(w *world.State, g Asks, ms []objects.ZoneChange, settled []settledZ
 	}
 	putInLibraries(w, g, arrivals)
 	w.Objects.ForgetThoseThatStayed(together) // 303.4g, 400.7
+	var creations []model.TokenCreation
+	for i := range settled {
+		creations = append(creations, settled[i].event.Creates...)
+	}
+	createReplacementTokens(w, g, creations)
 	return moved
 }
 

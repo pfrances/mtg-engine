@@ -4449,6 +4449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kalitas, Traitor of Ghet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kang, Suspicious Captain": {
 		"commander": "legal",
 		"legacy": "legal",

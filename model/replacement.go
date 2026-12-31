@@ -113,6 +113,16 @@ type ProposedZoneChange struct {
 	Chosen Chosen
 	// ExiledThisWay marks a discard that the card's own replacement effect has exile it, for its linked ability (607.2b): madness's (702.35a).
 	ExiledThisWay bool
+	// Creates are the tokens the replacement effects applied to the move have their controllers create with it (614.6): "instead exile that card and create a 2/2 black
+	// Zombie creature token". They are created once the moves of the event are made, and their creation is itself an event ([ProposedTokens], 614.16).
+	Creates []TokenCreation
+}
+
+// TokenCreation is the creating of tokens of one definition by a player (111.2).
+type TokenCreation struct {
+	Player PlayerID
+	Token  *OracleCard
+	Count  int
 }
 
 // Affected returns the object that would move (616.1).
