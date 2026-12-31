@@ -9,6 +9,7 @@ Status: accepted. A prototype on `permanents` and `zonechange` passed its limits
 ## Decision
 
 - `engine/internal/world` holds `State`: the table of objects, the players, the turn, the layers, the batch, the store of continuous effects and the checks. A field enters it only if it is state no mechanic owns, or a package below must read it to compute a derived read; that several mechanics read something is no reason. An eighth field needs a new decision. `CanActAtSorcerySpeed` (117.1a, 307.1) is one of its derived reads, as casting, activating and the special actions ask it and it reads the turn and the stack alone. The derived reads count reads only, the methods a mechanic calls that answer from more than one use of the state, under 10: 8 today, `Record` and `End` being writes.
+- `turn.Turn` is state alone. What acts on it is above `world`, in two mechanics that keep nothing: `priority`, who has priority and what follows once all pass, and `turnbased`, what the game does by itself as a step begins or ends (703). A package whose state `State` holds makes no call upward unless a package below `world` needs it to (`eventbatch`, `replacement`, `continuous`).
 - A package below `world` never imports it: it takes its reads as an interface `*world.State` satisfies, and what it calls upward as an exported interface of its own: `eventbatch.Closing`, `replacement.Asks` and `continuous.Asks`.
 - A mechanic takes `*world.State` for the shared state, and declares one exported `Asks` for what it calls in other mechanics, in state `Game` holds, or of the driver. `permanents` and `zonechange` were the first. A function that takes no `Asks` asks no other mechanic to act.
 - `engine` implements every `Asks` on one type, `asks`, each method once. A mechanic never takes `*Game`.
@@ -29,6 +30,8 @@ A package below the mechanics that they all ask moves first, then the mechanics,
 - **Fake ports to test a mechanic alone.** Rules are tested through the public API with real cards (`docs/testing.md`).
 - **A limit of 25.** No rule gives the number, and it would have hidden the seam of 116.
 - **Reads moved below `world` to lower a count.** `Controls`, `Puttable` and the like take the state, so they would become methods of `State` or the read interfaces rejected above.
+- **The turn's machine below `world`, asked with an `Asks` of 20.** It would need what it reads and writes of the players, the objects, the layers and the batch as an interface or more parameters, which is its port under another name.
+- **Priority apart from the steps.** The mechanic holding the steps would call more than 20 methods, and 514.3a, one algorithm over both, would be cut across an ask in its middle.
 
 Open: direct calls between mechanics are step 11 of #613, outside this move.
 

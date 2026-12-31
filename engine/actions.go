@@ -11,6 +11,7 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/permanents"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/spellcast"
@@ -64,7 +65,7 @@ type Action struct {
 // A card that can be cast in several ways is listed once for each. [Game.Perform] does the action listed.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 func (g *Game) Actions(p model.PlayerID) []Action {
-	if !g.world.Turn.HasPriority((*turnPort)(g), p) {
+	if !priority.Has(&g.world, (*asks)(g), p) {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}

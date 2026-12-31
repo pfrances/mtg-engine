@@ -21,3 +21,21 @@ func (g *asks) RemoveWhatStoppedBeing() { g.combat.RemoveWhatStoppedBeing(&g.wor
 func (g *asks) WithdrawDeclaration(p model.PlayerID) bool {
 	return g.combat.Withdraw(&g.world, g, p)
 }
+
+func (g *asks) Declaring() bool { return g.combat.AwaitsDeclaration() }
+
+func (g *asks) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
+
+func (g *asks) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
+
+func (g *asks) EndCombat() { g.combat.End(&g.world) }
+
+func (g *asks) ForgetHistory() { g.combat.ForgetHistory() }
+
+func (g *asks) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration(&g.world, g) }
+
+func (g *asks) BeginBlockDeclaration() { g.combat.BeginBlockDeclaration(&g.world, g) }
+
+func (g *asks) BeginDamageStep() { g.combat.BeginDamageStep(&g.world) }
+
+func (g *asks) DealCombatDamage() { g.combat.DealCombatDamage(&g.world, g) }

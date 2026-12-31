@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
@@ -27,7 +28,7 @@ func (drawingHands) do(g *Game) error {
 	g.world.Players.ResetTurnTallies()               // they are drawn in no turn
 	g.permanents.ForgetTurnPermanents()              // and these enter in none
 	g.world.Layers.Changed()                         // what reads either is computed again
-	g.world.Turn.BeginStep((*turnPort)(g), model.StepUntap)
+	priority.BeginStep(&g.world, (*asks)(g), model.StepUntap)
 	return nil
 }
 
@@ -44,7 +45,7 @@ func (a startingAt) do(g *Game) error {
 	case a.step <= model.StepUpkeep && !g.world.Players.InGame(a.active):
 		beginNextTurn(g)
 	default:
-		g.world.Turn.BeginStep((*turnPort)(g), a.step)
+		priority.BeginStep(&g.world, (*asks)(g), a.step)
 	}
 	return nil
 }
@@ -107,7 +108,7 @@ func (a playingLand) do(g *Game) error {
 type passing struct{}
 
 func (passing) do(g *Game) error {
-	g.world.Turn.PassPriority((*turnPort)(g))
+	priority.Pass(&g.world, (*asks)(g))
 	return nil
 }
 

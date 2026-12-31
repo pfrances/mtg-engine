@@ -17,6 +17,7 @@ import (
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
@@ -1024,7 +1025,7 @@ func (r *resolution) EndCombatPhase() {
 	if r.over {
 		return
 	}
-	r.g.world.Turn.EndCombatPhase((*turnPort)(r.g))
+	priority.EndCombatPhase(&r.g.world, (*asks)(r.g))
 }
 
 func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {

@@ -16,12 +16,14 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/sagas"
 	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/triggering"
+	"mtg-engine/engine/internal/turnbased"
 	"mtg-engine/engine/internal/zonechange"
 )
 
@@ -45,11 +47,13 @@ var (
 	_ paying.Asks     = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)
 	_ phasing.Asks    = (*asks)(nil)
+	_ priority.Asks   = (*asks)(nil)
 	_ resolving.Asks  = (*asks)(nil)
 	_ sagas.Asks      = (*asks)(nil)
 	_ special.Asks    = (*asks)(nil)
 	_ statebased.Asks = (*asks)(nil)
 	_ targeting.Asks  = (*asks)(nil)
 	_ triggering.Asks = (*asks)(nil)
+	_ turnbased.Asks  = (*asks)(nil)
 	_ zonechange.Asks = (*asks)(nil)
 )

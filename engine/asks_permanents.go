@@ -55,3 +55,7 @@ func (g *asks) SupposeTapped(ids []model.ObjectID, read func()) {
 func (g *asks) Sacrifice(ids ...model.ObjectID) {
 	g.permanents.Sacrifice(g, ids...)
 }
+
+func (g *asks) ForgetTurnPermanents() { g.permanents.ForgetTurnPermanents() }
+
+func (g *asks) Untap(p model.PlayerID) { g.permanents.Untap(&g.world, g, p) }

@@ -21,3 +21,5 @@ func (g *asks) CanBeginFromHand(p model.PlayerID, id model.ObjectID) error {
 	_, err := g.casting.CanBegin(&g.world, g, p, id, nil)
 	return err
 }
+
+func (g *asks) ResetSpellsCast() { g.casting.ResetSpellsCast() }

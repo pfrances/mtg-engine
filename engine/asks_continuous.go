@@ -31,3 +31,5 @@ func (g *asks) CopyUntil(id model.ObjectID, you model.PlayerID, until model.Dura
 func (g *asks) UseUp(effect cardtext.EffectID) {
 	g.world.Effects.EndAt(&g.world, g, continuous.UsedUp(effect))
 }
+
+func (g *asks) EndEffectsAt(m continuous.Moment) { g.world.Effects.EndAt(&g.world, g, m) }

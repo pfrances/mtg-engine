@@ -39,3 +39,7 @@ func (g *asks) ForgetTriggersSince(n int) { g.triggers.ForgetSince(&g.world, n) 
 func (g *asks) TriggerReflexive(source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering) {
 	g.triggers.TriggerReflexive(&g.world, g, source, you, reflexive)
 }
+
+func (g *asks) CeaseWaitingTriggers() { g.triggers.CeaseWaiting() }
+
+func (g *asks) EndThisTurnAbilities() { g.triggers.EndThisTurnAbilities() }

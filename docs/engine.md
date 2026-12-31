@@ -60,12 +60,14 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `phasing` (502.1, 702.26): imports `eventbatch`, `objects`, `world`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
+- `priority` (117, 500.2-500.6, 500.11, 502.4, 508.8, 510.4, 514.3, 725.2, 800.4a): who has priority, and what follows once every player has passed: the stack resolves, or the step ends and the next one begins; imports `continuous`, `eventbatch`, `layers`, `replacement`, `world`.
 - `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`, `world`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `world`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `world`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`, `world`.
-- `turn` (117, 500-514, 725.2): imports `model` alone.
+- `turn` (117, 500-514, 725.2): the state of the turn alone, which `world` holds; imports `model` alone.
+- `turnbased` (703.4): what the game does by itself as a step begins or ends; imports `continuous`, `eventbatch`, `world`.
 - `zonechange` (111, 114, 400.7, 608.2h, 610.3, 707.10, 707.12): imports `internal/cardtext`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 
 `engine/internal/layers` is shared, the lowest of the shared packages: it computes the characteristics and controller of the game's objects in layers (613), keeps the order of timestamps they apply in (613.7) and counts the changes to what it reads, by which the game tells whether something is left to settle, in a type the shared state holds in a field. A change of a fact that moves often, such as a life total (`layers.Fact`), is counted only once a static ability has read it, so its writer tells them with `ChangedIfRead`, and the view notes the read. The mechanics name what it computes, an object's state, characteristics and rows, and the other shared packages import it. It imports only `model` and `internal/cardtext`, whose abilities an object has.
