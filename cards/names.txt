@@ -546,6 +546,7 @@ Mowu, Loyal Companion
 Mutavault
 Mutilate
 Mutual Destruction
+Myr Battlesphere
 Myr Galvanizer
 Myr Retriever
 Mystic Gate

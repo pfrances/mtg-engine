@@ -244,6 +244,9 @@ func (v sampleView) PlayerAttackedBy(ObjectID) (PlayerID, bool) {
 func (v sampleView) DefendingPlayer(ObjectID) (PlayerID, bool) {
 	return v.players[1], v.held
 }
+func (v sampleView) Attacked(ObjectID) (Recipient, bool) {
+	return RecipientPlayer(v.players[1]), v.held
+}
 func (v sampleView) Goaded(ObjectID) bool      { return v.held }
 func (v sampleView) Monarch() (PlayerID, bool) { return 0, v.held }
 func (sampleView) Paid() []ObjectID            { return nil }

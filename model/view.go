@@ -87,6 +87,9 @@ type View interface {
 	// DefendingPlayer returns the defending player for the creature: the player it attacks, or whose planeswalker it attacks, as a reselection has left it, or those it
 	// was attacking before it was removed from combat (508.5, 508.7). ok is false if it hasn't attacked this combat.
 	DefendingPlayer(creature ObjectID) (p PlayerID, ok bool)
+	// Attacked returns the player or planeswalker the creature is attacking (508.1b), or, for one that left the battlefield, was attacking as it left, its last known
+	// information (608.2h). ok is false if it attacks nothing: it isn't attacking, or the planeswalker it attacked was removed from combat (506.4c).
+	Attacked(creature ObjectID) (attacked Recipient, ok bool)
 	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
 	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
 	Goaded(creature ObjectID) bool

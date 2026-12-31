@@ -243,6 +243,13 @@ func (v *view) DefendingPlayer(creature model.ObjectID) (model.PlayerID, bool) {
 	return v.g.combat.DefendingPlayer(creature)
 }
 
+func (v *view) Attacked(creature model.ObjectID) (model.Recipient, bool) {
+	if v.over {
+		return model.Recipient{}, false
+	}
+	return v.g.combat.Attacked(creature)
+}
+
 func (v *view) Goaded(creature model.ObjectID) bool {
 	if v.over {
 		return false

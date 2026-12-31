@@ -5479,6 +5479,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Myr Battlesphere": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Myr Galvanizer": {
 		"commander": "legal",
 		"legacy": "legal",

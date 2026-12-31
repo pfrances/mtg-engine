@@ -556,6 +556,7 @@ func generatedNames() []string {
 		"Mutavault",
 		"Mutilate",
 		"Mutual Destruction",
+		"Myr Battlesphere",
 		"Myr Galvanizer",
 		"Myr Retriever",
 		"Mystic Gate",
@@ -5180,6 +5181,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "This spell has flash as long as you control a permanent with flash.\nAs an additional cost to cast this spell, sacrifice a creature.\nDestroy target creature."}, true
+	case "Myr Battlesphere":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Myr Battlesphere",
+			ManaCost:  model.ManaCost{Generic: 7},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Myr", "Construct"),
+			Power:     4,
+			Toughness: 7,
+		}, Oracle: "When this creature enters, create four 1/1 colorless Myr artifact creature tokens.\nWhenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking."}, true
 	case "Myr Galvanizer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Myr Galvanizer",
@@ -12176,6 +12186,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Mutual Destruction"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Myr Battlesphere":
+		return printed{
+			Name: "Myr Battlesphere", Layout: "normal",
+			Faces:     []string{"Myr Battlesphere"},
+			ManaValue: 7,
 		}, true
 	case "Myr Galvanizer":
 		return printed{
