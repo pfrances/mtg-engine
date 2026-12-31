@@ -5,11 +5,7 @@ import "mtg-engine/model"
 func grilkaWidowedWarrior() *model.OracleCard {
 	treasures := model.WheneverThat(model.DealCombatDamage(model.A(this()), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
 		return model.Do(func(ctx model.Ctx) {
-			n := 0
-			for d := range dealt.All {
-				n += d.Amount
-			}
-			ctx.CreateTokensAs(model.Entering{Tapped: true}, model.TreasureToken(), n)
+			ctx.CreateTokensAs(model.Entering{Tapped: true}, model.TreasureToken(), combatDamageDealt(dealt))
 		})
 	})
 	return model.Permanent(face("Grilka, Widowed Warrior", model.CopiableValues{

@@ -7,11 +7,7 @@ func professorHulk() *model.OracleCard {
 		Keywords: keywords(model.KeywordTrample),
 		Abilities: []model.Ability{
 			model.WheneverThat(model.DealCombatDamage(model.This(), model.APlayer()), model.DoThat(func(ctx model.Ctx, dealt model.List[model.CombatDamage]) {
-				n := 0
-				for d := range dealt.All {
-					n += d.Amount
-				}
-				ctx.Draw(n, ctx.You())
+				ctx.Draw(combatDamageDealt(dealt), ctx.You())
 			})).Paragraph(2),
 		},
 	}))

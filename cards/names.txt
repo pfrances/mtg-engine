@@ -1,3 +1,4 @@
+Abomination, World Ravager
 Abrade
 Academy Ruins
 Act of Treason
@@ -15,6 +16,7 @@ Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ambition's Cost
 Ambulatory Reactor
+Ancestral Communion
 Ancient Greenwarden
 Ancient Tomb
 Angel of Finality
@@ -26,6 +28,7 @@ Angelic Sleuth
 Anger
 Anguished Unmaking
 Anointed Procession
+Ant-Man, Elusive Avenger
 Anticipate
 Arachnogenesis
 Arasta of the Endless Web
@@ -78,7 +81,10 @@ Bishop of Wings
 Bite Down
 Bitter Reunion
 Bitter Triumph
+Black Bolt, Inhuman King
 Black Knight
+Black Market Connections
+Black Widow, Agile Avenger
 Blade of Selves
 Blasphemous Act
 Blighted Agent
@@ -113,6 +119,7 @@ Buried Ruin
 Burning Inquiry
 Canopy Vista
 Canyon Slough
+Captain America, Team Leader
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
@@ -196,6 +203,7 @@ Crucible of Fire
 Crumbling Necropolis
 Cryptbreaker
 Cryptic Command
+Crystal, Inhuman Princess
 Cultivate
 Cultivator's Caravan
 Curiosity Crafter
@@ -229,6 +237,7 @@ Devoted Druid
 Diabolic Edict
 Dimir Signet
 Diplomatic Relations
+Director Nick Fury
 Diregraf Colossus
 Disallow
 Dismantling Wave
@@ -277,6 +286,7 @@ Embrace Oblivion
 Emergency Regeneration
 Emeria Shepherd
 Endless Atlas
+Endless Ranks of HYDRA
 Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
@@ -302,7 +312,9 @@ Ezuri, Stalker of Spheres
 Fabled Passage
 Fact or Fiction
 Faithful Mending
+Falcon and Redwing
 Fall from Favor
+Fantastic Elasticity
 Far // Away
 Farseek
 Fateful Absence
@@ -323,6 +335,7 @@ Firebird, Blazing Ranger
 Fireblast
 Firemane Commando
 Firespitter Whelp
+Flame On!
 Flawless Maneuver
 Fleet Captain Christopher Pike
 Fleshbag Marauder
@@ -401,6 +414,7 @@ Grizzly Bears
 Growth Spiral
 Guardian Project
 Guinan, Ancient Advisor
+H.E.R.B.I.E., Lovable Robot
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
@@ -446,12 +460,15 @@ Infernal Idol
 Infinity Formula
 Ingenious Smith
 Inspiring Overseer
+Invisible Force Field
 Invoke the Divine
+Iron Man, Armored Avenger
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
 Isolated Chapel
+It's Clobberin' Time!
 Izzet Signet
 Jace, Multiverse Architect
 Jade Avenger
@@ -598,6 +615,7 @@ Myr Retriever
 Mystic Gate
 Mystic Monastery
 Nakia, Wakandan Operative
+Namor, Atlantean King
 Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex
@@ -648,6 +666,7 @@ Paradise Druid
 Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
+Path of Discovery
 Path to Exile
 Patriot, Shield Wielder
 Pavel Chekov, First Posting
@@ -679,6 +698,7 @@ Psychosis Crawler
 Pugnacious Hammerskull
 Pull from Tomorrow
 Qo'noS Quartermaster
+Quantum Misalignment
 Queen Mother Ramonda
 Queen's Diamond
 Radiant Fountain
@@ -697,6 +717,8 @@ Reclamation Specialist
 Reconnaissance Mission
 Reconnaissance Partition
 Reconstructed Thopter
+Recurring Insight
+Red Ghost, Intangible Genius
 Reflecting Pool
 Reg Barclay, Fidgety Fantasist
 Regal Imperiosaur
@@ -705,6 +727,7 @@ Rejuvenating Springs
 Relentless Drednok
 Reliquary Tower
 Remote Isle
+Rescue, Pepper Potts
 Research Thief
 Rest in Peace
 Restless Anchorage
@@ -771,10 +794,12 @@ Servant of the Scale
 Seven of Nine, Tertiary Adjunct
 Severed Legion
 Shamanic Revelation
+Shang-Chi and the Ten Rings
 Shared Animosity
 Shark Typhoon
 Shattered Landscape
 Shatterskull Smashing
+She-Hulk, Wallbreaker
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shimmer Dragon
@@ -890,6 +915,7 @@ Temple of the False God
 Temporal Tribulation
 Tendrils of Corruption
 Terminate
+Terramorph
 Terramorphic Expanse
 Terrian, World Tyrant
 Terror of Mount Velus
@@ -908,8 +934,10 @@ The Immortal Sun
 The Ninth Doctor
 The Promise of Kahless
 The Spear of Bashenga
+The Squadron Sinister
 The Sword of Kahless
 The Ur-Sphinx
+The Wasp, Winsome Avenger
 Thickest in the Thicket
 Thirst for Knowledge
 Thopter Fabricator
@@ -943,6 +971,7 @@ Tranquil Thicket
 Transguild Courier
 Transwarp Hub
 Treasure Nabber
+Tri-Sentinel, Act of Vengeance
 Tribble Cluster
 Trinisphere
 True Believer
@@ -978,6 +1007,7 @@ Unnatural Growth
 Unwinding Clock
 Utvara Hellkite
 Valentin, Dean of the Vein
+Valeria Richards, Precocious
 Valorous Stance
 Vampire Nighthawk
 Vanguard Seraph
@@ -1009,6 +1039,7 @@ Võx, Child of the Collective
 W'Kabi, Shield of the Nation
 Walking Ballista
 Wall of Omens
+War Machine, Avenging Arsenal
 War Room
 Warleader's Call
 Warstorm Surge
