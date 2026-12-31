@@ -88,12 +88,12 @@ func (g *activatingPort) Move(m objects.ZoneChange) model.LeftZone {
 }
 
 func (g *activatingPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choices.Options {
-	return targeting.Options((*targetingPort)(g), a, source, layers.ObjectState{}, you, x)
+	return targeting.Options(&g.world, (*asks)(g), a, source, layers.ObjectState{}, you, x)
 }
 
 func (g *activatingPort) Label(id model.ObjectID) string { return label((*Game)(g), id) }
 func (g *activatingPort) Announce(source model.ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) {
-	return targeting.Announce((*targetingPort)(g), source, layers.ObjectState{}, a, x, modes, targets, division, p)
+	return targeting.Announce(&g.world, (*asks)(g), source, layers.ObjectState{}, a, x, modes, targets, division, p)
 }
 
 func (g *activatingPort) CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
@@ -133,7 +133,7 @@ func (g *activatingPort) FormsFrom(id model.ObjectID) []model.Form {
 }
 
 func (g *activatingPort) SetChoices(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int) {
-	targeting.SetChoices((*targetingPort)(g), id, modes, targets, division)
+	targeting.SetChoices(&g.world, (*asks)(g), id, modes, targets, division)
 }
 
 func (g *activatingPort) RulesEffects() []rules.Effect { return rules.EffectsInForce(&g.world) }
@@ -157,7 +157,7 @@ func (g *activatingPort) ChooseX(p model.PlayerID, id model.ObjectID, values []i
 }
 
 func (g *activatingPort) ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
-	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
+	return targeting.ChooseAnnounced((*asks)(g), id, o, p)
 }
 
 func (g *activatingPort) CheckTap(id model.ObjectID) error {

@@ -4,6 +4,7 @@ import (
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/resolving"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
 )
 
@@ -21,6 +22,22 @@ type effectsView view
 
 func (v *effectsView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
 	return (*view)(v).matches(f, id)
+}
+
+// targetingView is a view as targeting asks it: a type of its own, so that the views cards are given have no such method.
+type targetingView view
+
+func (v *targetingView) Cards() model.View { return (*view)(v) }
+func (v *targetingView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
+	return (*view)(v).matches(f, id)
+}
+
+func (g *asks) Sight(source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) targeting.Sight {
+	return (*targetingView)((*Game)(g).viewAs(source, as, you, x))
+}
+
+func (g *asks) SightOf(id model.ObjectID) targeting.Sight {
+	return (*targetingView)((*Game)(g).viewOf(id))
 }
 
 func (g *asks) Matcher(source model.ObjectID, you model.PlayerID) continuous.ScopeMatcher {

@@ -13,6 +13,7 @@ import (
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/sagas"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/zonechange"
 )
@@ -34,6 +35,7 @@ var (
 	_ phasing.Asks    = (*asks)(nil)
 	_ resolving.Asks  = (*asks)(nil)
 	_ sagas.Asks      = (*asks)(nil)
+	_ targeting.Asks  = (*asks)(nil)
 	_ triggering.Asks = (*asks)(nil)
 	_ zonechange.Asks = (*asks)(nil)
 )

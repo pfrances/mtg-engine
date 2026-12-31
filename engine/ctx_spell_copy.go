@@ -23,8 +23,8 @@ func (r *resolution) copySpell(id model.ObjectID, newTargets bool) model.ObjectI
 	}
 	made := zonechange.CopySpell(&r.g.world, (*asks)(r.g), id, r.you, r.g.world.Objects.Object(id).CopiedCast())
 	if newTargets {
-		targeting.ChooseNewTargets((*targetingPort)(r.g), made, r.you)
+		targeting.ChooseNewTargets(&r.g.world, (*asks)(r.g), made, r.you)
 	}
-	targeting.RecordTargeted((*targetingPort)(r.g), made)
+	targeting.RecordTargeted(&r.g.world, (*asks)(r.g), made)
 	return made
 }

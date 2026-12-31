@@ -64,11 +64,11 @@ func (g *castingPort) ChooseX(p model.PlayerID, id model.ObjectID, values []int,
 }
 
 func (g *castingPort) AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) {
-	return targeting.Announce((*targetingPort)(g), id, as, ability, x, modes, targets, division, p)
+	return targeting.Announce(&g.world, (*asks)(g), id, as, ability, x, modes, targets, division, p)
 }
 
 func (g *castingPort) SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options {
-	return targeting.Options((*targetingPort)(g), a, source, as, you, x)
+	return targeting.Options(&g.world, (*asks)(g), a, source, as, you, x)
 }
 
 func (g *castingPort) IsAbility(id model.ObjectID) bool { return g.world.Objects.IsAbility(id) }
@@ -78,11 +78,11 @@ func (g *castingPort) NameableToPay(p model.PlayerID, id model.ObjectID, cost pa
 }
 
 func (g *castingPort) ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
-	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
+	return targeting.ChooseAnnounced((*asks)(g), id, o, p)
 }
 
 func (g *castingPort) RecordTargeted(id model.ObjectID) {
-	targeting.RecordTargeted((*targetingPort)(g), id)
+	targeting.RecordTargeted(&g.world, (*asks)(g), id)
 }
 
 func (g *castingPort) Affording(p model.PlayerID) func(id model.ObjectID, pay payment.Payment, x int) bool {

@@ -105,13 +105,13 @@ func (g *Game) Modes(id model.ObjectID) []int {
 	if !g.world.Objects.Known(id) {
 		return nil
 	}
-	return targeting.Modes((*targetingPort)(g), id, g.characteristics(id))
+	return targeting.Modes(&g.world, (*asks)(g), id, g.characteristics(id))
 }
 
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
 // nil for an object that isn't on the stack or has no target.
 func (g *Game) Targets(id model.ObjectID) []model.Target {
-	return targeting.Targets((*targetingPort)(g), id)
+	return targeting.Targets(&g.world, id)
 }
 
 // Causes returns the events that caused the triggered ability on the stack, of a card of a [Catalog], to trigger (603.2d); nil for a state trigger (603.8), which no event causes, or anything else.
