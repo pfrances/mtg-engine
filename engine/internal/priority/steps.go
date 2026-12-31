@@ -95,6 +95,7 @@ func beginTurn(w *world.State, g Asks) {
 	w.Players.ResetLandsPlayed(next) // 305.2
 	g.ResetSpellsCast()
 	w.Players.ResetTurnTallies() // the cards drawn and the life gains counted (603.2)
+	w.Objects.ForgetTurnMemory()
 	g.ForgetHistory()
 	g.ForgetTurnPermanents()
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.

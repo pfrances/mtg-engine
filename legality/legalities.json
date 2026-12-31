@@ -1209,6 +1209,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Captain America, Living Legend": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Captain America, Team Leader": {
 		"commander": "legal",
 		"legacy": "legal",

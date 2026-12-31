@@ -64,9 +64,17 @@ func IsSummoningSick(w *world.State, id model.ObjectID) bool {
 		!w.Players.ControlledSinceTurnBegan(w.Controller(id), w.Objects.Object(id).ControlledSinceTurn())
 }
 
-// SetTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it, what [SupposeTapped] supposes aside.
-// It untaps only to reverse a tapping (734.1), which no replacement effect applies to: a rule or effect that untaps goes through [Permanents.BecomeUntapped].
+// SetTapped taps or untaps the permanent (701.26a). It untaps only to reverse a tapping (734.1), which no replacement effect applies to and which takes back that the permanent
+// became tapped: a rule or effect that untaps goes through [Permanents.BecomeUntapped].
 func SetTapped(w *world.State, g eventbatch.Closing, id model.ObjectID, tapped bool) {
+	if !tapped && w.Objects.Object(id).Tapped() {
+		w.Objects.ForgetTapped(id)
+	}
+	changeTapped(w, g, id, tapped)
+}
+
+// changeTapped taps or untaps the permanent; every change to whether a permanent is tapped goes through it, what [SupposeTapped] supposes aside.
+func changeTapped(w *world.State, g eventbatch.Closing, id model.ObjectID, tapped bool) {
 	w.Batch.Begin() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer w.End(g)
 	defer w.Layers.Changed()
@@ -75,7 +83,7 @@ func SetTapped(w *world.State, g eventbatch.Closing, id model.ObjectID, tapped b
 	switch {
 	case !changes: // 603.2e
 	case tapped:
-		w.Record(model.Tapped{Object: id}, g)
+		w.Record(model.Tapped{Object: id, First: w.Objects.NoteTapped(id)}, g)
 	default:
 		w.Record(model.Untapped{Object: id, Step: w.Turn.Step(), Active: w.Turn.Active()}, g)
 	}
@@ -201,7 +209,7 @@ func (*Permanents) BecomeUntapped(w *world.State, g Asks, id model.ObjectID) {
 	case o.Counters.Of(model.CounterKindStun) > 0:
 		g.RemoveCounters(id, model.CounterKindStun, 1)
 	default:
-		SetTapped(w, g, id, false)
+		changeTapped(w, g, id, false)
 	}
 }
 

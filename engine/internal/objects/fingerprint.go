@@ -141,6 +141,14 @@ func (u abilityUses) fingerprint(w fingerprintWriter) {
 	w.Close()
 }
 
+// fingerprint writes what the game remembers of the turn about the object, nothing for one it remembers nothing about.
+func (m turnMemory) fingerprint(w fingerprintWriter) {
+	if m.tapped != 0 {
+		w.Text("tapped this turn")
+		w.Num(m.tapped)
+	}
+}
+
 // fingerprintChosen writes what the permanent chose, nothing for one that chose nothing.
 func fingerprintChosen(w valueWriter, c model.Chosen) {
 	if c != (model.Chosen{}) {
@@ -181,6 +189,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Flag(o.tapped)
 	w.Num(o.loyaltyActivatedTurn)
 	o.uses.fingerprint(w)
+	o.memory.fingerprint(w)
 	w.Num(o.exertedTurn)
 	w.Num(o.damage)
 	w.Flag(o.deathtouched)

@@ -129,6 +129,7 @@ func All() []*model.OracleCard {
 		burningInquiry(),
 		canopyVista(),
 		canyonSlough(),
+		captainAmericaLivingLegend(),
 		captainAmericaTeamLeader(),
 		captainJanewayEndgame(),
 		captainKirkBoldlyGoing(),

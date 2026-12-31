@@ -189,6 +189,15 @@ func BecomesTapped(o Objects) TriggerCondition[List[Tapped]] {
 	}, o)
 }
 
+// BecomesTappedForTheFirstTime is "[permanents] become tapped for the first time each turn": a permanent's first tapping of the turn, whether or not the ability was there
+// for it. One that entered tapped didn't become tapped (603.2e), and a new object hasn't been (400.7).
+func BecomesTappedForTheFirstTime(o Objects) TriggerCondition[List[Tapped]] {
+	return BecomesTapped(o).seeingOnly(func(_ View, e Event) bool {
+		tapped, ok := e.(Tapped)
+		return ok && tapped.First
+	})
+}
+
 // BecomesUntapped is "[permanents] become untapped" (603.2e), each as it does.
 func BecomesUntapped(o Objects) TriggerCondition[List[Untapped]] {
 	return occurrences(func(v View, e Untapped) (k key, _ Untapped, ok bool) {

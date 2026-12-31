@@ -129,6 +129,7 @@ func generatedNames() []string {
 		"Burning Inquiry",
 		"Canopy Vista",
 		"Canyon Slough",
+		"Captain America, Living Legend",
 		"Captain America, Team Leader",
 		"Captain Janeway, Endgame",
 		"Captain Kirk, Boldly Going",
@@ -2015,6 +2016,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Swamp", "Mountain"),
 		}, Oracle: "({T}: Add {B} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Captain America, Living Legend":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Captain America, Living Legend",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Soldier", "Hero"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Vigilance\nWhenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it."}, true
 	case "Captain America, Team Leader":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Captain America, Team Leader",
@@ -10151,6 +10162,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Canyon Slough"},
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Captain America, Living Legend":
+		return printed{
+			Name: "Captain America, Living Legend", Layout: "normal",
+			Faces:         []string{"Captain America, Living Legend"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Captain America, Team Leader":
 		return printed{

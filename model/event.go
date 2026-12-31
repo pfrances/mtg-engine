@@ -59,6 +59,8 @@ type Transformed struct {
 // Tapped is a permanent becoming tapped, which only an untapped one does (603.2e).
 type Tapped struct {
 	Object ObjectID
+	// First reports whether it is the first time the permanent becomes tapped this turn.
+	First bool
 }
 
 // Untapped is a permanent becoming untapped, which only a tapped one does (603.2e).

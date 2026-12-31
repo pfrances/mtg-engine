@@ -638,6 +638,7 @@ func (w *writer) event(e model.Event) {
 	case model.Tapped:
 		w.text("tapped")
 		w.num(int(e.Object))
+		w.flag(e.First)
 	case model.Exerted:
 		w.text("exerted")
 		w.num(int(e.Object))
