@@ -287,3 +287,56 @@ func TestRule113_6_ALandInHandWithoutAGrantedAbilityHasNothingToActivate(t *test
 		t.Errorf("Actions(0) offers %+v of the Forest, want nothing", got)
 	}
 }
+
+// TestRule702_29c_OnlyACardDiscardedToPayForCyclingIsCycled checks 702.29c: Drannith Healer's "whenever you cycle another card" triggers on the Hystrodon's
+// cycling, and not on the channel ability of Twinshot Sniper, which discards its card as a cost and isn't a cycling ability.
+func TestRule702_29c_OnlyACardDiscardedToPayForCyclingIsCycled(t *testing.T) {
+	t.Parallel()
+
+	healer := model.Permanent(model.CopiableValues{
+		Name:     "Drannith Healer",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Cleric"), Power: 2, Toughness: 2,
+		Abilities: []model.Ability{
+			model.Whenever(model.Cycles(model.You(), model.A(model.ObjectFilter{Another: true})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })),
+			model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 1}}),
+		},
+	})
+	twoDamage := model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) })
+	sniper := model.Permanent(model.CopiableValues{
+		Name:     "Twinshot Sniper",
+		ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Goblin", "Archer"), Power: 2, Toughness: 3,
+		Keywords: model.NewKeywordSet(model.KeywordReach),
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), twoDamage),
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}, DiscardSelf: true}, Effect: twoDamage},
+		},
+	})
+	for _, tc := range []struct {
+		card    string
+		ability int
+		choices engine.CastChoices
+		life    int
+	}{
+		{card: hystrodon, ability: 0, life: 21},
+		{card: "Twinshot Sniper", ability: 1, choices: engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}, life: 20},
+	} {
+		t.Run(tc.card, func(t *testing.T) {
+			t.Parallel()
+
+			s := cyclingStart(tc.card)
+			s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Drannith Healer"})
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, healer, sniper)}, s)
+
+			if err := g.ActivateAbility(0, inHand(t, g, 0, tc.card), tc.ability, tc.choices); err != nil {
+				t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", tc.card, err)
+			}
+			resolveStack(t, g)
+
+			if player, _ := g.Player(0); player.Life != tc.life {
+				t.Errorf("Player(0).Life = %d, want %d", player.Life, tc.life)
+			}
+		})
+	}
+}

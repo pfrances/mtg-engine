@@ -47,6 +47,8 @@ type Cost struct {
 	SacrificeSelf bool
 	// DiscardSelf is "Discard this card" (701.9a), which only a card in a hand can pay: an activated ability with it functions there alone (113.6j).
 	DiscardSelf bool
+	// Cycling marks the cost as that of a cycling ability: discarding the card to pay it is cycling it (702.29c, 702.29f).
+	Cycling bool
 	// ExileFromGraveyard is "Exile this card from your graveyard" (701.13a), which only a card in a graveyard can pay: an activated ability with it functions there alone
 	// (113.6j, 113.6m).
 	ExileFromGraveyard bool

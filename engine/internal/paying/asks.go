@@ -38,7 +38,7 @@ type permanentUsing interface {
 
 // costActing is what the parts of a cost that are acts, and the damage of a mana ability, ask (118, 601.2h, 605.3b).
 type costActing interface {
-	Discard(ids ...model.ObjectID)
+	Discard(ids ...model.ObjectID) []model.LeftZone
 	Sacrifice(ids ...model.ObjectID)
 	ReturnToHand(ids ...model.ObjectID)
 	Move(m objects.ZoneChange) model.LeftZone

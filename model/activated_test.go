@@ -42,7 +42,7 @@ func TestRule702_29a_CyclingDiscardsItsCardToDrawACard(t *testing.T) {
 	mana := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}} // Dissenter's Deliverance
 	got := model.Cycling(model.Cost{Mana: mana})
 
-	if want := (shape{cost: model.Cost{Mana: mana, DiscardSelf: true}, keyword: model.KeywordCycling}); shapeOf(got) != want {
+	if want := (shape{cost: model.Cost{Mana: mana, DiscardSelf: true, Cycling: true}, keyword: model.KeywordCycling}); shapeOf(got) != want {
 		t.Errorf("Cycling() = %+v, want %+v", shapeOf(got), want)
 	}
 	ctx := &recordingCtx{}

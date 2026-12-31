@@ -7109,6 +7109,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shark Typhoon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shattered Landscape": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -719,6 +719,7 @@ func generatedNames() []string {
 		"Severed Legion",
 		"Shamanic Revelation",
 		"Shared Animosity",
+		"Shark Typhoon",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
@@ -6397,6 +6398,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."}, true
+	case "Shark Typhoon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shark Typhoon",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever you cast a noncreature spell, create an X/X blue Shark creature token with flying, where X is that spell's mana value.\nCycling {X}{1}{U} ({X}{1}{U}, Discard this card: Draw a card.)\nWhen you cycle this card, create an X/X blue Shark creature token with flying."}, true
 	case "Shattered Landscape":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Shattered Landscape",
@@ -13353,6 +13360,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Shared Animosity"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Shark Typhoon":
+		return printed{
+			Name: "Shark Typhoon", Layout: "normal",
+			Faces:         []string{"Shark Typhoon"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Shattered Landscape":
 		return printed{

@@ -219,7 +219,11 @@ func PayCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay pa
 		g.PutCountersOn(p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
 	g.RemoveChosenCounters(pay.Removed())
-	g.Discard(pay.Discarded(id)...)    // 701.9a
+	for _, discarded := range g.Discard(pay.Discarded(id)...) { // 701.9a
+		if cost.Cycling && discarded.Object == id {
+			w.Record(model.Cycled{Player: p, Card: discarded.Became, X: x}, g) // 702.29c
+		}
+	}
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
 	g.ReturnToHand(pay.Returned()...)  // 400.3
 	if cost.ExileFromGraveyard {

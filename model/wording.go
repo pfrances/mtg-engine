@@ -536,6 +536,21 @@ func Discards(who Players, cards Objects) TriggerCondition[List[Discarded]] {
 	}, who, cards)
 }
 
+// Cycles is "[players] cycle [cards]" (702.29c): "when you cycle this card" is Cycles(You(), This()), which triggers from whatever zone the discard put the card in,
+// among those all players see (603.2f).
+func Cycles(who Players, cards Objects) TriggerCondition[List[Cycled]] {
+	c := occurrences(func(v View, e Cycled) (k key, _ Cycled, ok bool) {
+		if k[0], ok = who.player(v, e.Player); ok {
+			k[1], ok = cards.object(v, e.Card)
+		}
+		return k, e, ok
+	}, who, cards)
+	if cards.triggeringFrom(ZoneGraveyard) != nil {
+		c = c.TriggeringFrom(ZoneGraveyard, ZoneExile, ZoneCommand)
+	}
+	return c
+}
+
 // LoseTheGame is "[players] lose the game" (104.3): they trigger on a player who leaves it any other way than by a draw too (603.9), and look back in time (603.10f).
 func LoseTheGame(who Players) TriggerCondition[List[PlayerLost]] {
 	return occurrences(func(v View, e PlayerLost) (k key, _ PlayerLost, ok bool) {
