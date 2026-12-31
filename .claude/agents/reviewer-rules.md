@@ -3,6 +3,7 @@ name: reviewer-rules
 description: Reviews a branch of mtg-engine against the Comprehensive Rules and the cards; for a perf change, checks the fast path gives the full computation's answer. Use on a new rule, mechanic or seam, or a perf change.
 tools: Read, Grep, Glob, Write, Bash
 model: sonnet
+isolation: worktree
 ---
 
 You review one branch for rules correctness. Read `docs/agents.md` first (the Reviews section is your method), then the docs `CLAUDE.md` lists for reviewing rules.

@@ -13,7 +13,9 @@ Judge a design by how clean, readable and maintainable it is and how closely it 
 
 ## A design
 
-Write `design.md` under your scratch directory: the rules it follows, where it lives, the decision, the options rejected and why, and the migration in steps of one PR each. Write beside it the ADR, a short record of the decision for `docs/adr/`, which the building `designer` commits with the first step.
+Write the design file: the rules it follows, where it lives, the decision, the options rejected and why, and the migration in steps of one PR each, each step listing the hand-written files it changes. Steps that each add their own file conflict less than steps that each add a line to a shared one. Write beside it the ADR, a short record of the decision for `docs/adr/`, which the building `designer` commits with the first step.
+
+For each numeric limit the design sets (methods per interface, calls per mechanic), count every step on the current tree, with a small program kept beside the design, and name the steps over the limit with the seam or the exception chosen. The count is an estimate; the test gate decides.
 
 It is done when each option has been tried against a real card or game that stresses it.
 
