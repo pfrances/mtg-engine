@@ -260,7 +260,7 @@ func TestRule603_10a_AnAbilityThatLooksBackSeesAGoadedCreatureDie(t *testing.T) 
 
 // goadStart is a start of player 0's main phase, among players who each have a library to draw from, with the battlefield.
 func goadStart(players int, battlefield ...engine.Permanent) engine.Start {
-	s := startAt(model.StepPrecombatMain, battlefield...)
+	s := startInMainPhase(battlefield...)
 	for len(s.Players) < players {
 		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island")})
 	}

@@ -285,7 +285,7 @@ func morphStart(n int, others ...engine.Permanent) engine.Start {
 	for range n {
 		others = append(others, engine.Permanent{Card: "Mountain"})
 	}
-	s := startAt(model.StepPrecombatMain, others...)
+	s := startInMainPhase(others...)
 	s.Players[0].Hand = []string{akroma}
 	return s
 }
