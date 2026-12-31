@@ -348,6 +348,25 @@ func TestPrePushDeletedRef(t *testing.T) {
 	}
 }
 
+// TestPercommitRecordsItsTime runs percommit.sh green then red: each run adds a line giving
+// its range, its count of commits, its wall time, the machine's load and its outcome.
+func TestPercommitRecordsItsTime(t *testing.T) {
+	t.Parallel()
+	v := newVerifying(t)
+	log := filepath.Join(t.TempDir(), "made", "percommit.log")
+	v.percommit("MTG_PERCOMMIT_LOG=" + log)
+	v.percommit("MTG_PERCOMMIT_LOG="+log, "FAKE_FAIL=lint", "FAKE_GO=go2")
+
+	got, err := os.ReadFile(filepath.Clean(log))
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := `\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ range=HEAD~1\.\.HEAD commits=1 wall=\d+s load=[\d.]+ `
+	if want := "^" + line + "ok\n" + line + "FAIL\n$"; !regexp.MustCompile(want).Match(got) {
+		t.Errorf("percommit.sh logged %q, want to match %q", got, want)
+	}
+}
+
 // TestVerifiedRecordCoversTheTestsVariables checks that each environment variable a test reads to
 // decide what it does is one verified-record.sh names a record by.
 func TestVerifiedRecordCoversTheTestsVariables(t *testing.T) {

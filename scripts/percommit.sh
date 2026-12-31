@@ -10,6 +10,8 @@
 # whose tree passed these checks before, with the same tools (scripts/verified-record.sh), is
 # not checked again, and its line says so. The pre-push hook runs this script on the commit each
 # pushed ref points at, so it finds what was checked here.
+# Each run adds a line to $MTG_PERCOMMIT_LOG, by default mtg-engine/percommit.log in the user's
+# cache directory: its range, commits, wall time, the load average at its end and its outcome.
 # Exits non-zero when a commit fails. Run it from any worktree of the repo.
 set -uo pipefail
 
@@ -76,4 +78,10 @@ for sha in $shas; do
 		red "$line"
 	fi
 done
+history=${MTG_PERCOMMIT_LOG:-${XDG_CACHE_HOME:-$HOME/.cache}/mtg-engine/percommit.log}
+outcome=ok
+[ "$failed" = 0 ] || outcome=FAIL
+read -r load _ </proc/loadavg || load=0
+mkdir -p "$(dirname "$history")" &&
+	echo "$(date -u +%FT%TZ) range=$1 commits=$(wc -w <<<"$shas") wall=${SECONDS}s load=$load $outcome" >>"$history"
 exit "$failed"

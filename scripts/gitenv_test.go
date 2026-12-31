@@ -14,7 +14,7 @@ import (
 // pre-push hook's task check running these tests: inherited, they would send the git commands
 // meant for a fixture to the repository being pushed. percommit.sh, which the pre-push hook runs,
 // finds no place to record a passed tree, so that no fixture's run is skipped or kept, unless
-// extra names one.
+// extra names one. Its time is logged nowhere, likewise.
 func isolatedEnv(extra ...string) []string {
 	var env []string
 	for _, kv := range os.Environ() {
@@ -22,7 +22,7 @@ func isolatedEnv(extra ...string) []string {
 			env = append(env, kv)
 		}
 	}
-	return append(append(env, "MTG_VERIFIED_DIR=/dev/null/none"), extra...)
+	return append(append(env, "MTG_VERIFIED_DIR=/dev/null/none", "MTG_PERCOMMIT_LOG=/dev/null"), extra...)
 }
 
 // git runs git in dir with isolatedEnv and returns its output, failing the test when it fails.
