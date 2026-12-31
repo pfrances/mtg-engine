@@ -15,7 +15,7 @@ func TestLilianaTheLastHopeEmblemCreatesZombiesAtYourEndStep(t *testing.T) {
 	library := []string{"Swamp", "Swamp", "Swamp"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Liliana, the Last Hope", Counters: model.CountersOf(model.CounterKindLoyalty, 7)}},
 	})
 

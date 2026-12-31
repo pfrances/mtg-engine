@@ -11,7 +11,7 @@ import (
 func battlefrontStart(card string) engine.Start {
 	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Battlefield: []engine.Permanent{{Card: card}, {Card: "Grizzly Bears"}}}
 	for range 3 {
-		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island", "Island", "Island"}})
+		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island", "Island", "Island")})
 	}
 	return s
 }

@@ -16,7 +16,7 @@ func TestCrypticCommandDoesTheTwoModesChosen(t *testing.T) {
 	s := func() engine.Start {
 		return engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
-			Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Grizzly Bears", "Cryptic Command"}, Library: []string{"Island"}}, {Life: 20}},
+			Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Grizzly Bears", "Cryptic Command"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 			Battlefield: append(permanentsNamed("Island", "Island", "Island", "Island", "Forest", "Forest", "Grizzly Bears", "Llanowar Elves"),
 				engine.Permanent{Card: "Hill Giant", Owner: 1, EnteredUnder: 1}),
 		}

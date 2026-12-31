@@ -14,7 +14,7 @@ func TestWolfsbaneGetsPlusTwoPlusTwoOnlyOnceEachTurn(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest"}}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Forest"}}, 6), engine.Permanent{Card: "Wolfsbane, Highland Hero"}),
 	})
 	wolfsbane := mustPermanentNamed(t, g, 0, "Wolfsbane, Highland Hero").ID

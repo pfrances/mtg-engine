@@ -56,7 +56,7 @@ func islandsGame(t *testing.T, turn, library int) *engine.Game {
 	}
 	g, err := engine.NewGameAt(cfg, engine.Start{
 		Turn: turn, Active: 0, Step: model.StepUpkeep,
-		Players: []engine.PlayerStart{{Life: 20, Library: times(library, "Island")}, {Life: 20, Library: times(library, "Island")}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(times(library, "Island")...)}, {Life: 20, Library: engine.NewLibrary(times(library, "Island")...)}},
 	})
 	if err != nil {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
@@ -87,7 +87,7 @@ func TestPlayStopsWithMorePermanentsThanGiven(t *testing.T) {
 	forests := []string{"Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}
 	g, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, engine.Start{
 		Turn: 13, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: times(60, "Forest")}, {Life: 20, Library: times(60, "Forest")}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(times(60, "Forest")...)}, {Life: 20, Library: engine.NewLibrary(times(60, "Forest")...)}},
 		Battlefield: append(owned(0, forests...), owned(0, "Scute Swarm")...),
 	})
 	if err != nil {

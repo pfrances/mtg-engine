@@ -15,7 +15,7 @@ func TestSkrelvsHiveMakesAMiteAtYourUpkeepForALife(t *testing.T) {
 	library := []string{"Plains", "Plains", "Plains"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: append(permanentsNamed("Skrelv's Hive"), opponents("Grizzly Bears")...),
 	})
 
@@ -44,7 +44,7 @@ func TestSkrelvsHivesMiteCantBlock(t *testing.T) {
 	library := []string{"Plains", "Plains", "Plains"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: append(permanentsNamed("Skrelv's Hive"), opponents("Grizzly Bears")...),
 	})
 	mustPassTo(t, g, 6, model.StepDeclareAttackers)

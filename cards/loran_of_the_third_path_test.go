@@ -47,7 +47,7 @@ func TestLoranHasItsControllerAndAnOpponentDraw(t *testing.T) {
 
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Active: active, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Library: []string{"Forest"}}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 				Battlefield: permanentsNamed("Loran of the Third Path"),
 			})
 			if active != 0 {

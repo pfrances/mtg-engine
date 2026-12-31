@@ -46,7 +46,7 @@ type PlayerStart struct {
 	// Counters are the counters the player has (122.1), poison counters included (122.1f).
 	Counters model.Counters
 	// Library names the cards of the player's library from the bottom up, the last one on top, which they draw next (121.1), as [Game.Library] lists them. It isn't shuffled.
-	Library []string
+	Library Library
 	// Hand names the cards in the player's hand.
 	Hand []string
 	// Graveyard names the cards of the player's graveyard from the bottom up, the last one on top (404.1).
@@ -378,24 +378,35 @@ func noteSummoningSickness(g *Game, s Start) error {
 	return nil
 }
 
-// putPlayer gives player p their life total and counters, and puts their cards in their zones, each list from its first card.
+// putPlayer gives player p their life total and counters, and puts their cards in their zones, their library first, then each list from its first card.
 func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
 	g.world.Players.StartWithLife(p, ps.Life)
 	g.world.Layers.ChangedIfRead(layers.LifeTotals)
 	g.world.Players.StartWithCounters(p, ps.Counters)
+	if err := putLibrary(g, p, ps.Library); err != nil {
+		return err
+	}
 	zones := []struct {
 		name  string
 		zone  model.Zone
 		cards []string
-	}{{"library", model.ZoneLibrary, ps.Library}, {"hand", model.ZoneHand, ps.Hand}, {"graveyard", model.ZoneGraveyard, ps.Graveyard}, {"exile", model.ZoneExile, ps.Exile}}
+	}{{"hand", model.ZoneHand, ps.Hand}, {"graveyard", model.ZoneGraveyard, ps.Graveyard}, {"exile", model.ZoneExile, ps.Exile}}
 	for _, z := range zones {
-		for _, name := range z.cards {
-			def, ok := g.catalog.lookup(name)
-			if !ok {
-				return fmt.Errorf("%s card %s: %w", z.name, name, ErrUnknownCard)
-			}
-			zonechange.PutCard(&g.world, g.world.Objects.NewCard(def, p, false), z.zone, p)
+		if err := putCards(g, p, z.zone, z.name, z.cards); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// putCards puts new cards of the names, which player p owns, on top of the zone in turn; zoneName names it in the error for a card the catalog doesn't hold.
+func putCards(g *Game, p model.PlayerID, zone model.Zone, zoneName string, names []string) error {
+	for _, name := range names {
+		def, ok := g.catalog.lookup(name)
+		if !ok {
+			return fmt.Errorf("%s card %s: %w", zoneName, name, ErrUnknownCard)
+		}
+		zonechange.PutCard(&g.world, g.world.Objects.NewCard(def, p, false), zone, p)
 	}
 	return nil
 }

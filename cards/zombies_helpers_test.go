@@ -54,7 +54,7 @@ func assimilated(t *testing.T, card string) *engine.Game {
 
 	s := routStart(permanentsNamed("Island", "Plains", "Plains", "Plains", "Plains", "Plains")...) // the Gift takes {4}{U}, Rout {3}{W}{W}
 	s.Players[0].Hand = append(s.Players[0].Hand, "Gift of Perfection")
-	s.Players[1].Library = []string{card, "Forest"}
+	s.Players[1].Library = engine.NewLibrary(card, "Forest")
 	g := mustGameAt(t, s)
 	mustCastAndResolve(t, g, "Gift of Perfection")
 	return g

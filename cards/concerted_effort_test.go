@@ -64,7 +64,7 @@ func TestConcertedEffortSharesAtAnOpponentsUpkeep(t *testing.T) {
 
 	lib := []string{"Island", "Island"}
 	g := mustGameAt(t, engine.Start{
-		Turn: 3, Step: model.StepEnd, Players: []engine.PlayerStart{{Life: 20, Library: lib}, {Life: 20, Library: lib}},
+		Turn: 3, Step: model.StepEnd, Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(lib...)}, {Life: 20, Library: engine.NewLibrary(lib...)}},
 		Battlefield: []engine.Permanent{{Card: "Concerted Effort"}, {Card: "Grizzly Bears"}, {Card: "Serra Angel"}},
 	})
 
@@ -101,7 +101,7 @@ func mustUpkeepWithConcertedEffort(t *testing.T, permanents, hand, defender []st
 	t.Helper()
 
 	lib := []string{"Island", "Island"}
-	s := engine.Start{Turn: 3, Active: 1, Step: model.StepEnd, Players: []engine.PlayerStart{{Life: 20, Library: lib, Hand: hand}, {Life: 20, Library: lib}}}
+	s := engine.Start{Turn: 3, Active: 1, Step: model.StepEnd, Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(lib...), Hand: hand}, {Life: 20, Library: engine.NewLibrary(lib...)}}}
 	s.Battlefield = []engine.Permanent{{Card: "Concerted Effort"}}
 	for _, name := range permanents {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})

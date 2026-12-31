@@ -11,7 +11,7 @@ import (
 func augurStart(top string, others ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island", top}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", top)}, {Life: 20}},
 		Battlefield: permanentsNamed(append([]string{"Augur of Autumn", "Forest", "Forest"}, others...)...),
 	}
 }

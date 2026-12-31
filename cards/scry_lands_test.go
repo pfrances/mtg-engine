@@ -33,7 +33,7 @@ func TestScryLandEntersTappedAndScriesOne(t *testing.T) {
 
 			g := mustGameChoosingAt(t, bottomer{}, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players: []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: []string{"Forest", "Island"}}, {Life: 20}},
+				Players: []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: engine.NewLibrary("Forest", "Island")}, {Life: 20}},
 			})
 
 			id, err := g.PlayLand(0, g.Hand(0)[0])

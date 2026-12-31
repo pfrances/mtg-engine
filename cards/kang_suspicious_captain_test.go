@@ -17,8 +17,8 @@ func TestKangAndItsTargetAreGoadedWhileYouControlKang(t *testing.T) {
 	library := []string{"Island", "Island", "Island"}
 	s := searchStart("Kang, Suspicious Captain")
 	s.Players[0].Hand = append(s.Players[0].Hand, "Beast Within")
-	s.Players[0].Library, s.Players[1].Library = library, library
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: library})
+	s.Players[0].Library, s.Players[1].Library = engine.NewLibrary(library...), engine.NewLibrary(library...)
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary(library...)})
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Mountain"}, engine.Permanent{Card: "Darksteel Myr"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1})
 	g := mustGameAt(t, s)
 	bears, myr := g.Permanents(1)[0], mustPermanentNamed(t, g, 0, "Darksteel Myr")
@@ -59,7 +59,7 @@ func TestKangPutsOneCounterForAllTheGoadedCreaturesThatAttack(t *testing.T) {
 	t.Parallel()
 
 	s := searchStart("Beast Within")
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island"}})
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")})
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Koloth, Tribble Hunter"}, engine.Permanent{Card: "Kang, Suspicious Captain"})
 	var offered []string
 	g := mustGameChoosingAt(t, seeingTargets{&offered}, s)

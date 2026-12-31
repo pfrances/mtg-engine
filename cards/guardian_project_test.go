@@ -30,7 +30,7 @@ func TestGuardianProjectDrawsForACreatureOfANameTheControllerHasNowhere(t *testi
 
 			s := engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Grizzly Bears"}, Library: []string{"Island"}, Graveyard: tc.graveyard}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Grizzly Bears"}, Library: engine.NewLibrary("Island"), Graveyard: tc.graveyard}, {Life: 20}},
 				Battlefield: permanentsNamed("Guardian Project", "Forest", "Forest"),
 			}
 			s.Battlefield = append(s.Battlefield, permanentsNamed(tc.permanent...)...)
@@ -56,7 +56,7 @@ func TestGuardianProjectDrawsNothingForAToken(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"History of Benalia"}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"History of Benalia"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: permanentsNamed("Guardian Project", "Plains", "Plains", "Plains"),
 	})
 

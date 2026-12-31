@@ -496,7 +496,7 @@ func TestChecksChoicesTellOfAnOptionTheAskedPlayerDoesntSee(t *testing.T) {
 				}
 				told++
 			}}
-			player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Hill Giant", "Grizzly Bears"}, Hand: []string{"Forest", "Hill Giant"}}
+			player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Hill Giant", "Grizzly Bears"), Hand: []string{"Forest", "Hill Giant"}}
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, instant("Test Choosing", model.Do(tc.effect))), Checks: checks},
 				engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}})
 			mustCastWith(t, g, 0, "Test Choosing", engine.CastChoices{})

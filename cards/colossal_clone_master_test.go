@@ -47,7 +47,7 @@ func TestColossalCloneMasterKeepsTheAbilitiesOfTheCreatureCopied(t *testing.T) {
 
 	g := mustGameChoosingAt(t, copying{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Colossal Clone Master"}, Library: []string{"Mountain"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Colossal Clone Master"}, Library: engine.NewLibrary("Mountain")}, {Life: 20}},
 		Battlefield: permanentsNamed("Wall of Omens", "Island", "Island", "Island", "Forest", "Forest", "Forest"),
 	})
 	mustCastFromHandAndResolve(t, g)

@@ -18,8 +18,8 @@ func TestEchoOfEonsFlashedBackShufflesEveryHandAndGraveyardAndDrawsSeven(t *test
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Hill Giant"}, Graveyard: []string{echo, "Grizzly Bears"}, Library: forests},
-			{Life: 20, Hand: []string{"Forest"}, Graveyard: []string{"Hill Giant"}, Library: forests},
+			{Life: 20, Hand: []string{"Hill Giant"}, Graveyard: []string{echo, "Grizzly Bears"}, Library: engine.NewLibrary(forests...)},
+			{Life: 20, Hand: []string{"Forest"}, Graveyard: []string{"Hill Giant"}, Library: engine.NewLibrary(forests...)},
 		},
 		Battlefield: permanentsNamed("Island", "Island", "Island"),
 	})

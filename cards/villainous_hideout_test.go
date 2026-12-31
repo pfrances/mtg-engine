@@ -13,7 +13,7 @@ func TestVillainousHideoutHasAVillainConniveAsASorcery(t *testing.T) {
 
 	start := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Grizzly Bears"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Grizzly Bears")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Villainous Hideout"}, {Card: "Kang, Temporal Tyrant"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}},
 	}
 	g := mustGameAt(t, start)

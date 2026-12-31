@@ -93,8 +93,8 @@ func rightOfVengeanceStart() engine.Start {
 	return engine.Start{
 		Turn: 4, Active: 1, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Right of Vengeance"}, Library: []string{"Plains", "Plains"}},
-			{Life: 20, Library: []string{"Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Right of Vengeance"}, Library: engine.NewLibrary("Plains", "Plains")},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"},

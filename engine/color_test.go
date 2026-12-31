@@ -16,7 +16,7 @@ func TestRule105_3_ANewColorReplacesThePreviousOnesUntilTheEffectEnds(t *testing
 
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Turn to Frog"}, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Turn to Frog"}, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{{Card: "Island"}, {Card: "Island"}, {Card: "Hill Giant", Owner: 1, EnteredUnder: 1}},
 	})
 	giant := g.Permanents(1)[0]
@@ -45,8 +45,8 @@ func TestRule604_3_AColorDefiningAbilityFunctionsInEveryZone(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{courier, courier}, Library: []string{courier}, Graveyard: []string{courier}, Exile: []string{courier}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{courier, courier}, Library: engine.NewLibrary(courier), Graveyard: []string{courier}, Exile: []string{courier}},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: courier}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}},
 	})
@@ -85,7 +85,7 @@ func TestRule613_3_AColorDefiningAbilityAppliesBeforeTheOtherEffectsOfLayer5(t *
 	})
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, darkestHour)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{{Card: "Darkest Hour"}, {Card: "Transguild Courier"}},
 	})
 

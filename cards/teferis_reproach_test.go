@@ -75,8 +75,8 @@ func mustTeferisReproachGame(t *testing.T, active model.PlayerID) *engine.Game {
 	s := engine.Start{
 		Turn: 2, Active: active, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Teferi's Reproach", "Lightning Bolt", "Exsanguinate"}, Library: []string{"Island", "Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island", "Island"}},
+			{Life: 20, Hand: []string{"Teferi's Reproach", "Lightning Bolt", "Exsanguinate"}, Library: engine.NewLibrary("Island", "Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}, {Card: "Mountain", Owner: 1, EnteredUnder: 1},

@@ -22,7 +22,7 @@ func TestShatteredLandscapeFetchesABasicMountainPlainsOrSwamp(t *testing.T) {
 
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{tc.top}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(tc.top)}, {Life: 20}},
 				Battlefield: []engine.Permanent{{Card: "Shattered Landscape"}},
 			})
 
@@ -49,7 +49,7 @@ func TestShatteredLandscapeCycles(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Shattered Landscape"}, Library: []string{"Forest"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Shattered Landscape"}, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Plains"}, {Card: "Swamp"}},
 	})
 
@@ -70,7 +70,7 @@ func TestShatteredLandscapeFindingNothingStillShuffles(t *testing.T) {
 	library := []string{"Sol Ring", "Grizzly Bears", "Counterspell", "Dismember", "Farseek", "Rout", "Silence", "Berserk"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Shattered Landscape"}},
 	})
 

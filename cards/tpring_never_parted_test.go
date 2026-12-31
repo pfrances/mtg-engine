@@ -14,7 +14,7 @@ func tpringGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	g := mustGameChoosingAt(t, chooser, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"T'Pring, Never Parted", "Diabolic Edict", "Diabolic Edict"}, Library: []string{"Island", "Island", "Island"}},
+			{Life: 20, Hand: []string{"T'Pring, Never Parted", "Diabolic Edict", "Diabolic Edict"}, Library: engine.NewLibrary("Island", "Island", "Island")},
 			{Life: 20},
 		},
 		Battlefield: append(permanentsNamed("Forest", "Island", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Grizzly Bears"),
@@ -88,7 +88,7 @@ func TestTPringDrawsNothingForAFighterThatIsNoLongerACreatureAsItLeaves(t *testi
 	g := mustGameChoosingAt(t, allTargets{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"T'Pring, Never Parted", "Beast Within", "Beast Within"}, Library: []string{"Island", "Island", "Island"}},
+			{Life: 20, Hand: []string{"T'Pring, Never Parted", "Beast Within", "Beast Within"}, Library: engine.NewLibrary("Island", "Island", "Island")},
 			{Life: 20},
 		},
 		Battlefield: append(permanentsNamed("Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Island", "Swamp", "Plains",

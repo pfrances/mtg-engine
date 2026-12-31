@@ -24,7 +24,7 @@ func TestKurnCountsTheOpponentsAttackedInEveryCombatOfTheTurnAndNoEarlierOne(t *
 	s := assaultStart(model.StepPrecombatMain)
 	s.Players = []engine.PlayerStart{{Life: 20}, {Life: 20}, {Life: 20}}
 	for p := range s.Players {
-		s.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island"}
+		s.Players[p].Library = engine.NewLibrary("Island", "Island", "Island", "Island", "Island", "Island")
 	}
 	s.Battlefield[len(s.Battlefield)-1].Card = "Kurn, Son of Mogh"
 	g := mustGameAt(t, s)

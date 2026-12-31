@@ -173,7 +173,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 func mustPlayStartAfterLeavers(t *testing.T, chooser Chooser, at func(g *Game, when string)) {
 	t.Helper()
 
-	alive := PlayerStart{Life: 20, Library: slices.Repeat([]string{"Island"}, 10)}
+	alive := PlayerStart{Life: 20, Library: NewLibrary(slices.Repeat([]string{"Island"}, 10)...)}
 	dead := PlayerStart{Library: alive.Library}
 	g, err := NewGameAt(mustCorpusConfig(t, chooser), Start{Turn: 2, Active: 1, Step: model.StepUpkeep, Players: []PlayerStart{alive, dead, dead, alive},
 		Battlefield: []Permanent{{Card: "Grizzly Bears", Owner: 3, EnteredUnder: 3, SummoningSick: true}}})

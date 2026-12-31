@@ -36,7 +36,7 @@ func TestHistoryOfBenaliaGivesTheKnightsPlusTwoPlusOneAtItsLastChapter(t *testin
 	islands := []string{"Island", "Island", "Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"History of Benalia"}, Library: islands}, {Life: 20, Library: islands}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"History of Benalia"}, Library: engine.NewLibrary(islands...)}, {Life: 20, Library: engine.NewLibrary(islands...)}},
 		Battlefield: []engine.Permanent{
 			{Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}, {Card: "Grizzly Bears"},
 		},

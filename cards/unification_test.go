@@ -18,8 +18,8 @@ func TestUnificationShufflesACreatureAwayPutsASpacecraftAndDraws(t *testing.T) {
 		s := engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
 			Players: []engine.PlayerStart{
-				{Life: 20, Hand: []string{"Unification"}, Library: library},
-				{Life: 20, Library: library},
+				{Life: 20, Hand: []string{"Unification"}, Library: engine.NewLibrary(library...)},
+				{Life: 20, Library: engine.NewLibrary(library...)},
 			},
 			Battlefield: append(permanentsNamed("Island", "Island", "Island", "Plains", "Plains"),
 				engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}),

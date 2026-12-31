@@ -116,7 +116,7 @@ func TestRule608_2h_AnExiledConvergenceCountsTheOmenCountersItHad(t *testing.T) 
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, engine.Start{
-		Turn: 3, Step: model.StepUpkeep, Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 25, Library: []string{"Island"}}},
+		Turn: 3, Step: model.StepUpkeep, Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 25, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{{Card: "Celestial Convergence", Counters: model.CountersOf(model.CounterKindOmen, 1)}},
 	})
 	engine.ExilePermanent(g, 1)
@@ -135,7 +135,7 @@ func convergenceAtUpkeep(t *testing.T, omens int, life ...int) *engine.Game {
 
 	players := make([]engine.PlayerStart, len(life))
 	for p, l := range life {
-		players[p] = engine.PlayerStart{Life: l, Library: []string{"Island", "Island"}}
+		players[p] = engine.PlayerStart{Life: l, Library: engine.NewLibrary("Island", "Island")}
 	}
 	g := mustStartAt(t, engine.Config{}, engine.Start{
 		Turn: 3, Step: model.StepUpkeep, Players: players,

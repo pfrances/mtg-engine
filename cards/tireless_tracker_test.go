@@ -13,7 +13,7 @@ func TestTirelessTrackerInvestigatesAsALandEntersAndGrowsAsItsClueIsSacrificed(t
 	t.Parallel()
 
 	s := landfallStart("Tireless Tracker", "Forest")
-	s.Players[0].Library = []string{"Island"}
+	s.Players[0].Library = engine.NewLibrary("Island")
 	g := mustGameAt(t, s)
 
 	mustPlayFirstAndResolve(t, g)

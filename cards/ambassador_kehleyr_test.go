@@ -28,8 +28,8 @@ func TestAmbassadorKEhleyrGetsACounterForEachNonlandCardRevealed(t *testing.T) {
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 20, Library: tc.libraries[0]},
-					{Life: 20, Library: tc.libraries[1]},
+					{Life: 20, Library: engine.NewLibrary(tc.libraries[0]...)},
+					{Life: 20, Library: engine.NewLibrary(tc.libraries[1]...)},
 				},
 				Battlefield: []engine.Permanent{{Card: "Ambassador K'Ehleyr"}},
 			})

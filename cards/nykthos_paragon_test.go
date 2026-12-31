@@ -97,7 +97,7 @@ func TestNykthosParagonAsksANewController(t *testing.T) {
 	start := mainPhase([]string{"Act of Treason", "Radiant Fountain"}, permanentsNamed("Mountain", "Mountain", "Mountain")...)
 	start.Battlefield = append(start.Battlefield, opponents("Nykthos Paragon", "Plains", "Island")...)
 	start.Players[1].Hand = []string{"Faithful Mending"}
-	start.Players[1].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
+	start.Players[1].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")
 	asked := 0
 	g := mustGameChoosingAt(t, paragonAnswers{asked: &asked}, start)
 	g.PassPriority()

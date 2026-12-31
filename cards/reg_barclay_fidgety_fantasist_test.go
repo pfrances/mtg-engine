@@ -16,8 +16,8 @@ func TestRegBarclayCopiesAnotherCreatureAsAHastyIllusionForTheTurn(t *testing.T)
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Night's Whisper"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"Night's Whisper"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Swamp"}, {Card: "Swamp"},

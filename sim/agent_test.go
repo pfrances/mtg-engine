@@ -1049,7 +1049,7 @@ func TestAgentSuspendsAndCastsTheSuspendedCard(t *testing.T) {
 
 	s := agentStart(model.StepPrecombatMain, owned(0, "Plains", "Plains", "Plains")...)
 	for p := range s.Players {
-		s.Players[p].Library = times(20, "Grizzly Bears")
+		s.Players[p].Library = engine.NewLibrary(times(20, "Grizzly Bears")...)
 	}
 	s.Players[0].Hand = []string{"Chronomantic Escape"}
 	g := agentGame(t, s)
@@ -1089,7 +1089,7 @@ func TestAgentTurnsAManifestedCreatureFaceUp(t *testing.T) {
 
 	s := agentStart(model.StepPrecombatMain, append(owned(0, "Island", "Island", "Mountain", "Mountain", "Mountain", "Mountain"), owned(0, "Grizzly Bears")...)...)
 	for p := range s.Players {
-		s.Players[p].Library = times(20, "Hill Giant")
+		s.Players[p].Library = engine.NewLibrary(times(20, "Hill Giant")...)
 	}
 	s.Players[0].Hand = []string{"Reality Shift"}
 	g := agentGame(t, s)
@@ -1131,7 +1131,7 @@ func TestAgentTurnsFaceUpACreatureItCastFaceDown(t *testing.T) {
 
 	s := agentStart(model.StepPrecombatMain, owned(0, "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain")...)
 	for p := range s.Players {
-		s.Players[p].Library = times(20, "Hill Giant")
+		s.Players[p].Library = engine.NewLibrary(times(20, "Hill Giant")...)
 	}
 	s.Players[0].Hand = []string{"Akroma, Angel of Fury"}
 	g := agentGame(t, s)

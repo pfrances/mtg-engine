@@ -21,7 +21,7 @@ func TestCaptainJanewayDrawsAndCreatesAnOfficerOnceForAllOfficersThatHit(t *test
 		{attackers: [2]string{"Captain Janeway, Endgame", "Commander William Riker"}, want: 1},
 		{attackers: [2]string{"Grizzly Bears", "Hill Giant"}, others: []engine.Permanent{{Card: "Captain Janeway, Endgame", Tapped: true}}},
 	} {
-		s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Island"}}, {Life: 20}}}
+		s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Island")}, {Life: 20}}}
 		s.Battlefield = append(permanentsNamed(c.attackers[0], c.attackers[1]), c.others...)
 		g := mustGameAt(t, s)
 		passRound(g) // precombat main

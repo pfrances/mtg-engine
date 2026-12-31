@@ -33,7 +33,7 @@ func TestReconnaissancePartitionRemovesACounterToFetchOrDraw(t *testing.T) {
 	for mode, want := range [...]struct{ hand, forests int }{{0, 1}, {1, 0}} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
-			Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest"}}, {Life: 20}},
+			Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 			Battlefield: []engine.Permanent{{Card: "Reconnaissance Partition", Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1)}},
 		})
 		partition := mustPermanentNamed(t, g, 0, "Reconnaissance Partition").ID

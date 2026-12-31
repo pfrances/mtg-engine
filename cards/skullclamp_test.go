@@ -13,7 +13,7 @@ func TestSkullclampDrawsTwoCardsWhenTheCreatureItShrinksDies(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Plains", "Plains", "Plains"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Plains", "Plains", "Plains")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Skullclamp"}, {Card: "Mother of Runes"}, {Card: "Forest"}},
 	})
 	clamp, mother := g.Permanents(0)[0], g.Permanents(0)[1]
@@ -35,7 +35,7 @@ func TestSkullclampDrawsNothingForTheOtherCreaturesThatDie(t *testing.T) {
 
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Join the Collective"}, Library: []string{"Plains", "Plains", "Plains", "Plains"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Join the Collective"}, Library: engine.NewLibrary("Plains", "Plains", "Plains", "Plains")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Skullclamp"}, {Card: "Grizzly Bears"}, {Card: "Hill Giant"}},
 	}
 	for range 8 {

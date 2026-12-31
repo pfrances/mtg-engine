@@ -15,7 +15,7 @@ func TestCoastalPeakAndFetidPoolsCycle(t *testing.T) {
 	for _, land := range []string{"Coastal Peak", "Fetid Pools"} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
-			Players:     []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: []string{"Swamp"}}, {Life: 20}},
+			Players:     []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: engine.NewLibrary("Swamp")}, {Life: 20}},
 			Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}},
 		})
 

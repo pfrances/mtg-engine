@@ -59,7 +59,7 @@ func mustAttackTamiyo(t *testing.T) (g *engine.Game, attackers []model.ObjectID)
 	lands := permanentsNamed("Mountain", "Plains", "Plains", "Plains", "Plains", "Plains")
 	start := monarchStart([]string{tamiyoUpriserCrowned}, append(lands, theirs("Grizzly Bears", "Hill Giant")...)...)
 	for i := range start.Players {
-		start.Players[i].Library = slices.Repeat([]string{"Island"}, 5) // enough for the turns the tests play
+		start.Players[i].Library = engine.NewLibrary(slices.Repeat([]string{"Island"}, 5)...) // enough for the turns the tests play
 	}
 	g = mustGameAt(t, start)
 	mustCastAndResolve(t, g, tamiyoUpriserCrowned)

@@ -14,8 +14,8 @@ func guardianStart(more ...engine.Permanent) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: append([]engine.Permanent{{Card: "The Guardian of Forever"}, plains, plains, plains, plains}, more...),
 	}

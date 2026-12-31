@@ -368,7 +368,7 @@ func TestRule401_5_TheCardUnderATokenIsTheTopCardRevealed(t *testing.T) {
 		return nil
 	}}
 	start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Token: true}, engine.Permanent{Card: "Garruk's Horde"})
-	start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{"Put Then Ask"}, Library: []string{"Mountain", "Forest"}}
+	start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{"Put Then Ask"}, Library: engine.NewLibrary("Mountain", "Forest")}
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, ask), Chooser: chooser}, start)
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
@@ -399,7 +399,7 @@ func resolveOnOwnToken(t *testing.T, cfg engine.Config, spell string, library ..
 	t.Helper()
 
 	start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Token: true})
-	start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{spell}, Library: library}
+	start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{spell}, Library: engine.NewLibrary(library...)}
 	g := mustStartAt(t, cfg, start)
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
 		t.Fatalf("CastSpell(%s) returned unexpected error: %v", spell, err)
@@ -451,7 +451,7 @@ func TestRule701_20a_ATokenInTheLibraryIsNoCardRevealedUntilOneIsSought(t *testi
 	})
 	for seed := range uint64(8) {
 		start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Token: true}, engine.Permanent{Card: "Test Revealing Draw"})
-		start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{"Oblation"}, Library: []string{"Opt"}}
+		start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{"Oblation"}, Library: engine.NewLibrary("Opt")}
 		g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, oblation(), revealing), Seed: seed}, start)
 
 		if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {

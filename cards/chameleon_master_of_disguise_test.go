@@ -19,7 +19,7 @@ func TestChameleonDiscardedThisTurnIsCastWithMayhemAsACopy(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Careful Study", chameleon}, Library: []string{"Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Careful Study", chameleon}, Library: engine.NewLibrary("Forest", "Forest")},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{island, island, island, island, {Card: "Grizzly Bears"}},

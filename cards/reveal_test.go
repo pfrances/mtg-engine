@@ -23,7 +23,7 @@ func TestAnOpponentKnowsTheCardsATextReveals(t *testing.T) {
 	declining := func(a model.Action) engine.Chooser { return decliner{declined: []model.Action{a}} }
 	attacks := func(library []string, permanents ...engine.Permanent) engine.Start {
 		s := mainPhase(nil, permanents...)
-		s.Players[0].Library = library
+		s.Players[0].Library = engine.NewLibrary(library...)
 		return s
 	}
 	lands := func(s engine.Start, names ...string) engine.Start {
@@ -31,11 +31,11 @@ func TestAnOpponentKnowsTheCardsATextReveals(t *testing.T) {
 		return s
 	}
 	partnerWith := lands(searchStart("Sylvia Brightspear", "Island"), "Plains", "Plains", "Plains")
-	partnerWith.Players[1].Library = []string{"Island", "Khorvath Brightflame"}
+	partnerWith.Players[1].Library = engine.NewLibrary("Island", "Khorvath Brightflame")
 	warped := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true})
-	warped.Players[1].Library = []string{"Lightning Bolt"}
+	warped.Players[1].Library = engine.NewLibrary("Lightning Bolt")
 	dying := spellStart("Lightning Bolt", []string{"Mountain"}, engine.Permanent{Card: "Matter Reshaper"})
-	dying.Players[0].Library = []string{"Island", "Serra Angel"}
+	dying.Players[0].Library = engine.NewLibrary("Island", "Serra Angel")
 	upkeep := func(t *testing.T, g *engine.Game) {
 		t.Helper()
 		mustPassTo(t, g, 5, model.StepUpkeep)

@@ -14,7 +14,7 @@ func cardsDrawnByAttacking(t *testing.T, card string, attackers []string, defend
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island", "Island"}}, {Life: 20}, {Life: 20},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island")}, {Life: 20}, {Life: 20},
 		},
 		Battlefield: permanentsNamed(append([]string{card}, attackers...)...),
 	})
@@ -35,7 +35,7 @@ func theirAttackDrawsNothing(t *testing.T, card string) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Active: 1, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: append(permanentsNamed(card), engine.Permanent{Card: "Silver Myr", Owner: 1, EnteredUnder: 1}),
 	})
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)

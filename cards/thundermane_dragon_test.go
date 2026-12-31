@@ -11,7 +11,7 @@ import (
 func thundermaneStart(top string, hand ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: []string{"Island", top}}, {Life: 20, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: engine.NewLibrary("Island", top)}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: permanentsNamed("Thundermane Dragon", "Plains", "Plains", "Plains", "Plains", "Plains"),
 	}
 }

@@ -14,7 +14,7 @@ func TestGreaterGoodDrawsThePowerOfTheSacrificedCreatureThenDiscardsThree(t *tes
 	t.Parallel()
 
 	s := mainPhase(nil, permanentsNamed("Greater Good", "Steel Hellkite", "Mind Stone")...)
-	s.Players[0].Library = slices.Repeat([]string{"Forest"}, 7)
+	s.Players[0].Library = engine.NewLibrary(slices.Repeat([]string{"Forest"}, 7)...)
 	g := mustGameAt(t, s)
 	good := mustPermanentNamed(t, g, 0, "Greater Good").ID
 

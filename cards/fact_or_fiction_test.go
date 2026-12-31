@@ -14,7 +14,7 @@ func TestFactOrFictionPutsThePileYouChooseIntoYourHand(t *testing.T) {
 	t.Parallel()
 
 	s := mainPhase([]string{"Fact or Fiction"}, lands("Island", 4)...)
-	s.Players[0].Library = []string{"Forest", "Island", "Swamp", "Mountain", "Plains", "Grizzly Bears"}
+	s.Players[0].Library = engine.NewLibrary("Forest", "Island", "Swamp", "Mountain", "Plains", "Grizzly Bears")
 	var offered []string
 	g := mustGameChoosingAt(t, piles{first: []string{"Grizzly Bears", "Plains"}, offered: &offered}, s)
 

@@ -33,7 +33,7 @@ func TestPerilousAndContaminatedLandscapeFetchOnlyTheirBasicLands(t *testing.T) 
 
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{tc.top}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(tc.top)}, {Life: 20}},
 				Battlefield: []engine.Permanent{{Card: tc.land}},
 			})
 
@@ -73,7 +73,7 @@ func TestPerilousAndContaminatedLandscapeCycle(t *testing.T) {
 			}
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: []string{"Forest"}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 				Battlefield: permanentsNamed(controlled...),
 			})
 

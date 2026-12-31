@@ -14,7 +14,7 @@ func freyalise(t *testing.T, loyalty int, permanents ...engine.Permanent) *engin
 	walker := engine.Permanent{Card: "Freyalise, Llanowar's Fury", Counters: model.CountersOf(model.CounterKindLoyalty, loyalty)}
 	return mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest"}}, {Life: 20, Library: []string{"Forest", "Forest", "Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")}, {Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")}},
 		Battlefield: append([]engine.Permanent{walker}, permanents...),
 	})
 }

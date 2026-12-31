@@ -258,7 +258,7 @@ func TestRule509_3g_AnAbilityAboutOneOrMoreUnblockedCreaturesTriggersOnceHowever
 	}), "the draw as it enters, its mana ability, and that player's control of it, untapped")
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, jewel)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Grizzly Bears"}, {Card: "Hill Giant"}, {Card: "Coveted Jewel", Owner: 1, EnteredUnder: 1},
 		},

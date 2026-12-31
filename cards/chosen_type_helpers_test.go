@@ -23,8 +23,8 @@ func chosenTypeStart(hand []string, library ...string) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: library},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary(library...)},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 	}
 	for _, card := range []string{"Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Island", "Island"} {

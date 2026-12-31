@@ -75,7 +75,7 @@ func TestDisallowCountersASpellAnActivatedOrATriggeredAbility(t *testing.T) {
 
 			s := engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Hand: tc.hand, Library: []string{"Mountain", "Mountain"}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Hand: tc.hand, Library: engine.NewLibrary("Mountain", "Mountain")}, {Life: 20}},
 				Battlefield: slices.Concat(islands, tc.extra),
 			}
 			g := mustGameAt(t, s)

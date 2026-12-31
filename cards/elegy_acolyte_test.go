@@ -70,7 +70,7 @@ func TestElegyAcolyteVoidIgnoresLandsPhasingNonWarpAltCostsAndLateDepartures(t *
 		t.Parallel()
 
 		s := threePlayers(engine.Permanent{Card: "Elegy Acolyte"}, engine.Permanent{Card: "Evolving Wilds"})
-		s.Players[0].Library = []string{"Swamp", "Swamp"}
+		s.Players[0].Library = engine.NewLibrary("Swamp", "Swamp")
 		g := mustGameAt(t, s)
 		wilds := mustPermanentNamed(t, g, 0, "Evolving Wilds")
 		if err := g.ActivateAbility(0, wilds.ID, 0, engine.CastChoices{}); err != nil {

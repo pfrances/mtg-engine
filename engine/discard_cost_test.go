@@ -21,7 +21,7 @@ const (
 func discardCostStart(hand []string, permanents ...string) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: []string{"Island", "Forest"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: engine.NewLibrary("Island", "Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Mountain"}},
 	}
 	for _, p := range permanents {

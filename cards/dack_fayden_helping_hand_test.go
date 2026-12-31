@@ -14,9 +14,9 @@ func TestDackFaydenGivesEachOpponentOneGoadedCreatureOfYourLibrary(t *testing.T)
 	t.Parallel()
 
 	s := mainPhase([]string{"Dack Fayden, Helping Hand"}, lands("Plains", 6)...)
-	s.Players[0].Library = []string{"Plains", "Forest", "Grizzly Bears", "Island", "Hill Giant", "Mountain"}
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Forest", "Forest"}})
-	s.Players[1].Library = []string{"Forest", "Forest"}
+	s.Players[0].Library = engine.NewLibrary("Plains", "Forest", "Grizzly Bears", "Island", "Hill Giant", "Mountain")
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Forest")})
+	s.Players[1].Library = engine.NewLibrary("Forest", "Forest")
 	g := mustGameAt(t, s)
 
 	mustCastAndResolve(t, g, "Dack Fayden, Helping Hand")

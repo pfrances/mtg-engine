@@ -24,8 +24,8 @@ func atsushiDies(t *testing.T, mode int) *engine.Game {
 	t.Helper()
 
 	s := mainPhase([]string{"Day of Judgment"}, with(lands("Plains", 4), "Atsushi, the Blazing Sky", "Forest", "Forest")...)
-	s.Players[0].Library = []string{"Island", "Island", "Island", "Grizzly Bears", "Mountain"}
-	s.Players[1].Library = []string{"Island", "Island", "Island"}
+	s.Players[0].Library = engine.NewLibrary("Island", "Island", "Island", "Grizzly Bears", "Mountain")
+	s.Players[1].Library = engine.NewLibrary("Island", "Island", "Island")
 	g := mustGameChoosingAt(t, choosingMode(mode), s)
 	mustCastFromHandAndResolve(t, g)
 	return g

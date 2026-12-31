@@ -16,8 +16,8 @@ func TestArrogantWurmDiscardedForHandSizeIsCastForItsMadnessCost(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 2, Step: model.StepEnd,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Arrogant Wurm", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}, Library: []string{"Forest"}},
-			{Life: 20, Library: []string{"Forest"}},
+			{Life: 20, Hand: []string{"Arrogant Wurm", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}, Library: engine.NewLibrary("Forest")},
+			{Life: 20, Library: engine.NewLibrary("Forest")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}},
 	})

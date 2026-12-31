@@ -17,8 +17,8 @@ func TestAssimilationAssessorAssimilatesACreatureCardExiledWithIt(t *testing.T) 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Assimilation Assessor"}, Library: library},
-			{Life: 20, Library: library, Graveyard: []string{"Opt", "Grizzly Bears"}, Exile: []string{"Hill Giant"}},
+			{Life: 20, Hand: []string{"Assimilation Assessor"}, Library: engine.NewLibrary(library...)},
+			{Life: 20, Library: engine.NewLibrary(library...), Graveyard: []string{"Opt", "Grizzly Bears"}, Exile: []string{"Hill Giant"}},
 		},
 		Battlefield: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}},
 	})

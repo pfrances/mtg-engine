@@ -147,8 +147,8 @@ func mustStartInCombat(t *testing.T, own *model.OracleCard, permanents ...string
 	start := engine.Start{
 		Turn: 3, Step: model.StepDeclareAttackers,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Grizzly Bears"}, {Card: "Zulaport Cutthroat"}},
 	}

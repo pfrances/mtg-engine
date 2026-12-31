@@ -46,9 +46,9 @@ func mustAlexanderGame(t *testing.T, seed uint64) *engine.Game {
 	return mustGameConfiguredAt(t, engine.Config{Format: model.FormatNoCommander, Seed: seed}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Grizzly Bears"}},
-			{Life: 20, Library: []string{"Serra Angel"}},
-			{Life: 20, Library: []string{"Plains"}},
+			{Life: 20, Library: engine.NewLibrary("Grizzly Bears")},
+			{Life: 20, Library: engine.NewLibrary("Serra Angel")},
+			{Life: 20, Library: engine.NewLibrary("Plains")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Alexander, Ship's Fool"}},
 	})

@@ -25,7 +25,7 @@ func TestCarnelianOrbOfDragonkindGivesHasteToTheDragonCreatureSpellItsManaIsSpen
 			t.Parallel()
 
 			s := mainPhase([]string{tc.card}, append(permanentsNamed("Carnelian Orb of Dragonkind"), tc.lands...)...)
-			s.Players[0].Library, s.Players[1].Library = []string{"Mountain"}, []string{"Mountain"}
+			s.Players[0].Library, s.Players[1].Library = engine.NewLibrary("Mountain"), engine.NewLibrary("Mountain")
 			g := mustGameAt(t, s)
 
 			mustCastAndResolve(t, g, tc.card)

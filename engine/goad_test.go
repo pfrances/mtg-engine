@@ -262,7 +262,7 @@ func TestRule603_10a_AnAbilityThatLooksBackSeesAGoadedCreatureDie(t *testing.T) 
 func goadStart(players int, battlefield ...engine.Permanent) engine.Start {
 	s := startAt(model.StepPrecombatMain, battlefield...)
 	for len(s.Players) < players {
-		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island", "Island"}})
+		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island")})
 	}
 	return s
 }

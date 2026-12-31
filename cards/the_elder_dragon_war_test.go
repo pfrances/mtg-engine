@@ -91,7 +91,7 @@ func elderDragonWarUpkeep(lore int) engine.Start {
 	library := []string{"Island", "Island", "Island", "Island", "Island", "Island"}
 	return engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library, Hand: []string{"Grizzly Bears", "Grizzly Bears"}}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...), Hand: []string{"Grizzly Bears", "Grizzly Bears"}}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "The Elder Dragon War", Counters: model.CountersOf(model.CounterKindLore, lore)}},
 	}
 }

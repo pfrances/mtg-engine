@@ -114,8 +114,8 @@ func searchStart(card string, library ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{card}, Library: library},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{card}, Library: engine.NewLibrary(library...)},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}},
 	}
@@ -234,8 +234,8 @@ func carefulStudyStart(permanents ...string) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Careful Study"}, Library: []string{"Forest", "Forest", "Forest"}},
-			{Life: 20, Library: []string{"Forest", "Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Careful Study"}, Library: engine.NewLibrary("Forest", "Forest", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest", "Forest")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Island"}},
 	}
@@ -321,7 +321,7 @@ func (allTargets) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 func mustHitWith(t *testing.T, chooser engine.Chooser, creatures ...string) *engine.Game {
 	t.Helper()
 
-	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Island"}}, {Life: 20}}}
+	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Island")}, {Life: 20}}}
 	for _, name := range creatures {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})
 	}

@@ -34,7 +34,7 @@ func TestCutADealCountsOnlyTheOpponentsWhoDrew(t *testing.T) {
 	t.Parallel()
 
 	s := cutADealStart()
-	s.Players[2].Library = nil
+	s.Players[2].Library = engine.Library{}
 	g := mustGameAt(t, s)
 
 	mustCastAndResolve(t, g, "Cut a Deal")

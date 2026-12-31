@@ -27,7 +27,7 @@ func TestFaultOutlivesAnAnswerAndAClone(t *testing.T) {
 	cfg.Checks = testChecks(t, cfg)
 	g, err := engine.NewGameAt(cfg, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: forests, Library: forests}, {Life: 20, Hand: forests, Library: forests}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: forests, Library: engine.NewLibrary(forests...)}, {Life: 20, Hand: forests, Library: engine.NewLibrary(forests...)}},
 	})
 	if err != nil {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)

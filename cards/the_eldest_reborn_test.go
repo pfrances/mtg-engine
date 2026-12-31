@@ -17,8 +17,8 @@ func TestTheEldestRebornsChaptersTakeFromTheOpponentsThenReturnACreature(t *test
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"The Eldest Reborn"}, Library: islands},
-			{Life: 20, Hand: []string{"Forest"}, Library: islands},
+			{Life: 20, Hand: []string{"The Eldest Reborn"}, Library: engine.NewLibrary(islands...)},
+			{Life: 20, Hand: []string{"Forest"}, Library: engine.NewLibrary(islands...)},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"},

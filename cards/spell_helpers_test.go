@@ -11,7 +11,7 @@ import (
 func spellStart(spell string, lands []string, permanents ...engine.Permanent) engine.Start {
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{spell}, Library: []string{"Forest", "Island"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{spell}, Library: engine.NewLibrary("Forest", "Island")}, {Life: 20}},
 	}
 	for _, land := range lands {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: land})
@@ -44,7 +44,7 @@ func mustCastAt(t *testing.T, g *engine.Game, target model.ObjectID, modes ...in
 func threePlayers(permanents ...engine.Permanent) engine.Start {
 	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Battlefield: permanents}
 	for range 3 {
-		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island"}})
+		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island")})
 	}
 	return s
 }
@@ -101,6 +101,6 @@ func mustOpponentCastAt(t *testing.T, g *engine.Game, target model.ObjectID, mod
 // giftStart is [spellStart] with a library for player 1, to draw a gift from.
 func giftStart(spell string, lands []string, permanents ...engine.Permanent) engine.Start {
 	s := spellStart(spell, lands, permanents...)
-	s.Players[1].Library = []string{"Island"}
+	s.Players[1].Library = engine.NewLibrary("Island")
 	return s
 }

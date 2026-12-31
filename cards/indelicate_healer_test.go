@@ -84,7 +84,7 @@ func TestIndelicateHealerSeesItselfWhenItIsNoKlingon(t *testing.T) {
 
 	s := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"The Borg Queen"}}, {Life: 20, Library: []string{"Island", "Indelicate Healer"}}},
+		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"The Borg Queen"}}, {Life: 20, Library: engine.NewLibrary("Island", "Indelicate Healer")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Plains"}, {Card: "Island"}, {Card: "Swamp"}, {Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"}, {Card: "Plains"},
 		},

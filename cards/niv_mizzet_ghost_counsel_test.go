@@ -14,7 +14,7 @@ func TestNivMizzetGhostCounselDrainsThenPaysTheLifeGainedForCards(t *testing.T) 
 	t.Parallel()
 
 	s := mainPhase(nil, permanentsNamed("Niv-Mizzet, Ghost Counsel", "Angel of Vitality")...)
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Forest"}})
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest")})
 	g := mustGameAt(t, s)
 
 	mustActivateAndResolve(t, g, "Niv-Mizzet, Ghost Counsel", 1)

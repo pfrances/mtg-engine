@@ -13,9 +13,9 @@ func mustHideAwayUnder(t *testing.T, chooser engine.Chooser, land, card string, 
 	t.Helper()
 
 	players[0].Hand = append([]string{land}, players[0].Hand...)
-	players[0].Library = []string{"Mountain", "Island", "Island", "Plains", "Plains", "Swamp", card}
+	players[0].Library = engine.NewLibrary("Mountain", "Island", "Island", "Plains", "Plains", "Swamp", card)
 	for p := 1; p < len(players); p++ {
-		players[p].Library = []string{"Island", "Island", "Island", "Island"}
+		players[p].Library = engine.NewLibrary("Island", "Island", "Island", "Island")
 	}
 	g := mustGameChoosingAt(t, chooser, engine.Start{Turn: len(players) + 1, Step: model.StepPrecombatMain, Players: players, Battlefield: battlefield})
 	if _, err := g.PlayLand(0, g.Hand(0)[0]); err != nil {

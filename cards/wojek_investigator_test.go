@@ -16,7 +16,7 @@ func TestWojekInvestigatorInvestigatesOnceForEachOpponentWithMoreCards(t *testin
 	g := mustGameAt(t, engine.Start{
 		Turn: 5, Step: model.StepUntap,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Forest"}, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"Forest"}, Library: engine.NewLibrary("Island")},
 			{Life: 20, Hand: two}, {Life: 20, Hand: []string{"Forest"}}, {Life: 20, Hand: two},
 		},
 		Battlefield: []engine.Permanent{{Card: "Wojek Investigator"}},

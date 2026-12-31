@@ -16,7 +16,7 @@ func TestFranticSearchLootsTwoAndUntapsUpToThreeLands(t *testing.T) {
 	g := mustGameChoosingAt(t, untappingAll{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Frantic Search"}, Library: []string{"Forest", "Plains"}},
+			{Life: 20, Hand: []string{"Frantic Search"}, Library: engine.NewLibrary("Forest", "Plains")},
 			{Life: 20},
 		},
 		Battlefield: permanentsNamed("Island", "Island", "Island"),

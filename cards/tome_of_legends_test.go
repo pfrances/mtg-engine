@@ -12,8 +12,8 @@ func tomeStart(permanents ...engine.Permanent) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 40, Library: []string{"Island"}, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
-			{Life: 40, Library: []string{"Island"}, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
+			{Life: 40, Library: engine.NewLibrary("Island"), Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
+			{Life: 40, Library: engine.NewLibrary("Island"), Commanders: []engine.Commander{{Card: "Tobias Andrion"}}},
 		},
 		Battlefield: permanents,
 	}

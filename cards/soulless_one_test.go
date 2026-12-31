@@ -16,7 +16,7 @@ func TestSoullessOneCountsTheZombiesOfTheBattlefieldAndOfAllGraveyards(t *testin
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Swamp"}, Graveyard: []string{"Severed Legion", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Swamp"), Graveyard: []string{"Severed Legion", "Island"}},
 			{Life: 20, Graveyard: []string{"Soulless One", "Severed Legion"}},
 		},
 		Battlefield: []engine.Permanent{
@@ -62,7 +62,7 @@ func TestSoullessOneCountsNoTokenInAGraveyard(t *testing.T) {
 	})
 	g := mustGameWith(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Swamp"}, Hand: []string{"Probe"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Swamp"), Hand: []string{"Probe"}}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Soulless One"}, {Card: "Severed Legion", Token: true}},
 	}, probe)
 

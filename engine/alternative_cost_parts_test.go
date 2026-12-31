@@ -136,7 +136,7 @@ func TestACombinationOfCostsTheEngineCantPayIsRefusedAndTold(t *testing.T) {
 			cfg := engine.Config{Catalog: mustCatalog(t, altarOf(tc.cost)), Unreplayable: true}
 			cfg.Checks = engine.Checks{Cards: true, Report: func(err error) { told = append(told, err) }}
 			s := startAt(model.StepPrecombatMain)
-			s.Players[0].Library = []string{"Island", tc.card}
+			s.Players[0].Library = engine.NewLibrary("Island", tc.card)
 			s.Players[0].Hand = []string{"Island"}
 			g := mustStartAt(t, cfg, s)
 			engine.PutOntoBattlefield(g, 0, "Altar")
@@ -173,7 +173,7 @@ func TestRule601_3_ASpellThePermissionDoesntCoverIsRefusedForThat(t *testing.T) 
 	cfg := engine.Config{Catalog: mustCatalog(t, altarFor(creatures, sacrificeACreature())), Unreplayable: true}
 	cfg.Checks = engine.Checks{Cards: true, Report: func(err error) { told = append(told, err) }}
 	s := startAt(model.StepPrecombatMain)
-	s.Players[0].Library = []string{"Island", "Embrace Oblivion"}
+	s.Players[0].Library = engine.NewLibrary("Island", "Embrace Oblivion")
 	g := mustStartAt(t, cfg, s)
 	engine.PutOntoBattlefield(g, 0, "Altar")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -219,7 +219,7 @@ func TestRule601_2b_WhatIsOfferedToTapLeavesThePayerOfTheOptionalCostPaid(t *tes
 				Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
 			})
 			s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Altar"}, engine.Permanent{Card: "Birds of Paradise"}, engine.Permanent{Card: "Grizzly Bears"})
-			s.Players[0].Library = []string{"Island", "Offering"}
+			s.Players[0].Library = engine.NewLibrary("Island", "Offering")
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, altarOf(tapACreature), offering), Unreplayable: true}, s)
 			library := g.Library(0)
 			creatures := g.Permanents(0)[1:]
@@ -253,7 +253,7 @@ func TestEachAdditionalCostOfAChoiceIsPutWithTheAlternativeCostAlone(t *testing.
 	cfg := engine.Config{Catalog: mustCatalog(t, altarOf(sacrificeACreature())), Unreplayable: true}
 	cfg.Checks = engine.Checks{Cards: true, Report: func(err error) { told = append(told, err) }}
 	s := startAt(model.StepPrecombatMain)
-	s.Players[0].Library = []string{"Island", "Bitter Triumph"}
+	s.Players[0].Library = engine.NewLibrary("Island", "Bitter Triumph")
 	g := mustStartAt(t, cfg, s)
 	engine.PutOntoBattlefield(g, 0, "Altar")
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

@@ -524,7 +524,7 @@ func TestRule401_5_ARefusedCastHidesNoLaterTopCard(t *testing.T) {
 // topCardStart is a start of the main phase of player 0, of two players who each have a Forest under a Grizzly Bears in their library, with the permanents,
 // which enter under player 0.
 func topCardStart(permanents ...engine.Permanent) engine.Start {
-	player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Grizzly Bears"}}
+	player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Grizzly Bears")}
 	return engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}, Battlefield: permanents}
 }
 
@@ -613,9 +613,9 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 // and the Deliverance on top of a Forest in their library;
 // player 1 has one more Forest in theirs, controls an Arcane Signet and has the Deliverance in their graveyard.
 func viewStart() engine.Start {
-	player := engine.PlayerStart{Life: 20, Hand: []string{"Dissenter's Deliverance", "Forest"}, Library: []string{"Forest", "Dissenter's Deliverance"}}
+	player := engine.PlayerStart{Life: 20, Hand: []string{"Dissenter's Deliverance", "Forest"}, Library: engine.NewLibrary("Forest", "Dissenter's Deliverance")}
 	other := player
-	other.Library = []string{"Forest", "Forest", "Dissenter's Deliverance"}
+	other.Library = engine.NewLibrary("Forest", "Forest", "Dissenter's Deliverance")
 	other.Graveyard = []string{"Dissenter's Deliverance"}
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, other},

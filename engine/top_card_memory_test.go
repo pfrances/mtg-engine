@@ -142,7 +142,7 @@ func startDiscardingToTop(t *testing.T, discarders int) *engine.Game {
 	})
 	start := engine.Start{Turn: 3, Step: model.StepPrecombatMain}
 	for p := range 2 {
-		player := engine.PlayerStart{Life: 20, Library: []string{"Forest"}}
+		player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest")}
 		if p < discarders {
 			player.Hand = []string{"Hill Giant", "Grizzly Bears"}
 			for _, card := range []string{"Garruk's Horde", "Library of Leng"} {

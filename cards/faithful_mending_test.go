@@ -16,7 +16,7 @@ func TestFaithfulMendingFlashedBackGainsTwoDrawsTwoAndDiscardsTwo(t *testing.T) 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Hill Giant"}, Graveyard: []string{mending}, Library: []string{"Forest", "Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Hill Giant"}, Graveyard: []string{mending}, Library: engine.NewLibrary("Forest", "Forest", "Forest")},
 			{Life: 20},
 		},
 		Battlefield: permanentsNamed("Plains", "Island", "Island"),

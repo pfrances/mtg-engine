@@ -43,8 +43,8 @@ func TestRule608_2i_PermanentsThatLeftAreCountedAsEachLastExistedOnTheBattlefiel
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe, bounce, exile, leaveWatcher)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Whirler Rogue", "Embrace Oblivion", "Turn to Frog", "Rout"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Whirler Rogue", "Embrace Oblivion", "Turn to Frog", "Rout"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: append(
 			permanentsFor(0, "Glorious Anthem", "Grizzly Bears", "Hill Giant", "Leave Watcher", "Island", "Island", "Island", "Island", "Island", "Island", "Swamp", "Plains", "Plains", "Plains", "Plains", "Plains"),
@@ -161,9 +161,9 @@ func TestRule702_26d_PhasingOutIsNotLeavingTheBattlefieldAndNorIsAPhasedOutPerma
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Brokers Confluence"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Hand: []string{"Brokers Confluence"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: append(
 			permanentsFor(0, "Plains", "Island", "Forest", "Forest", "Forest"),
@@ -220,8 +220,8 @@ func TestRule611_3a_AStaticAbilityReadingPermanentsLeftAppliesAtOnce(t *testing.
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, booster, exile)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: permanentsFor(0, "Leave Booster", "Grizzly Bears"),
 	})

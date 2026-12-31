@@ -18,8 +18,8 @@ func discardStart(spell string, hand, library, opponentHand, opponentLibrary []s
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: append([]string{spell}, hand...), Library: library},
-			{Life: 20, Hand: opponentHand, Library: opponentLibrary},
+			{Life: 20, Hand: append([]string{spell}, hand...), Library: engine.NewLibrary(library...)},
+			{Life: 20, Hand: opponentHand, Library: engine.NewLibrary(opponentLibrary...)},
 		},
 		Battlefield: []engine.Permanent{{Card: "Island"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Mountain"}},
 	}

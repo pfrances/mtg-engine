@@ -110,7 +110,7 @@ func TestRule701_20d_ARevealedCardADiscardArrangedOnTopIsANewObjectOnceShuffled(
 		ctx.Shuffle(ctx.You())
 	}))
 	s := topCardStart(engine.Permanent{Card: "Garruk's Horde"}, engine.Permanent{Card: "Library of Leng"})
-	s.Players[0].Library = nil
+	s.Players[0].Library = engine.Library{}
 	s.Players[0].Hand = []string{"Forest", "Grizzly Bears"}
 	g := mustStartAt(t, engine.Config{Chooser: reversing, Seed: 2, Catalog: mustCatalog(t, discarder)}, s)
 	mustCastWith(t, g, 0, "Test Discard and Shuffle", engine.CastChoices{})
@@ -245,7 +245,7 @@ func startRevealing(t *testing.T, permanents []string, effects ...func(model.Ctx
 	for i, effect := range effects {
 		own[i] = instant(knowingSpell(i), model.Do(effect))
 	}
-	player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Hill Giant", "Grizzly Bears"}}
+	player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Hill Giant", "Grizzly Bears")}
 	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}}
 	for _, name := range permanents {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})

@@ -15,7 +15,7 @@ func TestTaureanMaulerIsADragonInEveryZone(t *testing.T) {
 		t.Errorf("generic of Taurean Mauler beside Dragonlord's Servant = %d, want 1", got)
 	}
 	s := mainPhase([]string{"Taurean Mauler"})
-	s.Players[0].Graveyard, s.Players[0].Library = []string{"Taurean Mauler"}, []string{"Taurean Mauler"}
+	s.Players[0].Graveyard, s.Players[0].Library = []string{"Taurean Mauler"}, engine.NewLibrary("Taurean Mauler")
 	g := mustGameAt(t, s)
 	for zone, id := range map[string]model.ObjectID{"hand": g.Hand(0)[0], "graveyard": g.Graveyard(0)[0], "library": g.Library(0)[0]} {
 		if o := mustObject(t, g, id); !o.Subtypes.Has("Dragon") || !o.Subtypes.Has("Shapeshifter") {

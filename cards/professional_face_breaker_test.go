@@ -53,7 +53,7 @@ func TestProfessionalFaceBreakerExiledCardCantBePlayedAfterTheTurn(t *testing.T)
 	library := []string{"Island", "Island", "Island"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Professional Face-Breaker"}},
 	})
 	passRound(g) // precombat main

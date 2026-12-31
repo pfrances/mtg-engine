@@ -16,8 +16,8 @@ func TestEonHubHasEveryPlayerSkipTheirUpkeepSteps(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepEnd,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Island"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Eon Hub"}, {Card: "Blood Tyrant"}},
 	})
@@ -43,7 +43,7 @@ func TestEonHubsSkipAStepOfAPlayerWhoHasLeftTheGame(t *testing.T) {
 	lib := []string{"Island", "Island"}
 	g := mustGameChoosingAt(t, asked, engine.Start{
 		Turn: 4, Active: 2, Step: model.StepEnd,
-		Players: []engine.PlayerStart{{Life: 20, Library: lib}, {Life: 20, Library: lib}, {Life: 20, Library: lib}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(lib...)}, {Life: 20, Library: engine.NewLibrary(lib...)}, {Life: 20, Library: engine.NewLibrary(lib...)}},
 		Battlefield: []engine.Permanent{
 			{Card: "The Ninth Doctor", Tapped: true},
 			{Card: "Eon Hub", Owner: 1, EnteredUnder: 1},

@@ -340,8 +340,8 @@ func TestATallyTellsTheFirstTurnAPlayerCastACardInTheirOwnTurns(t *testing.T) {
 	g, tally := tallyAt(t, engine.Start{
 		Turn: 5, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Lightning Bolt", "Lightning Bolt", "Brainstorm"}, Library: []string{"Forest", "Forest", "Forest"}},
-			{Life: 20, Hand: []string{"Lightning Bolt"}, Library: []string{"Forest", "Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Lightning Bolt", "Lightning Bolt", "Brainstorm"}, Library: engine.NewLibrary("Forest", "Forest", "Forest")},
+			{Life: 20, Hand: []string{"Lightning Bolt"}, Library: engine.NewLibrary("Forest", "Forest", "Forest")},
 		},
 		Battlefield: append(owned(0, "Mountain", "Mountain", "Island"), owned(1, "Mountain")...),
 	})

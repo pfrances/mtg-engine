@@ -210,7 +210,7 @@ func TestOrbOfDragonkindPutsADragonCardOfTheTopSevenIntoHand(t *testing.T) {
 			t.Parallel()
 
 			s := mainPhase(nil, permanentsNamed("Orb of Dragonkind", "Mountain")...)
-			s.Players[0].Library = tc.library
+			s.Players[0].Library = engine.NewLibrary(tc.library...)
 			g := mustGameChoosingAt(t, tc.chooser, s)
 
 			mustActivateAndResolve(t, g, "Orb of Dragonkind", 1)

@@ -14,7 +14,7 @@ func TestCanyonSloughCycles(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Canyon Slough"}, Library: []string{"Forest"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Canyon Slough"}, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Swamp"}},
 	})
 

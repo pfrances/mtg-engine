@@ -18,7 +18,7 @@ func TestDoctorDoomHasATargetVillainConniveAtTheBeginningOfCombat(t *testing.T) 
 
 			g := mustGameChoosingAt(t, targeting{"Iron Monger, Sadistic Tycoon"}, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: []string{discarded}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(discarded)}, {Life: 20}},
 				Battlefield: []engine.Permanent{{Card: "Doctor Doom, King of Latveria"}, {Card: "Iron Monger, Sadistic Tycoon"}},
 			})
 
@@ -46,7 +46,7 @@ func TestDoctorDoomTargetsAVillainYouControlAlone(t *testing.T) {
 
 	g := mustGameChoosingAt(t, targeting{"Grizzly Bears", "Prowler, Clawed Thief"}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Doctor Doom, King of Latveria"}, {Card: "Grizzly Bears"}, {Card: "Prowler, Clawed Thief", Owner: 1, EnteredUnder: 1},
 		},

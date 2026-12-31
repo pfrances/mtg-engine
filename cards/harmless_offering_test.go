@@ -90,9 +90,9 @@ func offeringStart(owner model.PlayerID, hand ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Mountain"}}, 6), engine.Permanent{Card: "Grizzly Bears", Owner: owner, EnteredUnder: owner}),
 	}

@@ -14,7 +14,7 @@ func TestIronMongerPutsACounterOnEachVillainYouControlAsACreatureYouControlConni
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest"}}, {Life: 20}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Forest")}, {Life: 20}},
 		Battlefield: []engine.Permanent{
 			{Card: "Kang, Temporal Tyrant"}, {Card: "Iron Monger, Sadistic Tycoon"}, {Card: "Grizzly Bears"}, {Card: "Prowler, Clawed Thief", Owner: 1, EnteredUnder: 1},
 		},
@@ -38,7 +38,7 @@ func TestIronMongerDoesntTriggerAsAnOpponentsCreatureConnives(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Library: []string{"Forest"}}},
+		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: []engine.Permanent{
 			{Card: "Iron Monger, Sadistic Tycoon", Owner: 1, EnteredUnder: 1}, {Card: "Kang, Temporal Tyrant"},
 		},

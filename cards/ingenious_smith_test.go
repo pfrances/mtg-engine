@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine"
 	"mtg-engine/model"
 )
 
@@ -13,7 +14,7 @@ func TestIngeniousSmithTakesAnArtifactAndPutsTheRestOnTheBottom(t *testing.T) {
 	t.Parallel()
 
 	s := mainPhase([]string{"Ingenious Smith"}, lands("Plains", 2)...)
-	s.Players[0].Library = []string{"Hedron Archive", "Island", "Forest", "Mind Stone", "Plains", "Swamp"} // the top one last
+	s.Players[0].Library = engine.NewLibrary("Hedron Archive", "Island", "Forest", "Mind Stone", "Plains", "Swamp") // the top one last
 	g := mustGameAt(t, s)
 
 	mustCastAndResolve(t, g, "Ingenious Smith")
@@ -33,7 +34,7 @@ func TestIngeniousSmithPutsTheCardsOnTheBottomInARandomOrder(t *testing.T) {
 	t.Parallel()
 
 	s := mainPhase([]string{"Ingenious Smith"}, lands("Plains", 2)...)
-	s.Players[0].Library = []string{"Desert", "Island", "Forest", "Plains", "Swamp"}
+	s.Players[0].Library = engine.NewLibrary("Desert", "Island", "Forest", "Plains", "Swamp")
 	g := mustGameAt(t, s)
 
 	mustCastAndResolve(t, g, "Ingenious Smith")

@@ -38,7 +38,7 @@ func TestAnointedProcessionDoublesOnlyTheTokensCreatedUnderItsControllersControl
 	t.Parallel()
 
 	s := searchStart("Beast Within")
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island"}})
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")})
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Koloth, Tribble Hunter"}, engine.Permanent{Card: "Anointed Procession", Owner: 1, EnteredUnder: 1})
 	g := mustGameAt(t, s)
 
@@ -58,7 +58,7 @@ func TestAnointedProcessionDoublesTheTokenOfMyriad(t *testing.T) {
 
 	s := battlefrontStart("Goldlust Triad")
 	s.Battlefield = []engine.Permanent{{Card: "Goldlust Triad"}, {Card: "Anointed Procession"}}
-	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island"}})
+	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")})
 	g := mustGameChoosingAt(t, copyingForEveryone{}, s)
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
 	passRound(g)

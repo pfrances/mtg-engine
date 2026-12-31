@@ -13,7 +13,7 @@ func TestCountOnLuckLetsYouPlayTheTopCardThisTurn(t *testing.T) {
 
 	s := mainPhase(nil, permanentsNamed("Count on Luck", "Forest", "Forest")...)
 	s.Step = model.StepUpkeep
-	s.Players[0].Library = []string{"Island", "Grizzly Bears"}
+	s.Players[0].Library = engine.NewLibrary("Island", "Grizzly Bears")
 	g := mustGameAt(t, s)
 	mustResolveStack(t, g)
 	mustPassTo(t, g, g.Turn(), model.StepPrecombatMain)
@@ -44,8 +44,8 @@ func TestCountOnLucksCardCantBePlayedOnALaterTurn(t *testing.T) {
 
 	s := mainPhase(nil, permanentsNamed("Count on Luck", "Forest", "Forest")...)
 	s.Step = model.StepUpkeep
-	s.Players[0].Library = []string{"Island", "Island", "Island", "Island", "Grizzly Bears"}
-	s.Players[1].Library = []string{"Island", "Island"}
+	s.Players[0].Library = engine.NewLibrary("Island", "Island", "Island", "Island", "Grizzly Bears")
+	s.Players[1].Library = engine.NewLibrary("Island", "Island")
 	g := mustGameAt(t, s)
 	mustResolveStack(t, g)
 	bears := g.Exile()[0]

@@ -13,7 +13,7 @@ import (
 func staffStart(controller model.PlayerID, step model.Step, libraries ...[]string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: step,
-		Players: []engine.PlayerStart{{Life: 20, Library: libraries[0]}, {Life: 20, Library: libraries[1]}},
+		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(libraries[0]...)}, {Life: 20, Library: engine.NewLibrary(libraries[1]...)}},
 		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 3),
 			engine.Permanent{Card: "Proteus Staff"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: controller}),
 	}

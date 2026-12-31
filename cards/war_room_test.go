@@ -125,7 +125,7 @@ func mustWarRoomGame(t *testing.T, format model.Format, life int, commanders []s
 
 	s := mainPhase(nil, permanentsNamed(append([]string{"War Room", "Mountain", "Mountain", "Mountain"}, others...)...)...)
 	s.Players[0].Life = life
-	s.Players[0].Library = []string{"Plains"}
+	s.Players[0].Library = engine.NewLibrary("Plains")
 	for _, c := range commanders {
 		s.Players[0].Commanders = append(s.Players[0].Commanders, engine.Commander{Card: c})
 	}

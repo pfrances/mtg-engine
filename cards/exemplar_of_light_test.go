@@ -44,7 +44,7 @@ func TestExemplarOfLightStillHasTriggeredThisTurnUnderANewController(t *testing.
 	start := mainPhase([]string{"Act of Treason", "Radiant Fountain"}, permanentsNamed("Mountain", "Mountain", "Mountain")...)
 	start.Battlefield = append(start.Battlefield, opponents("Exemplar of Light", "Plains", "Island")...)
 	start.Players[1].Hand = []string{"Faithful Mending"}
-	start.Players[1].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
+	start.Players[1].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")
 	g := mustGameAt(t, start)
 	g.PassPriority()
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
@@ -99,7 +99,7 @@ func TestExemplarOfLightDrawsForTheCounterItEntersWith(t *testing.T) {
 			start := mainPhase(nil)
 			start.Active = p
 			start.Players[p].Hand = []string{"Exemplar of Light"}
-			start.Players[p].Library = []string{"Forest", "Forest", "Forest"}
+			start.Players[p].Library = engine.NewLibrary("Forest", "Forest", "Forest")
 			for _, name := range []string{"Giada, Font of Hope", "Plains", "Plains", "Plains", "Plains"} {
 				start.Battlefield = append(start.Battlefield, engine.Permanent{Card: name, Owner: p, EnteredUnder: p})
 			}

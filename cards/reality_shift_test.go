@@ -16,8 +16,8 @@ func TestRealityShiftExilesACreatureWhoseControllerManifests(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Reality Shift"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Island", "Rest in Peace"}},
+			{Life: 20, Hand: []string{"Reality Shift"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Rest in Peace")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Hill Giant", Owner: 0, EnteredUnder: 1}, {Card: "Island"}, {Card: "Island"}},
 	})

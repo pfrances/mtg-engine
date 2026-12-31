@@ -16,7 +16,7 @@ func TestChiefKyleExilesAnotherCreatureUntilTheNextEndStepAsALandEnters(t *testi
 
 	g := mustGameChoosingAt(t, targeting{"Chief Kyle, Transporter Tech", "Hill Giant", "Grizzly Bears"}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Island"}}, {Life: 20, Hand: []string{"Forest"}, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Island"}}, {Life: 20, Hand: []string{"Forest"}, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{{Card: "Chief Kyle, Transporter Tech"}, {Card: "Grizzly Bears"}, {Card: "Hill Giant", Owner: 1, EnteredUnder: 1}},
 	})
 

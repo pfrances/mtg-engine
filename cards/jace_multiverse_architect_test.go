@@ -24,7 +24,7 @@ func mustDeclareAttackOnJaceSide(t *testing.T, forests int, chooser engine.Choos
 	battlefield := slices.Concat(walkers, theirs(append(lands, "Grizzly Bears")...))
 	g := mustGameChoosingAt(t, chooser, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: battlefield,
 	})
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
@@ -72,7 +72,7 @@ func mustJaceGame(t *testing.T, library []string, permanents ...engine.Permanent
 
 	walker := engine.Permanent{Card: jaceName, Counters: model.CountersOf(model.CounterKindLoyalty, 4)}
 	s := mainPhase(nil, append([]engine.Permanent{walker}, permanents...)...)
-	s.Players[0].Library = library
+	s.Players[0].Library = engine.NewLibrary(library...)
 	return mustGameAt(t, s)
 }
 
@@ -167,7 +167,7 @@ func TestJaceKeepsTheCreaturesFromAttackingThatTurnAlone(t *testing.T) {
 	walker := engine.Permanent{Card: jaceName, Counters: model.CountersOf(model.CounterKindLoyalty, 4)}
 	g := mustGameChoosingAt(t, &decliningTheFirstPayment{}, engine.Start{
 		Turn: 4, Active: 1, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Time Warp"}, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Time Warp"}, Library: engine.NewLibrary("Island")}},
 		Battlefield: append([]engine.Permanent{walker}, theirs("Island", "Island", "Island", "Island", "Island", "Forest", "Forest", "Grizzly Bears")...),
 	})
 	for _, island := range g.Permanents(1)[:5] {

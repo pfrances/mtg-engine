@@ -14,8 +14,8 @@ func returnToDustStart(active model.PlayerID, step model.Step) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: step, Active: active,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Return to Dust"}, Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"Return to Dust"}, Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{plains, plains, plains, plains, {Card: "Sol Ring", Owner: 1, EnteredUnder: 1}, {Card: "Mind Stone", Owner: 1, EnteredUnder: 1}},
 	}

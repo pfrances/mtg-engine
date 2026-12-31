@@ -24,7 +24,7 @@ func TestPainfulTruthsDrawsAndLosesForEachColorOfManaSpent(t *testing.T) {
 			g := mustGameAt(t, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 20, Hand: []string{"Painful Truths"}, Library: []string{"Forest", "Forest", "Forest", "Forest"}},
+					{Life: 20, Hand: []string{"Painful Truths"}, Library: engine.NewLibrary("Forest", "Forest", "Forest", "Forest")},
 					{Life: 20},
 				},
 				Battlefield: permanentsNamed(tc.lands...),

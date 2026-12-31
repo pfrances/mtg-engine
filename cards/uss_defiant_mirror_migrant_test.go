@@ -16,7 +16,7 @@ func TestDefiantMirrorMigrantPhasesOutWithACreatureAsItEnters(t *testing.T) {
 	islands := []string{"Island", "Island"}
 	g := mustGameChoosingAt(t, targeting{"Grizzly Bears"}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"U.S.S. Defiant, Mirror Migrant"}, Library: islands}, {Life: 20, Library: islands}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"U.S.S. Defiant, Mirror Migrant"}, Library: engine.NewLibrary(islands...)}, {Life: 20, Library: engine.NewLibrary(islands...)}},
 		Battlefield: []engine.Permanent{{Card: "Island"}, {Card: "Island"}, {Card: "Grizzly Bears"}},
 	})
 

@@ -51,8 +51,8 @@ func uhuraGame(t *testing.T, chooser engine.Chooser, lands, library []string) *e
 	return mustGameChoosingAt(t, chooser, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: library},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary(library...)},
 		},
 		Battlefield: battlefield,
 	})
@@ -158,8 +158,8 @@ func TestLieutenantNyotaUhuraCastsTheHalfOfASplitCardThatCanBeCast(t *testing.T)
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Island", "Island"}},
-			{Life: 20, Library: []string{"Far // Away"}, Hand: []string{"Path to Exile"}},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Library: engine.NewLibrary("Far // Away"), Hand: []string{"Path to Exile"}},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Lieutenant Nyota Uhura"}, {Card: "Plains", Owner: 1, EnteredUnder: 1},

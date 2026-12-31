@@ -32,8 +32,8 @@ func TestCollectiveOverrideDoesBothForAPlayerWhoControlsACommander(t *testing.T)
 			g := mustGameOfFormatAt(t, model.FormatCommander, nil, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Hand: []string{"Collective Override"}, Library: islands},
-					{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Library: islands},
+					{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Hand: []string{"Collective Override"}, Library: engine.NewLibrary(islands...)},
+					{Life: 40, Commanders: []engine.Commander{{Card: "Tobias Andrion"}}, Library: engine.NewLibrary(islands...)},
 				},
 				Battlefield: []engine.Permanent{
 					{Card: "Grizzly Bears"}, {Card: "Hill Giant"}, {Card: "Colossal Dreadmaw"},

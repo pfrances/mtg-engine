@@ -108,7 +108,7 @@ func angelAgainstConvergence(t *testing.T, life ...int) *engine.Game {
 
 	players := make([]engine.PlayerStart, len(life))
 	for p, l := range life {
-		players[p] = engine.PlayerStart{Life: l, Library: []string{"Island", "Island"}}
+		players[p] = engine.PlayerStart{Life: l, Library: engine.NewLibrary("Island", "Island")}
 	}
 	g := mustStartAt(t, engine.Config{}, engine.Start{
 		Turn: 3, Step: model.StepUpkeep, Players: players,

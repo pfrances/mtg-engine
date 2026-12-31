@@ -13,7 +13,7 @@ func TestMacetailHystrodonCyclesFromHand(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Macetail Hystrodon"}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Macetail Hystrodon"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Mountain"}, {Card: "Mountain"}, {Card: "Mountain"}},
 	})
 	hystrodon := g.Hand(0)[0]

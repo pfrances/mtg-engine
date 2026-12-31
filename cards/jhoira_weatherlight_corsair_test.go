@@ -47,7 +47,7 @@ func TestJhoiraWeatherlightCorsairTakesAHistoricPermanentAsItAttacks(t *testing.
 	t.Parallel()
 
 	s := mainPhase(nil, permanentsNamed("Jhoira, Weatherlight Corsair")...)
-	s.Players[1].Library = []string{"Forest", "Sol Ring", "Grizzly Bears"}
+	s.Players[1].Library = engine.NewLibrary("Forest", "Sol Ring", "Grizzly Bears")
 	g := mustGameAt(t, s)
 
 	mustAttackWithFirstAndResolve(t, g)
@@ -60,6 +60,6 @@ func TestJhoiraWeatherlightCorsairTakesAHistoricPermanentAsItAttacks(t *testing.
 // jhoiraStart has player 0 hold Jhoira with the mana to cast it, against a library of player 1, from the bottom up.
 func jhoiraStart(library ...string) engine.Start {
 	s := mainPhase([]string{"Jhoira, Weatherlight Corsair"}, lands("Swamp", 6)...)
-	s.Players[1].Library = library
+	s.Players[1].Library = engine.NewLibrary(library...)
 	return s
 }

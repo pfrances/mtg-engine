@@ -16,7 +16,7 @@ func TestDreadhordeInvasionAmassesOneArmy(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: permanentsNamed("Dreadhorde Invasion"),
 	})
 
@@ -93,7 +93,7 @@ func TestDreadhordeInvasionAmassesBesideAnOpponentsArmy(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Dreadhorde Invasion"}, {Card: "Taurean Mauler", Owner: 1, EnteredUnder: 1}},
 	})
 

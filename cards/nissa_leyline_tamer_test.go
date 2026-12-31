@@ -89,8 +89,8 @@ func nissaStart(hand ...string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: hand, Library: []string{bears, bears, bears, bears, bears, bears, "Forest", "Forest", bears, "Island"}},
-			{Life: 20, Library: []string{"Island", "Island", "Island"}},
+			{Life: 20, Hand: hand, Library: engine.NewLibrary(bears, bears, bears, bears, bears, bears, "Forest", "Forest", bears, "Island")},
+			{Life: 20, Library: engine.NewLibrary("Island", "Island", "Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Nissa, Leyline Tamer"}, {Card: "Forest"}, {Card: "Forest"}},
 	}

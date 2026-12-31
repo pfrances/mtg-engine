@@ -30,7 +30,7 @@ func TestBreachingDragonstormCastsTheFirstNonlandCardOrPutsItIntoYourHand(t *tes
 			t.Parallel()
 
 			s := mainPhase([]string{"Breaching Dragonstorm"}, lands("Mountain", 5)...)
-			s.Players[0].Library = []string{"Hill Giant", tc.card, "Island"}
+			s.Players[0].Library = engine.NewLibrary("Hill Giant", tc.card, "Island")
 			g := mustGameChoosingAt(t, tc.chooser, s)
 
 			mustCastFromHandAndResolve(t, g)

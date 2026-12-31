@@ -18,7 +18,7 @@ func TestThrillOfPossibilityCastByCascadeHasItsCasterDiscardACard(t *testing.T) 
 	g := mustGameChoosingAt(t, recordingChooser{asked: asked}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Bloodbraid Elf", "Grizzly Bears", "Hill Giant"}, Library: []string{"Island", "Plains", "Thrill of Possibility"}},
+			{Life: 20, Hand: []string{"Bloodbraid Elf", "Grizzly Bears", "Hill Giant"}, Library: engine.NewLibrary("Island", "Plains", "Thrill of Possibility")},
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{mountain, mountain, forest, forest},

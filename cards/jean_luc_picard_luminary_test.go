@@ -82,8 +82,8 @@ func picardStart(card string) engine.Start {
 	return engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{card}, Library: []string{"Forest", "Forest"}},
-			{Life: 20, Library: []string{"Forest", "Forest"}},
+			{Life: 20, Hand: []string{card}, Library: engine.NewLibrary("Forest", "Forest")},
+			{Life: 20, Library: engine.NewLibrary("Forest", "Forest")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Plains"}, {Card: "Plains"}, {Card: "Forest"}, {Card: "Forest"}, {Card: "Island"}, {Card: "Mountain"}, {Card: "Swamp"},

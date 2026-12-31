@@ -13,7 +13,7 @@ func TestBolassCitadelLetsYouLookAtTheTopCardOfYourLibraryAlone(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Swamp"}}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Swamp")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: permanentsNamed("Bolas's Citadel"),
 	})
 	own, others := g.Library(0)[1], g.Library(1)[0]

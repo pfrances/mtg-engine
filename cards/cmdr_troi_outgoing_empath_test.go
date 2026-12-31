@@ -81,7 +81,7 @@ func mustActivateTroiInPlayer1sTurn(t *testing.T, hand ...string) *engine.Game {
 
 	g := mustGameChoosingAt(t, atTheOtherPlayer{}, engine.Start{
 		Turn: 2, Active: 1, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Hand: hand}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Hand: hand}},
 		Battlefield: permanentsNamed("Cmdr. Troi, Outgoing Empath"),
 	})
 	g.PassPriority()

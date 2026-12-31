@@ -45,7 +45,7 @@ func mustGetKarnLivingLegacyEmblem(t *testing.T, others ...engine.Permanent) (*e
 	karn := engine.Permanent{Card: "Karn, Living Legacy", Counters: model.CountersOf(model.CounterKindLoyalty, 7)}
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Library: library}, {Life: 20, Library: library}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: append([]engine.Permanent{karn}, others...),
 	})
 	if err := g.ActivateAbility(0, g.Permanents(0)[0], 0, engine.CastChoices{}); err != nil {

@@ -52,8 +52,8 @@ func TestLostInSpaceOwnerChoosesTheTopOrBottom(t *testing.T) {
 			g := mustGameChoosingAt(t, positionPicker{at: tc.at, asked: asked}, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{
-					{Life: 20, Hand: []string{"Lost in Space"}, Library: []string{"Island", "Mountain"}},
-					{Life: 20, Library: []string{"Forest", "Swamp"}},
+					{Life: 20, Hand: []string{"Lost in Space"}, Library: engine.NewLibrary("Island", "Mountain")},
+					{Life: 20, Library: engine.NewLibrary("Forest", "Swamp")},
 				},
 				Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 4), engine.Permanent{Card: "Grizzly Bears", Owner: 1}),
 			})
@@ -85,7 +85,7 @@ func TestLostInSpaceSurveilsTheCardUnderATokenPutOnTop(t *testing.T) {
 	g := mustGameChoosingAt(t, positionPicker{at: model.LibraryPositionTop, asked: new([]choices.Choice)}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Lost in Space"}, Library: []string{"Island", "Mountain"}},
+			{Life: 20, Hand: []string{"Lost in Space"}, Library: engine.NewLibrary("Island", "Mountain")},
 			{Life: 20},
 		},
 		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 4), engine.Permanent{Card: "Grizzly Bears", Token: true}),

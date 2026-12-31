@@ -43,7 +43,7 @@ func cascadeIntoDeluge(t *testing.T, chooser engine.Chooser, life int, others ..
 	return mustGameChoosingAt(t, chooser, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: life, Hand: []string{"Bloodbraid Elf"}, Library: []string{"Island", "Toxic Deluge"}},
+			{Life: life, Hand: []string{"Bloodbraid Elf"}, Library: engine.NewLibrary("Island", "Toxic Deluge")},
 			{Life: 20},
 		},
 		Battlefield: append(permanentsNamed("Mountain", "Mountain", "Forest", "Forest"), others...),

@@ -18,8 +18,8 @@ func TestTheBestOfBothWorldsReturnsTheBorgAssimilatedWithItToItsOwner(t *testing
 	start := engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"The Best of Both Worlds"}, Library: library},
-			{Life: 20, Library: library},
+			{Life: 20, Hand: []string{"The Best of Both Worlds"}, Library: engine.NewLibrary(library...)},
+			{Life: 20, Library: engine.NewLibrary(library...)},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Assimilation Assessor"}, {Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},

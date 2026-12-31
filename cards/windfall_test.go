@@ -18,8 +18,8 @@ func TestWindfallHasEachPlayerDrawTheGreatestNumberOfCardsAPlayerDiscarded(t *te
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Windfall", "Plains"}, Library: library},
-			{Life: 20, Hand: []string{"Swamp", "Swamp", "Mountain"}, Library: library},
+			{Life: 20, Hand: []string{"Windfall", "Plains"}, Library: engine.NewLibrary(library...)},
+			{Life: 20, Hand: []string{"Swamp", "Swamp", "Mountain"}, Library: engine.NewLibrary(library...)},
 		},
 		Battlefield: []engine.Permanent{island, island, island},
 	})

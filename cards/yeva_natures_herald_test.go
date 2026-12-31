@@ -14,7 +14,7 @@ func TestYevaLetsYouCastGreenCreatureSpellsAsThoughTheyHadFlash(t *testing.T) {
 	for card, want := range map[string]bool{"Grizzly Bears": true, "Youthful Knight": false} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Active: 1, Step: model.StepUpkeep,
-			Players:     []engine.PlayerStart{{Life: 20, Hand: []string{card}}, {Life: 20, Library: []string{"Island"}}},
+			Players:     []engine.PlayerStart{{Life: 20, Hand: []string{card}}, {Life: 20, Library: engine.NewLibrary("Island")}},
 			Battlefield: permanentsNamed("Yeva, Nature's Herald", "Forest", "Forest", "Plains", "Plains"),
 		})
 		g.PassPriority()
@@ -31,7 +31,7 @@ func TestYevaGivesAnOpponentNoFlash(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
-		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Hand: []string{"Grizzly Bears"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Hand: []string{"Grizzly Bears"}}},
 		Battlefield: append(permanentsNamed("Yeva, Nature's Herald"), opponents("Forest", "Forest")...),
 	})
 	g.PassPriority()

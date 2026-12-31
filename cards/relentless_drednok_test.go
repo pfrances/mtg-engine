@@ -13,7 +13,7 @@ func TestRelentlessDrednokIsExiledFromTheGraveyardToDraw(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Graveyard: []string{"Relentless Drednok"}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Graveyard: []string{"Relentless Drednok"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}},
 	})
 	drednok := g.Graveyard(0)[0]

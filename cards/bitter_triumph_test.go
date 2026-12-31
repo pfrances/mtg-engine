@@ -21,8 +21,8 @@ func bitterTriumphGame(t *testing.T, others ...string) (g *engine.Game, triumph,
 	g = mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: append([]string{"Bitter Triumph"}, others...), Library: []string{"Island"}},
-			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Hand: append([]string{"Bitter Triumph"}, others...), Library: engine.NewLibrary("Island")},
+			{Life: 20, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{
 			{Card: "Swamp"},

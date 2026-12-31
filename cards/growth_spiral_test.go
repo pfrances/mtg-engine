@@ -26,7 +26,7 @@ func TestGrowthSpiralDrawsACardThenMayPutALandFromHandOntoTheBattlefield(t *test
 
 			g := mustGameChoosingAt(t, test.chooser, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Growth Spiral", "Grizzly Bears"}, Library: []string{"Swamp"}}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Growth Spiral", "Grizzly Bears"}, Library: engine.NewLibrary("Swamp")}, {Life: 20}},
 				Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Island"}},
 			})
 

@@ -16,7 +16,7 @@ func TestKangConnivesAsHeAttacksAndDrainsOnTheSecondCardDrawn(t *testing.T) {
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepUpkeep,
 		Players: []engine.PlayerStart{
-			{Life: 20, Library: []string{"Forest", "Grizzly Bears", "Island"}}, // the Island is drawn in the draw step, the Bears as he connives
+			{Life: 20, Library: engine.NewLibrary("Forest", "Grizzly Bears", "Island")}, // the Island is drawn in the draw step, the Bears as he connives
 			{Life: 20},
 		},
 		Battlefield: []engine.Permanent{{Card: "Kang, Temporal Tyrant"}},

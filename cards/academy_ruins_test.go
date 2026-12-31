@@ -15,7 +15,7 @@ func TestAcademyRuinsPutsAnArtifactCardOfYourGraveyardOnTopOfYourLibrary(t *test
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Graveyard: []string{"Grizzly Bears", "Sol Ring"}, Library: []string{"Island"}}, {Life: 20, Graveyard: []string{"Darksteel Myr"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Graveyard: []string{"Grizzly Bears", "Sol Ring"}, Library: engine.NewLibrary("Island")}, {Life: 20, Graveyard: []string{"Darksteel Myr"}}},
 		Battlefield: permanentsNamed("Academy Ruins", "Island", "Island"),
 	})
 	ruins := mustPermanentNamed(t, g, 0, "Academy Ruins")

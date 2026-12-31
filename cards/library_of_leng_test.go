@@ -16,7 +16,7 @@ func TestLibraryOfLengKeepsAHandOfEight(t *testing.T) {
 	hand := []string{"Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}
 	g := mustGameAt(t, engine.Start{
 		Turn: 2, Step: model.StepEnd,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: []string{"Forest"}}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: engine.NewLibrary("Forest")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: []engine.Permanent{{Card: "Library of Leng"}},
 	})
 
@@ -48,8 +48,8 @@ func TestLibraryOfLengOffersNothingForADiscardThatIsNotItsControllersByAnEffect(
 	g := mustGameChoosingAt(t, onTop{}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Thrill of Possibility", "Forest", "Mind Rot"}, Library: []string{"Island", "Island"}},
-			{Life: 20, Hand: []string{"Plains", "Plains"}, Library: []string{"Island"}},
+			{Life: 20, Hand: []string{"Thrill of Possibility", "Forest", "Mind Rot"}, Library: engine.NewLibrary("Island", "Island")},
+			{Life: 20, Hand: []string{"Plains", "Plains"}, Library: engine.NewLibrary("Island")},
 		},
 		Battlefield: []engine.Permanent{{Card: "Library of Leng"}, {Card: "Mountain"}, {Card: "Mountain"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}},
 	})
@@ -79,7 +79,7 @@ func TestLibraryOfLengOffersNothingForADiscardForHandSize(t *testing.T) {
 
 	g := mustGameChoosingAt(t, onTop{}, engine.Start{
 		Turn: 2, Step: model.StepEnd,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest", "Forest", "Forest"}, Library: []string{"Forest"}}, {Life: 20, Library: []string{"Forest"}}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Forest", "Forest", "Forest"}, Library: engine.NewLibrary("Forest")}, {Life: 20, Library: engine.NewLibrary("Forest")}},
 		Battlefield: []engine.Permanent{{Card: "Library of Leng"}, {Card: "Null Profusion"}},
 	})
 

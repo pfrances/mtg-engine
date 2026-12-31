@@ -12,7 +12,7 @@ func TestBorgScoutSphereDrawsAsItEntersAndGivesArtifactCreaturesFlyingOnceStatio
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Borg Scout Sphere"}, Library: []string{"Island"}}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Borg Scout Sphere"}, Library: engine.NewLibrary("Island")}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Island"}, {Card: "Island"}, {Card: "Island"}, {Card: "Command Subadjunct"}},
 	})
 	mustCastFromHandAndResolve(t, g)

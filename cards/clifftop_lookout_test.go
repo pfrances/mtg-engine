@@ -1,13 +1,17 @@
 package cards_test
 
-import "testing"
+import (
+	"testing"
+
+	"mtg-engine/engine"
+)
 
 // TestClifftopLookoutPutsTheFirstLandRevealedOntoTheBattlefieldTapped checks "reveal cards from the top of your library until you reveal a land card.".
 func TestClifftopLookoutPutsTheFirstLandRevealedOntoTheBattlefieldTapped(t *testing.T) {
 	t.Parallel()
 
 	s := mainPhase([]string{"Clifftop Lookout"}, forests(3)...)
-	s.Players[0].Library = []string{"Forest", "Island", "Hill Giant", "Grizzly Bears"}
+	s.Players[0].Library = engine.NewLibrary("Forest", "Island", "Hill Giant", "Grizzly Bears")
 	g := mustGameAt(t, s)
 
 	mustCastFromHandAndResolve(t, g)

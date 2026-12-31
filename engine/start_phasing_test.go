@@ -152,7 +152,7 @@ func TestRule702_26b_APhasedOutPermanentOfAStartRevealsNoCard(t *testing.T) {
 			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 3, Active: 0, Step: model.StepPrecombatMain,
 				Battlefield: []engine.Permanent{{Card: card, PhasedOut: true}},
 				Players: []engine.PlayerStart{
-					{Life: 20, Library: []string{"Island", "Forest"}},
+					{Life: 20, Library: engine.NewLibrary("Island", "Forest")},
 					{Life: 20},
 				},
 			})

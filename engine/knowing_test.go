@@ -702,7 +702,7 @@ func startKnowingWith(t *testing.T, chooser engine.Chooser, effects ...func(mode
 	for i, effect := range effects {
 		own[i] = instant(knowingSpell(i), model.Do(effect))
 	}
-	player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Hill Giant", "Grizzly Bears"}}
+	player := engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Forest", "Hill Giant", "Grizzly Bears")}
 	return mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, own...)},
 		engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player, player}})
 }

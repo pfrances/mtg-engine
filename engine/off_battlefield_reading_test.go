@@ -71,7 +71,7 @@ func TestRule611_3a_ACardEnteringOrLeavingAGraveyardChangesWhatReadsIt(t *testin
 			liliana := engine.Permanent{Card: "Liliana, the Last Hope", Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, soullessOne())}, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
-				Players:     []engine.PlayerStart{{Life: 20, Library: tt.library, Graveyard: tt.graveyard}, {Life: 20}},
+				Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(tt.library...), Graveyard: tt.graveyard}, {Life: 20}},
 				Battlefield: []engine.Permanent{{Card: "Soulless One"}, liliana},
 			})
 			one := g.Permanents(0)[0]
