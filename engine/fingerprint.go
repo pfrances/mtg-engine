@@ -549,7 +549,7 @@ func (w *writer) replacementEffect(e model.ReplacementEffect) {
 	}
 }
 
-// writeReplacement writes the replacement effect but for its code.
+// writeReplacement writes the replacement effect but for its code, and for PreventsAll, which says what that code does.
 func writeReplacement[E model.Proposed](w *writer, r *model.Replacement[E]) {
 	w.text(r.Text)
 	w.num(int(r.Kind))

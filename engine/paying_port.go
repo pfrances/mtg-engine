@@ -142,6 +142,10 @@ func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
 	damage.Deal(&g.world, (*asks)(g), dealt)
 }
 
+func (g *payingPort) WouldPrevent(d model.ProposedDamage) (all bool, shields int) {
+	return damage.WouldPrevent(&g.world, (*asks)(g), d)
+}
+
 func (g *payingPort) WaitingTriggers() int                     { return g.triggers.WaitingCount() }
 func (g *payingPort) ForgetTriggersSince(n int)                { g.triggers.ForgetSince(&g.world, n) }
 func (g *payingPort) Label(id model.ObjectID) string           { return label((*Game)(g), id) }

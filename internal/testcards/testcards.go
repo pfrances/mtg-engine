@@ -151,6 +151,8 @@ func All() []*model.OracleCard {
 		bladeOfSelves(),
 		opt(),
 		hostageTaker(),
+		shieldmatesBlessing(),
+		serrasEmissary(),
 	}
 }
 
@@ -2486,6 +2488,43 @@ func hostageTaker() *model.OracleCard {
 					Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, Spend: model.SpendAsThoughAnyType},
 				}}})
 			})).Paragraph(1),
+		},
+	})
+}
+
+func shieldmatesBlessing() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Shieldmate's Blessing",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Prevent the next 3 damage that would be dealt to any target this turn.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+				for _, t := range targets {
+					ctx.Create(model.UntilEndOfTurn, model.PreventTheNext("Prevent the next 3 damage that would be dealt to it this turn.", 3, t))
+				}
+			})},
+		},
+	})
+}
+
+func serrasEmissary() *model.OracleCard {
+	chosenType := model.ObjectFilter{Where: func(v model.View, o model.Object) bool { return o.Types.Has(v.Object(v.Source()).Chosen.CardType) }}
+	protection := model.PlayerProtectionFrom(model.You(), chosenType)
+	protection.Objects = model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}}
+	protection.Mods = []model.Mod{model.ProtectionFromChosenCardType{}}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Serra's Emissary",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 4},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Angel"),
+		Power:     7,
+		Toughness: 7,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type.",
+		Abilities: []model.Ability{
+			model.ChooseCardTypeAsEnters("As this creature enters, choose a card type."),
+			model.Static{Effect: protection},
 		},
 	})
 }
