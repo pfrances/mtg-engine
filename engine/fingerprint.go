@@ -663,6 +663,7 @@ func (w *writer) event(e model.Event) {
 		w.num(e.Amount)
 		w.recipient(e.To)
 		w.flag(e.Combat)
+		w.flag(e.First)
 	case model.CombatDamage:
 		w.text("combatDamage")
 		w.event(e.DamageDealt)

@@ -442,6 +442,7 @@ func generatedNames() []string {
 		"Herald of War",
 		"Herald's Horn",
 		"Heraldic Banner",
+		"Hercules, Olympian Hero",
 		"Hero's Blade",
 		"Heroic Intervention",
 		"Hill Giant",
@@ -4359,6 +4360,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."}, true
+	case "Hercules, Olympian Hero":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hercules, Olympian Hero",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Demigod", "Warrior", "Hero"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever Hercules attacks, put a +1/+1 counter on him. He gains indestructible until end of turn.\nWhenever Hercules is dealt damage for the first time each turn, put that many +1/+1 counters on him. (He must survive the damage to get the counters.)"}, true
 	case "Hero's Blade":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Hero's Blade",
@@ -12404,6 +12415,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Heraldic Banner", Layout: "normal",
 			Faces:     []string{"Heraldic Banner"},
 			ManaValue: 3,
+		}, true
+	case "Hercules, Olympian Hero":
+		return printed{
+			Name: "Hercules, Olympian Hero", Layout: "normal",
+			Faces:         []string{"Hercules, Olympian Hero"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Hero's Blade":
 		return printed{

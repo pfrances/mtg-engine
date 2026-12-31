@@ -442,6 +442,7 @@ func All() []*model.OracleCard {
 		heraldOfWar(),
 		heraldsHorn(),
 		heraldicBanner(),
+		herculesOlympianHero(),
 		herosBlade(),
 		heroicIntervention(),
 		hillGiant(),

@@ -40,6 +40,9 @@ func (t *Table) NoteDamaged(id, source model.ObjectID) {
 	}
 }
 
+// WasDamaged reports whether the permanent has been dealt damage during the turn.
+func (t *Table) WasDamaged(id model.ObjectID) bool { return len(t.byID[id].memory.damagedBy) != 0 }
+
 // DamagedBy reports whether the source has dealt damage to the permanent during the turn.
 func (t *Table) DamagedBy(id, source model.ObjectID) bool {
 	return slices.Contains(t.byID[id].memory.damagedBy, source)

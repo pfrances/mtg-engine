@@ -62,9 +62,10 @@ type asDealt struct {
 	keywords  model.KeywordSet // of the source
 	toxic     int              // the total toxic value of the source (702.164b)
 	recipient model.TypeSet    // of the permanent it is dealt to, none for damage to a player
+	first     bool             // no damage has been dealt this turn to the player or permanent it is dealt to
 }
 
-// readAsDealt returns, for each damage, what its source and recipient are before any of the damage is dealt: the results of each follow from what they are as it is dealt (120.3),
+// readAsDealt returns, for each damage, what its source and recipient are, and whether the recipient has been dealt damage this turn, before any of the damage is dealt: the results of each follow from what they are as it is dealt (120.3),
 // all of it at once (510.2), and the results of one can change that, as a -1/-1 counter does to a planeswalker that is a creature only while it has none,
 // or to a creature that has deathtouch only while one has such a counter.
 func readAsDealt(w *world.State, events []replacement.Process[model.ProposedDamage]) []asDealt {
@@ -75,6 +76,10 @@ func readAsDealt(w *world.State, events []replacement.Process[model.ProposedDama
 		was[i] = asDealt{keywords: source.Keywords, toxic: source.TotalToxic()}
 		if permanent, ok := d.To.Object(); ok {
 			was[i].recipient = w.Characteristics(permanent).Types
+			was[i].first = !w.Objects.WasDamaged(permanent)
+		} else {
+			player, _ := d.To.Player()
+			was[i].first = w.Players.DamageDealtTo(player) == 0
 		}
 	}
 	return was
@@ -100,7 +105,7 @@ func dealOne(w *world.State, g Asks, d model.ProposedDamage, was asDealt) {
 	}
 	player, toPlayer := d.To.Player()
 	permanent, _ := d.To.Object()
-	w.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat}, g)
+	w.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat, First: was.first}, g)
 	if !toPlayer {
 		w.Objects.NoteDamaged(permanent, d.Source) // what an ability reads for the rest of the turn (608.2i)
 	}
