@@ -599,6 +599,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Avengers Quinjet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Avengers Tower": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -667,6 +677,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Baron Strucker, HYDRA Overlord": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Barren Moor": {
@@ -1287,6 +1307,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Captain Mar-Vell, Space-Born": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Careful Study": {
@@ -1959,6 +1989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Containment Construct": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Contaminant Grafter": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2003,6 +2043,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Cosmic Crucible": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -4249,6 +4299,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hammer of Nazahn": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hardened Berserker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4375,6 +4435,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Helm of the Host": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -5140,6 +5210,16 @@
 		"vintage": "legal"
 	},
 	"Killmonger, Ruthless Usurper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kindred Discovery": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -6179,6 +6259,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Moonstone, Harsh Mistress": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Morphic Pool": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7170,6 +7260,16 @@
 		"vintage": "legal"
 	},
 	"Queen's Diamond": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Quicksilver, Speedster": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -9659,6 +9759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Thor, Asgard's Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Thought Monitor": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9815,6 +9925,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Titan of Littjara": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

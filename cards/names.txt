@@ -58,6 +58,7 @@ Austere Command
 Avacyn, Angel of Hope
 Avacyn, Angel of Horror
 Avenge
+Avengers Quinjet
 Avengers Tower
 Ayara, First of Locthwain
 Azorius Signet
@@ -65,6 +66,7 @@ Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
+Baron Strucker, HYDRA Overlord
 Barren Moor
 Basilisk Collar
 Bast, Panther Goddess
@@ -127,6 +129,7 @@ Captain America, Living Legend
 Captain America, Team Leader
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
+Captain Mar-Vell, Space-Born
 Careful Study
 Carnage Tyrant
 Carnelian Orb of Dragonkind
@@ -194,11 +197,13 @@ Consider
 Consumed by Greed
 Consuming Corruption
 Contagion Engine
+Containment Construct
 Contaminant Grafter
 Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
+Cosmic Crucible
 Count on Luck
 Counterspell
 Court of Grace
@@ -423,6 +428,7 @@ Growth Spiral
 Guardian Project
 Guinan, Ancient Advisor
 H.E.R.B.I.E., Lovable Robot
+Hammer of Nazahn
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
@@ -436,6 +442,7 @@ Heart-Shaped Herb
 Heartless Act
 Hedron Archive
 Hellkite Charger
+Helm of the Host
 Herald of Eternal Dawn
 Herald of War
 Herald's Horn
@@ -513,6 +520,7 @@ Khenra Eternal
 Kher Keep
 Khorvath Brightflame
 Killmonger, Ruthless Usurper
+Kindred Discovery
 Kindred Dominance
 Knight Luminary
 Kodama's Reach
@@ -616,6 +624,7 @@ Mister Fantastic, Reed Richards
 Moan of the Unhallowed
 Monologue Tax
 Monstrous Onslaught
+Moonstone, Harsh Mistress
 Morphic Pool
 Mosswort Bridge
 Mother of Runes
@@ -716,6 +725,7 @@ Qo'noS Quartermaster
 Quantum Misalignment
 Queen Mother Ramonda
 Queen's Diamond
+Quicksilver, Speedster
 Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
@@ -964,6 +974,7 @@ Thickest in the Thicket
 Thirst for Knowledge
 Thopter Fabricator
 Thopter Spy Network
+Thor, Asgard's Avenger
 Thought Monitor
 Thought Vessel
 Thoughtcast
@@ -980,6 +991,7 @@ Thundermane Dragon
 Time Warp
 Timeline Culler
 Tireless Tracker
+Titan of Littjara
 Titania, Proud Pummeler
 Tobias Andrion
 Tom Paris, Risk-Taker
