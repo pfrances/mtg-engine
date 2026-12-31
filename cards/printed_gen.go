@@ -370,6 +370,7 @@ func generatedNames() []string {
 		"Graaz, Unstoppable Juggernaut",
 		"Grand Abolisher",
 		"Grand Crescendo",
+		"Grasp of Fate",
 		"Grave Titan",
 		"Graveborn Muse",
 		"Gravecrawler",
@@ -3684,6 +3685,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible until end of turn."}, true
+	case "Grasp of Fate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Grasp of Fate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield. (Those permanents return under their owners' control.)"}, true
 	case "Grave Titan":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Grave Titan",
@@ -10779,6 +10786,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Grand Crescendo", Layout: "normal",
 			Faces:         []string{"Grand Crescendo"},
 			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Grasp of Fate":
+		return printed{
+			Name: "Grasp of Fate", Layout: "normal",
+			Faces:         []string{"Grasp of Fate"},
+			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Grave Titan":

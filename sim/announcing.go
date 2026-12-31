@@ -102,7 +102,7 @@ func (n *announcement) modes(c choices.Choice) []int {
 }
 
 // target chooses a number of targets at random for an instance of the word "target", at least 1 where it may have one, among the candidates at random:
-// those that aren't the player's, of those the ones not to avoid first, one of each owner at most where the choice says so (601.2c),
+// those that aren't the player's, of those the ones not to avoid first, one of each opponent at most where the choice says so (601.2c),
 // then any it still needs, of which a choice that says so needs none.
 func (n *announcement) target(v engine.PlayerView, c choices.Choice) []int {
 	order := n.agent.rng.Perm(len(c.Options))
@@ -119,7 +119,7 @@ func (n *announcement) target(v engine.PlayerView, c choices.Choice) []int {
 	wanted := low + n.agent.rng.IntN(c.Most-low+1)
 	var chosen []int
 	for _, i := range order {
-		if len(chosen) < wanted && !mine(v, c.Player, targetOf(c.Options[i])) && !ownerTaken(c, chosen, i) {
+		if len(chosen) < wanted && !mine(v, c.Player, targetOf(c.Options[i])) && !opponentTaken(c, chosen, i) {
 			chosen = append(chosen, i)
 		}
 	}
@@ -134,9 +134,9 @@ func (n *announcement) target(v engine.PlayerView, c choices.Choice) []int {
 	return chosen
 }
 
-// ownerTaken reports whether an option of the owner of option i is chosen, in a choice of which one of each owner is chosen at most.
-func ownerTaken(c choices.Choice, chosen []int, i int) bool {
-	return c.Owners != nil && slices.ContainsFunc(chosen, func(o int) bool { return c.Owners[o] == c.Owners[i] })
+// opponentTaken reports whether an option of the opponent of option i is chosen, in a choice of which one of each opponent is chosen at most.
+func opponentTaken(c choices.Choice, chosen []int, i int) bool {
+	return c.Opponents != nil && slices.ContainsFunc(chosen, func(o int) bool { return c.Opponents[o] == c.Opponents[i] })
 }
 
 // divide divides an amount among the targets, the options, 1 to each and the rest at random (601.2d).

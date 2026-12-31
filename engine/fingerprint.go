@@ -1052,8 +1052,8 @@ func (w *writer) choice(c *choices.Choice) {
 	w.num(c.Most)
 	w.flag(c.MoreThanOnce)
 	w.open()
-	for _, owner := range c.Owners {
-		w.num(int(owner))
+	for _, opponent := range c.Opponents {
+		w.num(int(opponent))
 	}
 	w.close()
 	w.num(c.LeastTotal)

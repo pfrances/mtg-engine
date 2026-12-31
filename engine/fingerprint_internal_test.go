@@ -132,7 +132,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"rules.Ref":                             "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":                   "Face Grantor Effect Part Mod",
 	"rand.PCG":                              "hi lo",
-	"choices.Choice":                        "Player Object Purpose Text Options Least Most MoreThanOnce Owners LeastTotal Ordered",
+	"choices.Choice":                        "Player Object Purpose Text Options Least Most MoreThanOnce Opponents LeastTotal Ordered",
 	"model.Purpose":                         "Action Counter",
 	"choices.Option":                        "Kind Object Player Number Color Counter Form Text",
 	"model.StepBegan":                       "Step Active Added",

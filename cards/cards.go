@@ -407,5 +407,6 @@ func All() []*model.OracleCard {
 		outpostSiege(),
 		windcragSiege(),
 		serrasEmissary(),
+		graspOfFate(),
 	}
 }

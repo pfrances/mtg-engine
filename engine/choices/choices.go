@@ -21,8 +21,8 @@ type Choice struct {
 	// Least and Most are how many of the options are chosen, each once unless MoreThanOnce.
 	Least, Most  int
 	MoreThanOnce bool
-	// Owners, if set, holds for each option the owner of the card it is: no two options of one owner are chosen together, as with a target for each opponent (601.2c).
-	Owners []model.PlayerID
+	// Opponents, if set, holds for each option the opponent it is that of: no two options of one opponent are chosen together, as with a target for each opponent (601.2c).
+	Opponents []model.PlayerID
 	// LeastTotal, if set, is what the Numbers of the options chosen add up to at least: the total power of the creatures that crew (702.122a).
 	LeastTotal int
 	// Ordered reports whether the options are put in an order rather than chosen among.
@@ -70,8 +70,8 @@ type ModeOption struct {
 type TargetOptions struct {
 	Least, Most int
 	Candidates  []model.Target
-	// Owners, if set, holds the owner of each candidate, a card: no two targets chosen have one owner, as with a target for each opponent.
-	Owners []model.PlayerID
+	// Opponents, if set, holds the opponent each candidate is that of: no two targets chosen are of one opponent, as with a target for each opponent.
+	Opponents []model.PlayerID
 	// Divide is what is divided among the targets chosen, each receiving at least 1 (601.2d); 0 for an instance that divides nothing.
 	Divide int
 }

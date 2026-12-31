@@ -106,7 +106,7 @@ func TestAssimilateTheWoundedAssimilatesItsTargetsAtOnce(t *testing.T) {
 }
 
 // twoOfOneOpponent is a Chooser answering the choice of targets with two cards of one opponent, those with the names, keeping that choice and then rewriting
-// the owners it was told of, which changes nothing of what is legal.
+// the opponents it was told of, which changes nothing of what is legal.
 type twoOfOneOpponent struct {
 	names []string
 	asked *choices.Choice
@@ -123,8 +123,8 @@ func (ch twoOfOneOpponent) Choose(v engine.PlayerView, c choices.Choice) ([]int,
 			chosen = append(chosen, i)
 		}
 	}
-	for i := range c.Owners {
-		c.Owners[i] = model.PlayerID(i)
+	for i := range c.Opponents {
+		c.Opponents[i] = model.PlayerID(i)
 	}
 	return chosen, true
 }

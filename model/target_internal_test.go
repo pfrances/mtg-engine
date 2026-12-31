@@ -32,9 +32,9 @@ func TestRule115_1_ATargetSpecSaysOnlyWhatItsKindHas(t *testing.T) {
 	}
 }
 
-// TestATargetForEachOpponentThatIsNoCardIsRefused checks the engine's limit (#491): a target for each opponent is told apart by the card's owner (400.3), which doesn't change,
-// so a permanent, whose controller may before 608.2b asks which opponent it was, is refused.
-func TestATargetForEachOpponentThatIsNoCardIsRefused(t *testing.T) {
+// TestATargetForEachOpponentThatIsNoCardOrPermanentIsRefused checks the engine's limit (#491): the targets of a target for each opponent are cards, told apart by
+// their owner (400.3), or permanents, whose target holds the opponent it is for ([Target.Player]); other kinds are refused.
+func TestATargetForEachOpponentThatIsNoCardOrPermanentIsRefused(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -43,7 +43,8 @@ func TestATargetForEachOpponentThatIsNoCardIsRefused(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "card", spec: TargetSpec{Kind: TargetKindCard, Zone: ZoneGraveyard}},
-		{name: "permanent", spec: TargetSpec{Kind: TargetKindPermanent}, wantErr: true},
+		{name: "permanent", spec: TargetSpec{Kind: TargetKindPermanent}},
+		{name: "spell", spec: TargetSpec{Kind: TargetKindSpell}, wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
