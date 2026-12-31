@@ -57,6 +57,9 @@ func (v *CopiableValues) check() error {
 	if err := v.checkOptionalCosts(); err != nil {
 		return err
 	}
+	if err := v.checkEscalate(); err != nil {
+		return err
+	}
 	if err := v.checkAlternativeCosts(); err != nil {
 		return err
 	}

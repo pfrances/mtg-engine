@@ -97,3 +97,10 @@ func mustOpponentCastAt(t *testing.T, g *engine.Game, target model.ObjectID, mod
 	}
 	mustResolveStack(t, g)
 }
+
+// giftStart is [spellStart] with a library for player 1, to draw a gift from.
+func giftStart(spell string, lands []string, permanents ...engine.Permanent) engine.Start {
+	s := spellStart(spell, lands, permanents...)
+	s.Players[1].Library = []string{"Island"}
+	return s
+}

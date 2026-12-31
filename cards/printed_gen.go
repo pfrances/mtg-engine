@@ -157,6 +157,7 @@ func generatedNames() []string {
 		"Coastal Peak",
 		"Cold-Blooded Crew",
 		"Collective Override",
+		"Collective Resistance",
 		"Collective Unconscious",
 		"Colossal Clone Master",
 		"Colossal Dreadmaw",
@@ -176,6 +177,7 @@ func generatedNames() []string {
 		"Confiscate",
 		"Conquest Mission",
 		"Consider",
+		"Consumed by Greed",
 		"Consuming Corruption",
 		"Contagion Engine",
 		"Contaminant Grafter",
@@ -695,6 +697,7 @@ func generatedNames() []string {
 		"Scourge of Valkas",
 		"Scourge of the Throne",
 		"Scourglass",
+		"Scrapshooter",
 		"Scrawling Crawler",
 		"Scute Swarm",
 		"Sea of Clouds",
@@ -2114,6 +2117,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Create a 1/1 colorless Borg artifact creature token for each attacking creature.\n• Draw a card for each attacking creature."}, true
+	case "Collective Resistance":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Collective Resistance",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Escalate {G} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Target creature gains hexproof and indestructible until end of turn."}, true
 	case "Collective Unconscious":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Collective Unconscious",
@@ -2252,6 +2261,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nDraw a card."}, true
+	case "Consumed by Greed":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Consumed by Greed",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nTarget opponent sacrifices a creature with the greatest power among creatures they control. If the gift was promised, return target creature card from your graveyard to your hand."}, true
 	case "Consuming Corruption":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Consuming Corruption",
@@ -6221,6 +6236,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}, Sacrifice this artifact: Destroy all permanents except for artifacts and lands. Activate only during your upkeep."}, true
+	case "Scrapshooter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Scrapshooter",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Raccoon", "Archer"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, when it enters, they draw a card.)\nReach\nWhen this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls."}, true
 	case "Scrawling Crawler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Scrawling Crawler",
@@ -9349,6 +9373,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Collective Resistance":
+		return printed{
+			Name: "Collective Resistance", Layout: "normal",
+			Faces:         []string{"Collective Resistance"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Escalate"},
+		}, true
 	case "Collective Unconscious":
 		return printed{
 			Name: "Collective Unconscious", Layout: "normal",
@@ -9483,6 +9515,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Surveil"},
+		}, true
+	case "Consumed by Greed":
+		return printed{
+			Name: "Consumed by Greed", Layout: "normal",
+			Faces:         []string{"Consumed by Greed"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Gift"},
 		}, true
 	case "Consuming Corruption":
 		return printed{
@@ -13199,6 +13239,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Scourglass"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Scrapshooter":
+		return printed{
+			Name: "Scrapshooter", Layout: "normal",
+			Faces:         []string{"Scrapshooter"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Reach", "Gift"},
 		}, true
 	case "Scrawling Crawler":
 		return printed{

@@ -24,6 +24,8 @@ var (
 	ErrCantCastNow = errors.New("can't cast this spell now")
 	// ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 	ErrCantCastLand = errors.New("a land can't be cast")
+	// ErrNotAnOpponent is returned when a player casting a spell with gift chooses for it one who isn't an opponent of theirs in the game (702.174a).
+	ErrNotAnOpponent = errors.New("not an opponent of the player's")
 )
 
 // refused returns err as a [spellcast.Error] at that stage.
@@ -88,6 +90,8 @@ type castCtx struct {
 	// times is how many times they pay each optional cost paid any number of times ([Casting.repeatedCosts], 601.2b), which every total cost counts (601.2f);
 	// nil before they announce it.
 	times []int
+	// giftTo is the opponent they promise the gift of the spell to (702.174a), which what is recorded of the cast keeps.
+	giftTo model.PlayerID
 	// granted is the permission an instruction gives for the one cast, which the spell is cast through and no other (608.2g): nil with priority.
 	granted *rules.Rule[model.CastPermission]
 }

@@ -147,6 +147,7 @@ Co-Option Adjutant
 Coastal Peak
 Cold-Blooded Crew
 Collective Override
+Collective Resistance
 Collective Unconscious
 Colossal Clone Master
 Colossal Dreadmaw
@@ -166,6 +167,7 @@ Conclave Mentor
 Confiscate
 Conquest Mission
 Consider
+Consumed by Greed
 Consuming Corruption
 Contagion Engine
 Contaminant Grafter
@@ -685,6 +687,7 @@ Scorching Dragonfire
 Scourge of Valkas
 Scourge of the Throne
 Scourglass
+Scrapshooter
 Scrawling Crawler
 Scute Swarm
 Sea of Clouds

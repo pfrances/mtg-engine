@@ -290,6 +290,9 @@ func (w *writer) announcement(a model.Announcement) {
 			w.num(least)
 			w.num(most)
 			w.flag(t.ForEachOpponent)
+			if t.NeedsGift() {
+				w.text("needs gift")
+			}
 			if amount, divided := t.Divided(&w.v); divided {
 				w.text("divided")
 				w.num(amount)
@@ -999,6 +1002,8 @@ func (w *writer) object(o *model.Object) {
 		w.text("optional")
 		w.num(o.OptionalPaid.Kicked)
 		w.num(o.OptionalPaid.Squad)
+		w.num(int(o.OptionalPaid.Gift))
+		w.num(int(o.OptionalPaid.GiftTo))
 	}
 	if o.ColorsSpent != 0 {
 		w.text("spent")
@@ -1048,6 +1053,7 @@ func (w *writer) choice(c *choices.Choice) {
 	w.flag(c.Cost.AsThoughFlash)
 	w.num(int(c.Cost.Kind))
 	w.flag(c.Cost.AnyNumber)
+	w.num(int(c.Cost.Gift))
 	w.open()
 	for _, o := range c.Options {
 		w.num(int(o.Kind))

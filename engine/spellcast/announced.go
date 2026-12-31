@@ -18,6 +18,8 @@ type Announced struct {
 	// its card's, then each instance of replicate it has, printed before granted, each paid for itself (702.56b). One left out is not paid,
 	// and there is no more of them than the spell has costs. [Proposal.Optional] doesn't list those costs.
 	Times []int
+	// GiftTo is the opponent the player chooses as they pay the gift cost [Proposal.Optional] lists (702.174a); it is read only then.
+	GiftTo model.PlayerID
 	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): those to tap, to sacrifice or to return (118.3), the cards to discard (701.9a), or the object to choose for a spell's additional or alternative cost (118.8, 118.9).
 	Paid []model.ObjectID
 }

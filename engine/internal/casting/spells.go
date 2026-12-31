@@ -108,6 +108,7 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 	_, base := c.ownCost(w, cc, cand, casting)
 	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(w, cc, cand.Way), cc.times)
+	base.Mana = withEscalate(base.Mana, def, cc.modes)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * w.Objects.CommandZoneCasts(id) // 903.8
 	}
@@ -193,7 +194,11 @@ func (c *Casting) propose(w *world.State, g Asks, cc *castCtx, proposal spellcas
 	if len(begun) == 0 {
 		return candidate{}, spellcast.Announced{}, err
 	}
-	modes, e := g.AnnounceTargets(cc.id, c.castState(w, cc.id, cc.p, way), g.TargetingIn(c.castAs(w, cc, way)), announced.X, announced.Modes, announced.Targets, announced.Division, cc.p)
+	if e := checkGift(w, cc, begun[0], announced); e != nil { // the candidates begun pay the same optional costs
+		return candidate{}, spellcast.Announced{}, e
+	}
+	cc.giftTo = announced.GiftTo
+	modes, e := g.AnnounceTargets(cc.id, c.castState(w, cc.id, cc.p, way), c.targetingAs(w, g, cc, way, proposal.Optional), announced.X, announced.Modes, announced.Targets, announced.Division, cc.p)
 	if e != nil {
 		return candidate{}, spellcast.Announced{}, e
 	}
@@ -347,7 +352,7 @@ func (c *Casting) Options(w *world.State, g Asks, p model.PlayerID, id model.Obj
 		return choices.Options{}
 	}
 	cc := newCastCtx(p, id)
-	ability := g.TargetingIn(c.castAs(w, cc, proposal.Way))
+	ability := c.targetingAs(w, g, cc, proposal.Way, proposal.Optional)
 	o := g.TargetOptions(ability.Announcement(nil), id, c.castState(w, id, p, proposal.Way), p, announced.X)
 	if cand, ok := c.proposed(w, cc, proposal, announced); ok {
 		total, spell, _ := c.costToCast(w, cc, cand)
@@ -483,7 +488,7 @@ func (c *Casting) Choose(w *world.State, g Asks, begun Begun, resolving model.Ob
 	p := cc.p
 	granted := cc.granted.Ref
 	begin = slices.DeleteFunc(slices.Clone(begin), func(cand candidate) bool {
-		_, options := c.announcing(w, g, cc, cand.Way, 0)
+		_, options := c.announcing(w, g, cc, cand, 0)
 		return cand.permission.Ref != granted || !choosing.Announceable(options)
 	})
 	if len(begin) == 0 {

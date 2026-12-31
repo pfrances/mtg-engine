@@ -18,6 +18,9 @@ var ErrCantCastNow = casting.ErrCantCastNow
 // or more numbers than the spell has costs paid any number of times, or any for an ability (601.2b).
 var ErrIllegalTimes = rules.ErrIllegalTimes
 
+// ErrNotAnOpponent is returned when a player paying the gift cost of a spell chooses no opponent of theirs still in the game (702.174a).
+var ErrNotAnOpponent = casting.ErrNotAnOpponent
+
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = casting.ErrCantCastLand
 
@@ -38,8 +41,8 @@ type CastChoices struct {
 	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
 	spellcast.Proposal
 
-	// Announced is what they announce then: the modes, the targets and their division, the value of X, the number of times they pay each cost paid any number of times
-	// and what they name for the cost (601.2b-d, 602.2b).
+	// Announced is what they announce then: the modes, the targets and their division, the value of X, the number of times they pay each cost paid any number of times,
+	// the opponent they promise a gift and what they name for the cost (601.2b-d, 602.2b).
 	spellcast.Announced
 }
 
@@ -64,7 +67,7 @@ func (c CastChoices) clone() CastChoices {
 // It is [Game.Perform] of the cast with those choices given at once rather than asked.
 // A refusal at one of the stages of casting is a [*spellcast.Error] that says its [spellcast.Stage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*spellcast.ProhibitedError], [ErrIllegalX], [ErrIllegalTimes],
-// [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*spellcast.Error].
+// [ErrNotAnOpponent], [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*spellcast.Error].
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, chosen CastChoices) error {
 	chosen = chosen.clone()
 	return g.act(castingSpell{player: p, card: id, choices: chosen})

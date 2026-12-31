@@ -51,7 +51,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"objects.Card":               "entry owner commander token copy emblem triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's or an emblem's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout -ColorIdentity",
 	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -ReachesFromGraveyard -Controls -GrantsTriggers -Becomes",
-	"model.CopiableValues":       "Characteristics Oracle -Partners -MayBeginOnBattlefield Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -isSpell",
+	"model.CopiableValues":       "Characteristics Oracle -Partners -MayBeginOnBattlefield Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -Escalate -isSpell",
 	"model.TriggeredManaAbility": "TapsFor Adds",
 	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
 	"model.ActivatedAbility":     "-Cost -CostChange SorcerySpeed Loyalty -Condition OncePerTurn Effect FromGraveyard Keyword",
@@ -63,12 +63,12 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Announcement":         "Modal MoreThanOnce Modes least most",
 	"model.count":                "fixed -of", // as Number: see writtenWhen
 	"model.AnnouncedMode":        "Text Targets",
-	"model.TargetInstance":       "AnyOf ForEachOpponent least most amount",
+	"model.TargetInstance":       "AnyOf ForEachOpponent least most amount ifGiftPromised",
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.Chosen":               "CreatureType Color Word CardType",
-	"model.OptionalPaid":         "Kicked Squad",
+	"model.OptionalPaid":         "Kicked Squad Gift GiftTo",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering triggeredAt warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
@@ -137,7 +137,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"rand.PCG":                              "hi lo",
 	"choices.Choice":                        "Player Object Purpose Text Cost Options Least Most MoreThanOnce Opponents LeastTotal Ordered",
 	"model.Purpose":                         "Action Counter",
-	"model.OptionalCost":                    "Extra AsThoughFlash Kind AnyNumber",
+	"model.OptionalCost":                    "Extra AsThoughFlash Kind AnyNumber Gift",
 	"choices.Option":                        "Kind Object Player Number Color Counter Form Text",
 	"model.StepBegan":                       "Step Active Added",
 	"model.LeftZone":                        "Object Became From To",

@@ -9,10 +9,11 @@ import (
 )
 
 // announcement makes the choices announced as one spell or ability of the agent is put on the stack (601.2b-d, 602.2b): the value of X, the modes, the targets, the division
-// among them and the permanents or cards named for the cost, each at random, targeting what isn't the player's where it can. It is the game's chooser while the agent performs
+// among them, the opponent promised a gift and the permanents or cards named for the cost, each at random, targeting what isn't the player's where it can. It is the game's chooser while the agent performs
 // the action, and leaves every other choice, as of the mana that pays the cost or the counters it removes from among permanents, to the chooser it stands in for.
 type announcement struct {
 	agent    *agent
+	player   model.PlayerID
 	action   engine.Action
 	standsIn engine.Chooser
 	x, least int                   // the value of X to announce, and the least the player can pay
@@ -20,7 +21,8 @@ type announcement struct {
 	// What the last try chose.
 	asked      []answered // the modes, targets and divisions the game asked for, in order
 	targets    []model.Target
-	otherModes int // modes past the first ones needed
+	otherModes int            // modes past the first ones needed
+	giftTo     model.PlayerID // the opponent promised a gift, their first one until the game asks which
 }
 
 // newAnnouncement returns the announcement of the action of player p, among its options. ok is false if they hold fewer modes than it needs, as for a spell with nothing
@@ -30,7 +32,7 @@ func (a *agent) newAnnouncement(v engine.PlayerView, p model.PlayerID, action en
 	if len(options.Modes) < max(options.Least, 1) {
 		return nil, false
 	}
-	n = &announcement{agent: a, action: action, avoid: map[model.Target]bool{}}
+	n = &announcement{agent: a, player: p, action: action, avoid: map[model.Target]bool{}, giftTo: firstOpponent(v, p)}
 	if xs := options.X; len(xs) > 0 {
 		n.least, n.x = xs[0], xs[0]
 		if larger := n.least + a.rng.IntN(len(v.Permanents(p))/2+1); slices.Contains(xs, larger) {
@@ -71,6 +73,10 @@ func (n *announcement) count() {
 func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	switch action := c.Purpose.Action; {
 	case c.Object != n.action.Object: // of another spell or ability, or of a permanent activated to pay for this one
+	case action == model.ActionCast && c.Options[0].Kind == choices.OptionKindPlayer: // whom to promise a gift
+		i := n.agent.rng.IntN(len(c.Options))
+		n.giftTo = c.Options[i].Player
+		return []int{i}, true
 	case action == model.ActionChooseX:
 		// The least value where the one drawn can't be announced, or none can be paid.
 		return []int{max(slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Number == n.x }), 0)}, true
@@ -86,6 +92,16 @@ func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []i
 		return n.agent.rng.Perm(len(c.Options))[:c.Least], true
 	}
 	return n.standsIn.Choose(v, c)
+}
+
+// firstOpponent returns the first opponent of player p still in the game, in seat order.
+func firstOpponent(v engine.PlayerView, p model.PlayerID) model.PlayerID {
+	for q := range model.PlayerID(v.PlayerCount()) {
+		if pl, ok := v.Player(q); ok && q != p && !pl.Lost {
+			return q
+		}
+	}
+	return p
 }
 
 // modes chooses as many modes as are needed or more, at random.

@@ -117,6 +117,9 @@ func (r *Resolving) resolve(w *world.State, g Asks, id model.ObjectID, ability o
 	if effect != nil {
 		res := g.Resolution(id)
 		defer res.End()
+		if paid := w.Objects.Object(id).Cast().OptionalPaid; paid.Gift != model.GiftNone { // only an instant or sorcery spell is here with one
+			paid.Gift.Give(res, paid.GiftTo) // 702.174j: before its other instructions
+		}
 		if purpose, can, ok := effect.DoneOnceEachTurn(); ok && !takesAction(w, res, id, purpose, can) {
 			return true
 		}
