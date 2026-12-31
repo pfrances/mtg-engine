@@ -333,7 +333,7 @@ func (a resolvingAbility) do(g *Game) error {
 	g.world.Objects.ForgetFrom(a.ids) // the object it was is forgotten, so that the game doesn't grow
 	id := zonechange.PutAbility(&g.world, a.source, a.ability, 0)
 	g.world.Objects.SetChoices(id, []int{0}, nil, nil)
-	g.stackResolving.ResolveTop((*resolvingPort)(g))
+	g.stackResolving.ResolveTop(&g.world, (*asks)(g))
 	return nil
 }
 

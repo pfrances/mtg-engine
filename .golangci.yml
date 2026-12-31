@@ -284,6 +284,7 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/resolving$
             - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/internal/world$
         # Casting compiles nothing: it reads the costs of compiled cards, asks what the rules in force let a player cast, and builds the proposal and payment of a spell.
         "casting mechanic":
           files:

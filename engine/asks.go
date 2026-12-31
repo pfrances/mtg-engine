@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/permanents"
+	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/zonechange"
 )
@@ -14,6 +15,7 @@ type asks Game
 var (
 	_ leaving.Asks    = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)
+	_ resolving.Asks  = (*asks)(nil)
 	_ triggering.Asks = (*asks)(nil)
 	_ zonechange.Asks = (*asks)(nil)
 )

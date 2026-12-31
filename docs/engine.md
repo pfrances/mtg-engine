@@ -59,7 +59,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
-- `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.
+- `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`, `world`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `layers`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
 - `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `layers`, `objects`; `engine` re-exports its errors.

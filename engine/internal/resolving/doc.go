@@ -2,5 +2,5 @@
 // a permanent spell becomes a permanent (608.3), and one whose targets are all illegal now doesn't resolve (608.2b).
 // It also tells whether a spell or ability can be countered (701.6a).
 //
-// It keeps whether one is resolving, and asks the game for each thing that is another's, through the interfaces it declares.
+// It keeps whether one is resolving. It reads and writes the state the mechanics share ([world.State]), and asks for what is another's through [Asks].
 package resolving

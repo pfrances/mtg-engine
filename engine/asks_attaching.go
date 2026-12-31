@@ -11,6 +11,10 @@ func (g *asks) AttachingAsItEnters(m objects.ZoneChange) (attachTo model.ObjectI
 	return m.AttachTo, left, enters
 }
 
+func (g *asks) Bestowed(id model.ObjectID) bool {
+	return attaching.Bestowed((*attachingPort)(g), id)
+}
+
 func (g *asks) EnterAttached(id, to model.ObjectID) {
 	attaching.EnterAttached((*attachingPort)(g), id, to)
 }
