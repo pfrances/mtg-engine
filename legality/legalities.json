@@ -2329,6 +2329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dismantling Wave": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dismember": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4809,6 +4819,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kindred Dominance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Knight Luminary": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5669,6 +5689,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Methods of the Mighty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Metropolis Reformer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6090,6 +6120,16 @@
 		"vintage": "legal"
 	},
 	"Norn's Decree": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Nova Flame": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -6790,6 +6830,16 @@
 		"vintage": "legal"
 	},
 	"Rain-Slicked Copse": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Raise the Palisade": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -8564,6 +8614,16 @@
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Syphon Mind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",

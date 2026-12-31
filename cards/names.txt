@@ -231,6 +231,7 @@ Dimir Signet
 Diplomatic Relations
 Diregraf Colossus
 Disallow
+Dismantling Wave
 Dismember
 Dispatch
 Disrupt Decorum
@@ -479,6 +480,7 @@ Kess, Dissident Mage
 Khenra Eternal
 Kher Keep
 Khorvath Brightflame
+Kindred Dominance
 Knight Luminary
 Kodama's Reach
 Koloth, Tribble Hunter
@@ -565,6 +567,7 @@ Metallic Mimic
 Metalwork Colossus
 Metastatic Evangel
 Meteor Golem
+Methods of the Mighty
 Metropolis Reformer
 Midgar, City of Mako
 Midnight Angel Armor
@@ -608,6 +611,7 @@ Nogi, Draco-Zealot
 Nomad Outpost
 Norn's Choirmaster
 Norn's Decree
+Nova Flame
 Nova Hellkite
 Noxious Ghoul
 Null Profusion
@@ -678,6 +682,7 @@ Queen's Diamond
 Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
+Raise the Palisade
 Raised by Giants
 Rakdos Signet
 Ram Through
@@ -855,6 +860,7 @@ Sylvia Brightspear
 Syndicate Liquidators
 Synthetic Destiny
 Syphon Flesh
+Syphon Mind
 T'Challa, the Black Panther
 T'Pring, Never Parted
 Talisman of Conviction
