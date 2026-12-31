@@ -21,22 +21,18 @@ func mustNewGame(t *testing.T, n int) *engine.Game {
 	return mustNewGameFrom(t, engine.Config{}, make([]engine.Deck, n))
 }
 
-// testCatalog builds the catalog of a set of cards, which every game of the tests that use the set shares.
-type testCatalog struct {
-	cards  func() []*model.OracleCard
-	shared func() (*engine.Catalog, error)
-}
-
-func newTestCatalog(cards func() []*model.OracleCard) testCatalog {
-	return testCatalog{cards: cards, shared: sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards()...) })}
+// sharedCatalog returns the catalog of a set of cards, built once, which every game of the tests that use the set shares or extends.
+func sharedCatalog(set func() []*model.OracleCard) func() (*engine.Catalog, error) {
+	return sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(set()...) })
 }
 
 var (
-	fixtureCatalog = newTestCatalog(testcards.All) //nolint:gochecknoglobals // a read-only lookup table, built once
-	cardsCatalog   = newTestCatalog(cards.All)     //nolint:gochecknoglobals // a read-only lookup table, built once
+	fixtureCatalog = sharedCatalog(testcards.All) //nolint:gochecknoglobals // a read-only lookup table, built once
+	cardsCatalog   = sharedCatalog(cards.All)     //nolint:gochecknoglobals // a read-only lookup table, built once
 )
 
 // mustCatalog returns the catalog of the fixtures, package testcards, with the test's own cards; a test the cards allowlist names has those of package cards instead.
+// Every test shares their cards, so a test that writes into a card's face builds its own catalog.
 func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	tb.Helper()
 
@@ -45,13 +41,12 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	if _, listed := slices.BinarySearch(mustReadCardsAllowlist(tb), test); listed {
 		base = cardsCatalog
 	}
-	build := base.shared
-	if len(own) > 0 {
-		build = func() (*engine.Catalog, error) { return engine.NewCatalog(append(base.cards(), own...)...) }
+	catalog, err := base()
+	if err == nil && len(own) > 0 {
+		catalog, err = engine.ExtendCatalog(catalog, own...)
 	}
-	catalog, err := build()
 	if err != nil {
-		tb.Fatalf("NewCatalog() returned unexpected error: %v", err)
+		tb.Fatalf("building the catalog of the test returned unexpected error: %v", err)
 	}
 	return catalog
 }

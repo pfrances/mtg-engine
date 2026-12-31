@@ -11,7 +11,6 @@ import (
 	"testing"
 	"unsafe"
 
-	"mtg-engine/cards"
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -108,12 +107,8 @@ func TestCloneKeepsItselfAsOftenAsItsOriginal(t *testing.T) {
 func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 	t.Parallel()
 
-	catalog, err := NewCatalog(cards.All()...)
-	if err != nil {
-		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
-	}
 	library := slices.Repeat([]string{"Island"}, 10)
-	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: catalog, Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
+	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
@@ -396,12 +391,8 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 	t.Helper()
 
-	catalog, err := NewCatalog(cards.All()...)
-	if err != nil {
-		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
-	}
 	checks := Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
-	cfg := Config{Format: model.FormatCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
+	cfg := Config{Format: model.FormatCommander, Catalog: mustAllCardsCatalog(t), Chooser: chooser, Checks: checks}
 	library := []string{"Island", "Island", "Island", "Island", "Island"}
 	decks := []Deck{
 		{Commanders: []string{"Grenzo, Havoc Raiser"}, Library: library},

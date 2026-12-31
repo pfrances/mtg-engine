@@ -37,7 +37,7 @@ A test of `engine` plays with fixtures: the cards of `internal/testcards`, real 
 
 The tests written before the fixtures still play with the cards of `cards/`: `engine/testdata/cards-allowlist.txt` names them, and it only shrinks. A test comes off it once `testcards` has its cards: delete its line and lower `cardsAllowlistLen` (`engine/cards_allowlist_test.go`), which fails on any other count. In the same way, the depguard rule `engine tests play fixtures` (`.golangci.yml`) names the files that import `cards`.
 
-These checks cover `mustCatalog` and the import of `cards`. Review refuses a new test that gets those cards another way: through `packageCards`, through an internal helper such as `mustCorpusGame`, `mustCloningGame` or `mustFingerprintedGame`, from a file the depguard rule excludes, or by taking the place of a name removed from the allowlist.
+These checks cover `mustCatalog` and the import of `cards`. Review refuses a new test that gets those cards another way: through `packageCards`, through an internal helper such as `mustCorpusGame`, `mustCloningGame`, `mustFingerprintedGame` or `mustAllCardsCatalog`, from a file the depguard rule excludes, or by taking the place of a name removed from the allowlist.
 
 ## Mutation runs
 
