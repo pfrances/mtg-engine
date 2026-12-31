@@ -90,6 +90,8 @@ type Config struct {
 	Catalog *Catalog
 	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
 	Chooser Chooser
+	// Observer is told what happens in the game, the opening hands included; nil means nothing is kept. A clone of the game is observed by nobody.
+	Observer Observer
 	// Unreplayable has the game not keep what it takes to be cloned in the middle of a choice, or to wait for one: each choice is made at once, and a clone made during one can't go on.
 	// It is for playing games out fast.
 	Unreplayable bool
@@ -164,7 +166,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		catalog: cfg.Catalog,
 		pcg:     pcg,
 
-		driver: driver{unreplayable: cfg.Unreplayable, actsKept: actsKept},
+		driver: driver{unreplayable: cfg.Unreplayable, actsKept: actsKept, observation: observation{observer: cfg.Observer}},
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}

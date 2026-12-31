@@ -1,0 +1,241 @@
+package engine_test
+
+// What an observer of a game is told (#245, docs/adr/0003-events-told-per-act.md).
+
+import (
+	"errors"
+	"reflect"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// observed records what a game tells its observer, one telling for each act that had something happen.
+type observed struct {
+	tellings [][]engine.Observed
+}
+
+func (o *observed) Observe(_ *engine.Game, happened []engine.Observed) {
+	o.tellings = append(o.tellings, slices.Clone(happened))
+}
+
+// events returns the events told, in order.
+func (o *observed) events() []model.Event { return slices.Concat(o.acts()...) }
+
+// acts returns the events of each telling.
+func (o *observed) acts() [][]model.Event {
+	acts := make([][]model.Event, len(o.tellings))
+	for i, told := range o.tellings {
+		for _, e := range told {
+			acts[i] = append(acts[i], e.Event)
+		}
+	}
+	return acts
+}
+
+// strikeStart is player 0's main phase of turn 3, with Lightning Strike in hand and two Mountains, player 1 having 20 life.
+func strikeStart() engine.Start {
+	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Mountain"}, engine.Permanent{Card: "Mountain"})
+	s.Players[0].Hand = []string{lightningStrike}
+	return s
+}
+
+// observedStrike starts [strikeStart] with the observer.
+func observedStrike(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
+	cfg.Catalog = mustCatalog(t, lightningStrikeCard())
+	return mustStartAt(t, cfg, strikeStart())
+}
+
+func castStrike(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.Target{Player: 1})}); err != nil {
+		t.Fatalf("CastSpell(%s) returned unexpected error: %v", lightningStrike, err)
+	}
+}
+
+func TestObserverIsToldWhatHappensInEachActInOrder(t *testing.T) {
+	t.Parallel()
+
+	o := &observed{}
+	g := observedStrike(t, engine.Config{Observer: o})
+
+	castStrike(t, g)
+
+	want := [][]model.Event{
+		{model.StepBegan{Step: model.StepPrecombatMain, Active: 0}},
+		{
+			model.Tapped{Object: 1},
+			model.TappedForMana{Permanent: 1, Player: 0},
+			model.Tapped{Object: 2},
+			model.TappedForMana{Permanent: 2, Player: 0},
+			model.LeftZone{Object: 5, Became: 8, From: model.ZoneHand, To: model.ZoneStack},
+			model.EnteredZone{Object: 8, Was: 5, From: model.ZoneHand, To: model.ZoneStack},
+			model.SpellCast{Spell: 8},
+		},
+	}
+	if got := o.acts(); !reflect.DeepEqual(got, want) {
+		t.Errorf("observer was told %#v, want %#v", got, want)
+	}
+	for _, told := range o.tellings {
+		for _, e := range told {
+			if e.Turn != 3 {
+				t.Errorf("event %#v told of turn %d, want 3", e.Event, e.Turn)
+			}
+		}
+	}
+}
+
+// TestRule603_2c_EventsThatHappenAtOnceAreToldAsOneBatch checks 603.2c: Rout destroys the two Grizzly Bears at once, and then goes to the graveyard.
+func TestRule603_2c_EventsThatHappenAtOnceAreToldAsOneBatch(t *testing.T) {
+	t.Parallel()
+
+	o := &observed{}
+	g := mustStartAt(t, engine.Config{Observer: o}, startAt(model.StepPrecombatMain,
+		engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Grizzly Bears")))
+	engine.PutInHand(g, 0, "Rout")
+
+	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, model.ColorWhite, model.ColorWhite, model.ColorColorless, model.ColorColorless, model.ColorColorless)
+	resolveStack(t, g)
+
+	var died, resolved []int
+	for _, e := range o.tellings[len(o.tellings)-1] {
+		if left, ok := e.Event.(model.LeftZone); ok && left.From == model.ZoneBattlefield {
+			died = append(died, e.Batch)
+		} else if ok && left.From == model.ZoneStack {
+			resolved = append(resolved, e.Batch)
+		}
+	}
+	if len(died) != 2 || died[0] != died[1] {
+		t.Fatalf("the Bears left the battlefield in batches %v, want the same one twice", died)
+	}
+	if len(resolved) != 1 || resolved[0] <= died[0] {
+		t.Errorf("Rout left the stack in batches %v, want one after the Bears' %d", resolved, died[0])
+	}
+}
+
+func TestObserverIsToldNothingOfARefusedAct(t *testing.T) {
+	t.Parallel()
+
+	o := &observed{}
+	g := observedStrike(t, engine.Config{Observer: o})
+	told := len(o.tellings)
+
+	err := g.CastSpell(1, g.Hand(0)[0], engine.CastChoices{})
+
+	if err == nil {
+		t.Fatal("CastSpell by a player without priority returned no error")
+	}
+	if got := o.tellings[told:]; len(got) != 0 {
+		t.Errorf("observer was told %v of a refused act", got)
+	}
+}
+
+// TestObserverIsToldOnceOfAnActThatWaitedForAChoice checks that the act done again from the game kept, as each choice is answered, is told once, when it is done.
+func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
+	t.Parallel()
+
+	atOnce, waited := &observed{}, &observed{}
+	castStrike(t, observedStrike(t, engine.Config{Observer: atOnce}))
+	g := observedStrike(t, engine.Config{Observer: waited, Chooser: waiter{}})
+
+	castStrike(t, g)
+	for q, _ := g.Question(); q.Kind == engine.QuestionKindChoice; q, _ = g.Question() {
+		if got := len(waited.tellings); got != 1 {
+			t.Fatalf("observer was told %d times while the game waits, want only of the start", got)
+		}
+		mustAnswer(t, g, 0)
+	}
+
+	if got, want := waited.tellings, atOnce.tellings; !reflect.DeepEqual(got, want) {
+		t.Errorf("observer was told %v, want %v", got, want)
+	}
+}
+
+func TestObserverIsToldInAGameThatCantBeReplayed(t *testing.T) {
+	t.Parallel()
+
+	replayed, unreplayable := &observed{}, &observed{}
+	castStrike(t, observedStrike(t, engine.Config{Observer: replayed}))
+
+	castStrike(t, observedStrike(t, engine.Config{Observer: unreplayable, Unreplayable: true}))
+
+	if got, want := unreplayable.tellings, replayed.tellings; !reflect.DeepEqual(got, want) {
+		t.Errorf("observer was told %v, want %v", got, want)
+	}
+}
+
+func TestObserverIsToldNothingOfAClone(t *testing.T) {
+	t.Parallel()
+
+	o := &observed{}
+	g := observedStrike(t, engine.Config{Observer: o})
+	told := len(o.tellings)
+
+	castStrike(t, g.Clone())
+
+	if got := o.tellings[told:]; len(got) != 0 {
+		t.Errorf("observer was told %v of what a clone did", got)
+	}
+}
+
+// TestObserverIsToldOfTheOpeningHands checks that the first act, which [engine.NewGame] does before the caller holds the game, is told.
+func TestObserverIsToldOfTheOpeningHands(t *testing.T) {
+	t.Parallel()
+
+	o := &observed{}
+	deck := engine.Deck{Library: slices.Repeat([]string{"Forest"}, 20)}
+
+	mustNewGameWithOpeningHands(t, engine.Config{Format: model.FormatNoCommander, Observer: o}, []engine.Deck{deck, deck})
+
+	drawn := 0
+	for _, e := range o.events() {
+		if _, ok := e.(model.Drawn); ok {
+			drawn++
+		}
+	}
+	if drawn != 14 {
+		t.Errorf("observer was told of %d draws, want the 14 of two opening hands", drawn)
+	}
+}
+
+// observing calls its function as it is told of an act.
+type observing func(g *engine.Game)
+
+func (f observing) Observe(g *engine.Game, _ []engine.Observed) { f(g) }
+
+// TestObserverCannotAct checks that the game is read, not played, from inside Observe, and that an observer that panics leaves it playable.
+func TestObserverCannotAct(t *testing.T) {
+	t.Parallel()
+
+	var fail, panics bool
+	var refused error
+	g := observedStrike(t, engine.Config{Observer: observing(func(g *engine.Game) {
+		if panics {
+			panic("observer") //nolint:forbidigo // an observer that panics is what the test is about
+		}
+		if fail {
+			refused = g.CastSpell(0, 0, engine.CastChoices{})
+		}
+	})})
+
+	fail = true
+	castStrike(t, g)
+	if !errors.Is(refused, engine.ErrWaiting) {
+		t.Errorf("CastSpell from inside Observe = %v, want %v", refused, engine.ErrWaiting)
+	}
+
+	fail, panics = false, true
+	func() {
+		defer func() { _ = recover() }()
+		g.PassPriority()
+	}()
+	panics = false
+	if err := g.CastSpell(0, 0, engine.CastChoices{}); errors.Is(err, engine.ErrWaiting) {
+		t.Errorf("CastSpell after a panic of the observer = %v, want the game still playable", err)
+	}
+}

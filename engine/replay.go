@@ -77,11 +77,12 @@ func (j *journal) lend() journal {
 }
 
 // driver runs the game's acts, unwinding one that stops for a choice, and holds who makes its choices and what doing them again takes: the journal, how the game keeps itself,
-// the act being done, and why doing them again came to something else; and the first fault of the play ([Game.Fault]).
+// the act being done, what its observer is to be told of it, and why doing them again came to something else; and the first fault of the play ([Game.Fault]).
 // It is what the game is made of to be played, not what it has come to.
 type driver struct {
-	chooser Chooser
-	journal journal
+	chooser     Chooser
+	journal     journal
+	observation observation
 	// unreplayable reports whether the game keeps nothing to do its acts again from; see [Config.Unreplayable]. If it doesn't, it keeps itself every actsKept acts.
 	unreplayable bool
 	actsKept     int
@@ -91,7 +92,7 @@ type driver struct {
 	fault            error
 }
 
-// forCopy returns the driver for a copy of the game: how it is played and its fault, without a journal, an act being done, or a divergence.
+// forCopy returns the driver for a copy of the game: how it is played and its fault, without a journal, an act being done, a divergence, or an observer.
 func (d *driver) forCopy() driver {
 	return driver{chooser: d.chooser, unreplayable: d.unreplayable, actsKept: d.actsKept, fault: d.fault}
 }
@@ -99,6 +100,7 @@ func (d *driver) forCopy() driver {
 // run does the act to the game, or stops in the middle of it if the game waits for a choice, see [driver.stop]. d is the game's own driver, &g.driver.
 func (d *driver) run(g *Game, a act) error {
 	d.acting = true
+	d.observation.begin()
 	defer func() {
 		d.acting = false
 		if d.stopping {
@@ -131,7 +133,7 @@ func (g *Game) act(a act) error {
 	case g.driver.unreplayable:
 		err := g.driver.run(g, a)
 		if !refused(err) {
-			g.checkAct()
+			g.done()
 		}
 		return err
 	}
@@ -146,8 +148,14 @@ func (g *Game) act(a act) error {
 		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
 		return err
 	}
-	g.checkAct()
+	g.done()
 	return err
+}
+
+// done is what follows an act that was not refused: its check, then the observer is told of it.
+func (g *Game) done() {
+	g.checkAct()
+	g.driver.observation.tell(g)
 }
 
 // refused reports whether the error of an act has it have changed nothing: any but [ErrNotReversed].
@@ -205,16 +213,16 @@ func (g *Game) Answer(chosen []int) error {
 	if !g.legalAnswer(g.waiting, chosen) {
 		return ErrIllegalChoice
 	}
-	waited, played := g.waiting, g.driver.forCopy() // how the game is played, its own and not the game kept's
+	waited, played, observer := g.waiting, g.driver.forCopy(), g.driver.observation // how the game is played, its own and not the game kept's
 	j.kept.game.copyTo(g)
-	g.driver = played
+	g.driver, g.driver.observation = played, observer
 	g.driver.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
 	err := g.redo()
 	switch {
 	case errors.Is(err, ErrNotDeterministic):
 		g.driver.journal, g.waiting = j, waited
 	case !refused(err):
-		g.checkAct()
+		g.done()
 	}
 	return err // of the act answered, as it would have been had the choices been made at once
 }
