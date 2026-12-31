@@ -75,6 +75,7 @@ func generatedNames() []string {
 		"Baxter Building",
 		"Beast Whisperer",
 		"Beast Within",
+		"Bedevil",
 		"Bedrock Tortoise",
 		"Benalish Cavalry",
 		"Berserk",
@@ -106,6 +107,7 @@ func generatedNames() []string {
 		"Borg Scout Sphere",
 		"Borne Upon a Wind",
 		"Bountiful Promenade",
+		"Bovine Intervention",
 		"Brainstorm",
 		"Brainsurge",
 		"Breaching Dragonstorm",
@@ -356,6 +358,7 @@ func generatedNames() []string {
 		"Garruk's Packleader",
 		"Garruk's Uprising",
 		"Geier Reach Sanitarium",
+		"Generous Gift",
 		"Geordi La Forge, Innovator",
 		"Ghalta, Primal Hunger",
 		"Ghostly Prison",
@@ -429,6 +432,7 @@ func generatedNames() []string {
 		"Howling Mine",
 		"Hugh, First of Many",
 		"Hulking Raptor",
+		"Hull Breach",
 		"Hullbreaker Horror",
 		"Humility",
 		"I.K.S. Negh'Var, Imperial Flagship",
@@ -530,6 +534,7 @@ func generatedNames() []string {
 		"Macetail Hystrodon",
 		"Magmaquake",
 		"Magnificent End",
+		"Make Your Move",
 		"Malfunctioning Holodeck",
 		"Mana Geyser",
 		"Mana Leak",
@@ -695,6 +700,7 @@ func generatedNames() []string {
 		"Rhonas's Monument",
 		"Right of Vengeance",
 		"Righteous Valkyrie",
+		"Rip Apart",
 		"Ripjaw Raptor",
 		"Risa",
 		"Rishkar's Expertise",
@@ -1540,6 +1546,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target permanent. Its controller creates a 3/3 green Beast creature token."}, true
+	case "Bedevil":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Bedevil",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2, model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target artifact, creature, or planeswalker."}, true
 	case "Bedrock Tortoise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bedrock Tortoise",
@@ -1774,6 +1786,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Bountiful Promenade",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped unless you have two or more opponents.\n{T}: Add {G} or {W}."}, true
+	case "Bovine Intervention":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Bovine Intervention",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target artifact or creature. Its controller creates a 2/2 white Ox creature token."}, true
 	case "Brainstorm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Brainstorm",
@@ -3594,6 +3612,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{2}, {T}: Each player draws a card, then discards a card."}, true
+	case "Generous Gift":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Generous Gift",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token."}, true
 	case "Geordi La Forge, Innovator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Geordi La Forge, Innovator",
@@ -4167,6 +4191,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 3,
 		}, Oracle: "Ward {2}\nAt the beginning of your first main phase, add {G}{G}."}, true
+	case "Hull Breach":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Hull Breach",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1, model.ColorGreen: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Destroy target artifact and target enchantment."}, true
 	case "Hullbreaker Horror":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hullbreaker Horror",
@@ -5031,6 +5061,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "This spell costs {3} less to cast if it targets a tapped creature.\nMagnificent End deals 5 damage to target creature."}, true
+	case "Make Your Move":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Make Your Move",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target artifact, enchantment, or creature with power 4 or greater."}, true
 	case "Malfunctioning Holodeck":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Malfunctioning Holodeck",
@@ -6254,6 +6290,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2."}, true
+	case "Rip Apart":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rip Apart",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Choose one —\n• Rip Apart deals 3 damage to target creature or planeswalker.\n• Destroy target artifact or enchantment."}, true
 	case "Ripjaw Raptor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ripjaw Raptor",
@@ -9088,6 +9130,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Bedevil":
+		return printed{
+			Name: "Bedevil", Layout: "normal",
+			Faces:         []string{"Bedevil"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
 	case "Bedrock Tortoise":
 		return printed{
 			Name: "Bedrock Tortoise", Layout: "normal",
@@ -9313,6 +9362,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Bountiful Promenade", Layout: "normal",
 			Faces:         []string{"Bountiful Promenade"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
+	case "Bovine Intervention":
+		return printed{
+			Name: "Bovine Intervention", Layout: "normal",
+			Faces:         []string{"Bovine Intervention"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Brainstorm":
 		return printed{
@@ -11089,6 +11145,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Geier Reach Sanitarium", Layout: "normal",
 			Faces: []string{"Geier Reach Sanitarium"},
 		}, true
+	case "Generous Gift":
+		return printed{
+			Name: "Generous Gift", Layout: "normal",
+			Faces:         []string{"Generous Gift"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Geordi La Forge, Innovator":
 		return printed{
 			Name: "Geordi La Forge, Innovator", Layout: "normal",
@@ -11607,6 +11670,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Ward"},
+		}, true
+	case "Hull Breach":
+		return printed{
+			Name: "Hull Breach", Layout: "normal",
+			Faces:         []string{"Hull Breach"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
 		}, true
 	case "Hullbreaker Horror":
 		return printed{
@@ -12360,6 +12430,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Magnificent End", Layout: "normal",
 			Faces:         []string{"Magnificent End"},
 			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Make Your Move":
+		return printed{
+			Name: "Make Your Move", Layout: "normal",
+			Faces:         []string{"Make Your Move"},
+			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Malfunctioning Holodeck":
@@ -13525,6 +13602,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Rip Apart":
+		return printed{
+			Name: "Rip Apart", Layout: "normal",
+			Faces:         []string{"Rip Apart"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Ripjaw Raptor":
 		return printed{

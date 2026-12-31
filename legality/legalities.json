@@ -669,6 +669,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bedevil": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Bedrock Tortoise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -977,6 +987,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bovine Intervention": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Brainstorm": {
@@ -2359,6 +2379,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dora Milaje Elite": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dr. Pulaski, Cynical Clinician": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3469,6 +3499,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Generous Gift": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Geordi La Forge, Innovator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4197,6 +4237,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Hull Breach": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Hullbreaker Horror": {
@@ -5200,6 +5250,16 @@
 		"vintage": "legal"
 	},
 	"Magnificent End": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Make Your Move": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6859,6 +6919,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rip Apart": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ripjaw Raptor": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8289,6 +8359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"T'Challa, the Black Panther": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"T'Pring, Never Parted": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8655,6 +8735,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Great Mound": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9525,6 +9615,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Vibranium Mining Mech": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

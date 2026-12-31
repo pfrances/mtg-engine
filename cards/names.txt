@@ -65,6 +65,7 @@ Battlefield Forge
 Baxter Building
 Beast Whisperer
 Beast Within
+Bedevil
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
@@ -96,6 +97,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Bountiful Promenade
+Bovine Intervention
 Brainstorm
 Brainsurge
 Breaching Dragonstorm
@@ -346,6 +348,7 @@ Garruk's Horde
 Garruk's Packleader
 Garruk's Uprising
 Geier Reach Sanitarium
+Generous Gift
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
@@ -419,6 +422,7 @@ Hostage Taker
 Howling Mine
 Hugh, First of Many
 Hulking Raptor
+Hull Breach
 Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
@@ -520,6 +524,7 @@ M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magmaquake
 Magnificent End
+Make Your Move
 Malfunctioning Holodeck
 Mana Geyser
 Mana Leak
@@ -685,6 +690,7 @@ Rhonas the Indomitable
 Rhonas's Monument
 Right of Vengeance
 Righteous Valkyrie
+Rip Apart
 Ripjaw Raptor
 Risa
 Rishkar's Expertise
