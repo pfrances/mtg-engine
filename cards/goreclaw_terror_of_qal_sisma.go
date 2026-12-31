@@ -3,8 +3,8 @@ package cards
 import "mtg-engine/model"
 
 func goreclawTerrorOfQalSisma() *model.OracleCard {
-	powerful := func(v model.View, c model.Casting) bool {
-		return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Power >= 4
+	powerful := func(v model.View, c model.AnnouncedCasting) bool {
+		return youCast(v, c.Casting) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Power >= 4
 	}
 	return creatureCard(face("Goreclaw, Terror of Qal Sisma", model.CopiableValues{
 		Abilities: []model.Ability{

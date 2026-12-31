@@ -288,7 +288,7 @@ func testStaticsCards() []*model.OracleCard {
 		Name: taxFace, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
-				Spells:  func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) },
+				Spells:  func(_ model.View, c model.AnnouncedCasting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) },
 				Generic: 1,
 			}}}}},
 		},

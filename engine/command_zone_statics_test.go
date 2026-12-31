@@ -26,7 +26,7 @@ func theUrDragon(zones model.ZoneSet) *model.OracleCard {
 		Power:      10, Toughness: 10,
 		Abilities: []model.Ability{model.Static{
 			Zones: zones,
-			Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool {
+			Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.AnnouncedCasting) bool {
 				return c.Player == v.You() && c.Spell.ID != v.Source() && c.Spell.Subtypes.Has("Dragon")
 			})}}},
 		}},

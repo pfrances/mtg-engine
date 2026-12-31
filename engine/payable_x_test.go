@@ -115,7 +115,7 @@ func TestRule601_2f_AnIncreaseThatDoesntCoverTheSpellTakesNoValueOfX(t *testing.
 
 	tax := model.Permanent(model.CopiableValues{
 		Name: "Test Tax", Types: model.NewTypeSet(model.CardTypeArtifact),
-		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(1, func(_ model.View, c model.Casting) bool {
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(1, func(_ model.View, c model.AnnouncedCasting) bool {
 			return !c.Spell.Types.Has(model.CardTypeCreature)
 		})}}}}},
 	})
@@ -176,7 +176,7 @@ func TestRule118_7_TheCardsOwnReductionRaisesTheValuesOfX(t *testing.T) {
 
 	cheap := model.Permanent(model.CopiableValues{
 		Name: "Cheap X", Types: model.NewTypeSet(model.CardTypeCreature), Toughness: 1, ManaCost: model.ManaCost{X: 1, Symbols: model.Mana{model.ColorGreen: 1}},
-		Cast: model.CostsLessIf(2, func(model.View, model.Casting) bool { return true }),
+		Cast: model.CostsLessIf(2, func(model.View, model.AnnouncedCasting) bool { return true }),
 	})
 	g := mustXStart(t, mustCatalog(t, cheap), []string{"Cheap X"}, []string{"Forest", "Forest", "Forest"}, nil)
 

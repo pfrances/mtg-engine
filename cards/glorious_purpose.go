@@ -22,7 +22,7 @@ func carryOutThePlan(ctx model.Ctx) {
 		return
 	}
 	exiled := model.Became(ctx.ExileTop(4, ctx.You()))
-	for ctx.MayCastOneWithoutPaying(exiled, model.AnySpell) { // one spell at a time, until none is chosen
+	for ctx.MayCastOneWithoutPaying(exiled, model.AnySpell, model.AtLeast(0)) { // one spell at a time, until none is chosen
 	}
 	ctx.PutIntoHand(exiled...) // the rest: each one cast is no longer that object (400.7)
 }

@@ -410,7 +410,7 @@ func BenchmarkActionsWithActivatedAbilities(b *testing.B) {
 // BenchmarkActionsWithAReductionInForce is [BenchmarkActions] with the effect of a resolution in force, "Spells you cast cost {1} less this turn", which every spell listed applies (601.2f).
 func BenchmarkActionsWithAReductionInForce(b *testing.B) {
 	g := newBenchBoard(b)
-	engine.Create(g, g.Permanents(0)[0], 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}})
+	engine.Create(g, g.Permanents(0)[0], 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.AnnouncedCasting) bool { return c.Player == v.You() })}}})
 	benchActions(b, g)
 }
 

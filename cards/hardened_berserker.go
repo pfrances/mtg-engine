@@ -6,7 +6,7 @@ func hardenedBerserker() *model.OracleCard {
 	return creatureCard(face("Hardened Berserker", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) {
-				ctx.Create(model.Next(model.UntilEndOfTurn), model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, youCast)}}})
+				ctx.Create(model.Next(model.UntilEndOfTurn), model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, model.CostFilterOf(youCast))}}})
 			})).Paragraph(1),
 		},
 	}))

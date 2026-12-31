@@ -68,7 +68,7 @@ func TestRule601_2f_ThaliaTaxesStompAsAnInstant(t *testing.T) {
 func TestRule601_2f_CostEffectReadsTheFormCast(t *testing.T) {
 	t.Parallel()
 
-	adventures := func(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has(model.SubtypeAdventure) }
+	adventures := func(_ model.View, c model.AnnouncedCasting) bool { return c.Spell.Subtypes.Has(model.SubtypeAdventure) }
 	g := mustNewTestGameInMainPhase(t, costEffectCard("Taxing Storybook", adventures, 1))
 	engine.PutInHand(g, 0, "Bonecrusher Giant")
 	engine.PutOntoBattlefield(g, 1, "Taxing Storybook")
@@ -85,7 +85,7 @@ func TestRule601_2f_CostEffectReadsTheFormCast(t *testing.T) {
 func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
 	t.Parallel()
 
-	fromExile := func(_ model.View, c model.Casting) bool {
+	fromExile := func(_ model.View, c model.AnnouncedCasting) bool {
 		return c.From == model.ZoneExile && c.Spell.Zone == model.ZoneStack
 	}
 	g := mustNewTestGameInMainPhase(t, costEffectCard("Exile Toll", fromExile, 1))
@@ -319,7 +319,7 @@ func TestRule702_125a_ACostLessForEachOpponentCountsThePlayersStillInTheGame(t *
 			Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
 			Abilities: []model.Ability{
 				model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
-					Spells:  func(v model.View, c model.Casting) bool { return c.Player == v.You() },
+					Spells:  func(v model.View, c model.AnnouncedCasting) bool { return c.Player == v.You() },
 					Generic: -1,
 					ForEach: model.Opponents,
 				}}}}},

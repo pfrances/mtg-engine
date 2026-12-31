@@ -186,11 +186,11 @@ type CounterCost struct {
 // alternative cost, it returns the cost. The engine then adds the additional costs and what the rules in force add and take (601.2f).
 // The generic mana may come out below 0: the engine floors it at {0}, once everything is counted (601.2f).
 // What it takes off doesn't depend on the value of X, though it may read the casting: the engine lists the values of X a player can pay on that assumption.
-type CastFunc func(v View, c Casting, cost Cost) Cost
+type CastFunc func(v View, c AnnouncedCasting, cost Cost) Cost
 
 // CostsLessIf is the [CastFunc] of "This spell costs {n} less to cast if [condition]": the cost less {n} when the condition holds (118.7).
-func CostsLessIf(n int, when func(v View, c Casting) bool) CastFunc {
-	return func(v View, c Casting, cost Cost) Cost {
+func CostsLessIf(n int, when func(v View, c AnnouncedCasting) bool) CastFunc {
+	return func(v View, c AnnouncedCasting, cost Cost) Cost {
 		if when(v, c) {
 			return cost.Less(Generic(n))
 		}
@@ -233,9 +233,14 @@ func (c Cost) Less(m ManaCost) Cost {
 
 // CostFilter says which castings a cost effect covers (601.2f), seen from the effect's source, whose controller its "you" is. Unlike a [CastFilter],
 // which decides whether a spell may be cast at all (601.3), before anything is chosen, it applies once the caster has chosen X, the modes, the targets and
-// the alternative and additional costs (601.2b-d): it may read Casting.Spell.X, Casting.Modes and Casting.Targets.
-// The two types are distinct so that a filter of one stage isn't taken for the other: only a CastFilter is checked blind to X ([OracleCard.Check]).
-type CostFilter func(v View, c Casting) bool
+// the alternative and additional costs (601.2b-d): it sees the whole spell, X chosen, and may read Casting.Modes and Casting.Targets.
+type CostFilter func(v View, c AnnouncedCasting) bool
+
+// CostFilterOf returns the filter of a cost effect that covers the castings f covers: "creature spells you cast" asks nothing a choice changes.
+// There is no way back, as a filter of the cost may read X.
+func CostFilterOf(f CastFilter) CostFilter {
+	return func(v View, c AnnouncedCasting) bool { return f(v, c.Casting) }
+}
 
 // SpellCostEffect is the effect of a static ability that changes what spells cost (601.2f, 611.3): "Noncreature spells cost {1} more to cast."
 // A resolution creates one too: "The next spell you cast this turn costs {1} less to cast" (611.2f, with [Next]).

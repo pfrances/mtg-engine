@@ -667,7 +667,7 @@ func TestRule608_2g_AnInstructionHasAPlayerCastACardFromAnotherPlayersGraveyard(
 		Name: "Test Rob", Types: model.NewTypeSet(model.CardTypeInstant), ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 			for _, p := range ctx.Opponents() {
-				ctx.LetCastOneWithoutPaying(ctx.You(), ctx.Graveyard(p, model.ObjectFilter{}), model.AnySpell)
+				ctx.LetCastOneWithoutPaying(ctx.You(), ctx.Graveyard(p, model.ObjectFilter{}), model.AnySpell, model.AtLeast(0))
 			}
 		})}},
 	})

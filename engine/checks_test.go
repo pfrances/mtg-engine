@@ -184,8 +184,7 @@ func TestChecksCardsTellOfATriggeredAbilityThatDoesntFit(t *testing.T) {
 }
 
 // TestChecksCardsTellOfRulesAboutCastingThatDontFit checks that a game that checks its cards' data tells of the rules about casting a resolving spell creates
-// that can't be applied, as a permission that doesn't say which spells it covers or whose filter reads X, which no catalog could check,
-// and doesn't apply them (601.3, 601.3a) (#248).
+// that can't be applied, as a permission that doesn't say which spells it covers, which no catalog could check, and doesn't apply them (601.3) (#248).
 func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 	t.Parallel()
 
@@ -197,10 +196,6 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 		"a permission":           {rules: model.CastPermission{From: model.ZoneGraveyard}, want: true},
 		"a prohibition":          {rules: model.CastProhibition{Text: "You can't cast spells."}, want: true},
 		"as though it had flash": {rules: model.AsThoughFlash{}, want: true},
-		"a filter that reads X": {
-			rules: model.CastPermission{From: model.ZoneGraveyard, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.X == 0 }},
-			want:  true,
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

@@ -14,5 +14,5 @@ func yourArtifactSpells(v model.View, c model.Casting) bool {
 
 // artifactSpellsCostOneLess is "Artifact spells you cast cost {1} less to cast." (118.7).
 func artifactSpellsCostOneLess() model.Static {
-	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, yourArtifactSpells)}}}}
+	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, model.CostFilterOf(yourArtifactSpells))}}}}
 }

@@ -51,11 +51,6 @@ func castRules(rs model.CastRules) []model.Ability {
 	return []model.Ability{model.Static{Effect: model.Continuous{Rules: mods}}}
 }
 
-// rulesMod returns the abilities that are the one static ability with the rules modification.
-func rulesMod(m model.RulesMod) []model.Ability {
-	return []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: m}}}}}
-}
-
 // watchingItself returns the replacement effect as one that watches its own object's zone changes only.
 func watchingItself(r model.Replacement[model.ProposedZoneChange]) model.Replacement[model.ProposedZoneChange] {
 	r.This = true
@@ -400,44 +395,6 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 	}
 }
 
-// guarded returns the filter of the castings both filters cover: a clause that reads X behind one that holds of some spells only.
-func guarded(guard, f model.CastFilter) model.CastFilter {
-	return func(v model.View, c model.Casting) bool { return guard(v, c) && f(v, c) }
-}
-
-func atLeast4(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 4 }
-
-func isSorcery(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeSorcery) }
-
-func isEnchantment(_ model.View, c model.Casting) bool {
-	return c.Spell.Types.Has(model.CardTypeEnchantment)
-}
-
-func isLegendary(_ model.View, c model.Casting) bool {
-	return c.Spell.Supertypes&model.NewSupertypeSet(model.SupertypeLegendary) != 0
-}
-
-func isAdventure(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has("Adventure") }
-
-// inForm returns the filter of the spells cast in the form (601.3e).
-func inForm(f model.Form) model.CastFilter {
-	return func(_ model.View, c model.Casting) bool { return c.Spell.Form == f }
-}
-
-func isGreen(_ model.View, c model.Casting) bool {
-	return c.Spell.ManaCost.Symbols[model.ColorGreen] > 0
-}
-
-func hasGreen(_ model.View, c model.Casting) bool { return c.Spell.Colors.Has(model.ColorGreen) }
-
-func isAura(_ model.View, c model.Casting) bool {
-	return c.Spell.Types.Has(model.CardTypeEnchantment) && c.Spell.Subtypes.Has(model.SubtypeAura)
-}
-
-func using(cost model.AlternativeCostKind) model.CastFilter {
-	return func(_ model.View, c model.Casting) bool { return c.AlternativeCost == cost }
-}
-
 // TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected checks 118.9, 712.8c: a card's own permission to cast it "using" an alternative cost needs the face
 // it is of to have that cost: only that face's costs count, never another face's.
 func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T) {
@@ -504,180 +461,6 @@ func TestCheckReportsTheErrorsOfTheCardsCombined(t *testing.T) {
 		{name: "split", card: model.Split(far, away, false)},
 		{name: "split_left", card: model.Split(badlyBuilt(far), away, false), wantErr: true},
 		{name: "split_right", card: model.Split(far, badlyBuilt(away), false), wantErr: true},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			if err := tc.card.Check(); (err != nil) != tc.wantErr {
-				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
-			}
-		})
-	}
-}
-
-// TestRule601_3a_OnlyThePermissionFilterIsBlindToX checks 601.3a, 601.2f: the same filter, which reads the mana value with X chosen, is rejected as the filter
-// of a permission to cast, which applies before X is chosen, and accepted as the filter of a cost effect, which applies after.
-func TestRule601_3a_OnlyThePermissionFilterIsBlindToX(t *testing.T) {
-	t.Parallel()
-
-	atLeast5 := func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 5 }
-	artifact := func(v model.CopiableValues) *model.OracleCard {
-		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
-		return model.Permanent(v)
-	}
-	permission := artifact(model.CopiableValues{Abilities: castRules(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: atLeast5}}})})
-	if err := permission.Check(); err == nil {
-		t.Error("Check() of a permission whose filter reads X = nil, want an error")
-	}
-	cost := artifact(model.CopiableValues{Abilities: rulesMod(model.SpellCostEffect{Spells: atLeast5, Generic: -1})})
-	if err := cost.Check(); err != nil {
-		t.Errorf("Check() of a cost effect whose filter reads X = %v, want none", err)
-	}
-}
-
-// TestCheckRejectsCastingRulesThatReadX checks that a card is rejected when a filter of a rule about casting, or the mana values it names, reads X:
-// it is applied before X is chosen, and says the mana values it covers for the engine to solve for X instead (601.3a, 601.2f).
-// A filter may read whether the spell has X in its mana cost. It is rejected too when the clause that reads X holds only of some spells,
-// for some alternative costs, or against what the game holds.
-func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
-	t.Parallel()
-
-	artifact := func(v model.CopiableValues) *model.OracleCard {
-		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
-		return model.Permanent(v)
-	}
-	cast := func(rs model.CastRules) *model.OracleCard {
-		return artifact(model.CopiableValues{Abilities: castRules(rs)})
-	}
-	readsX := func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() <= 2 }
-	hasX := func(_ model.View, c model.Casting) bool { return c.Spell.ManaCost.X > 0 }
-	tests := []struct {
-		name    string
-		card    *model.OracleCard
-		wantErr bool
-	}{
-		{name: "permission_of_spells_with_x", card: cast(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: hasX}}})},
-		{name: "permission", card: cast(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: readsX}}}), wantErr: true},
-		{
-			name: "permission_mana_values", wantErr: true,
-			card: cast(model.CastRules{Permissions: []model.CastPermission{{
-				From: model.ZoneGraveyard, Spells: model.AnySpell,
-				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtMost(2 - c.Spell.X) },
-			}}}),
-		},
-		{
-			name: "own_permission", wantErr: true,
-			card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: readsX}}}}),
-		},
-		{
-			name: "opponents_prohibition", wantErr: true,
-			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
-				Spells: func(v model.View, c model.Casting) bool {
-					return model.AnOpponent().Matches(v, c.Player) && c.Spell.X%2 == 0
-				},
-				Text: "Your opponents can't cast spells with even values of X.",
-			}}}),
-		},
-		{
-			name: "prohibition_mana_values", wantErr: true,
-			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
-				Spells: model.AnySpell, Text: "Spells with mana value X or greater can't be cast.",
-				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtLeast(c.Spell.X) },
-			}}}),
-		},
-		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: readsX}}}), wantErr: true},
-		{name: "cost_effect", card: artifact(model.CopiableValues{Abilities: rulesMod(model.SpellCostEffect{Spells: readsX, Generic: 1})})}, // 601.2f: X is chosen
-		{
-			name: "total_cost_effect",
-			card: artifact(model.CopiableValues{Abilities: rulesMod(model.TotalCostEffect{Spells: readsX, Minimum: 3})}),
-		},
-		{name: "targets", card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
-			Spells: func(_ model.View, c model.Casting) bool { return len(c.Targets) > 0 && len(c.Modes) > 0 },
-			Text:   "Spells that target can't be cast.",
-		}}})},
-		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, using(model.AlternativeCostKindWarp))}}})},
-		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, atLeast4)}}}), wantErr: true},
-		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isEnchantment, atLeast4)}}}), wantErr: true},
-		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isLegendary, atLeast4)}}}), wantErr: true},
-		{name: "of_adventure_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormAdventure), atLeast4)}}}), wantErr: true},
-		{name: "of_left_halves", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormLeftHalf), atLeast4)}}}), wantErr: true},
-		{name: "of_right_halves", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormRightHalf), atLeast4)}}}), wantErr: true},
-		{name: "of_fused_split_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormFused), atLeast4)}}}), wantErr: true},
-		{name: "of_prototyped_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormPrototyped), atLeast4)}}}), wantErr: true},
-		{name: "of_back_faces", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormBackFace), atLeast4)}}}), wantErr: true},
-		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isAdventure, atLeast4)}}}), wantErr: true},
-		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isGreen, atLeast4)}}}), wantErr: true},
-		{name: "of_spells_of_a_color", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(hasGreen, atLeast4)}}}), wantErr: true},
-		{
-			name: "of_bestowed_auras", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindBestow), isAura), atLeast4)}}}),
-		},
-		{
-			name: "of_disturbed_back_faces", wantErr: true, // 702.146a: a disturbed spell is a back face
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindDisturb), inForm(model.FormBackFace)), atLeast4)}}}),
-		},
-		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindWarp), atLeast4)}}}), wantErr: true},
-		{
-			name: "without_paying", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindWithoutPayingManaCost), atLeast4)}}}),
-		},
-		{
-			name: "using_its_own_alternative_cost", wantErr: true,
-			card: artifact(model.CopiableValues{
-				AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})},
-				Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindBestow), atLeast4)}}},
-			}),
-		},
-		{
-			name: "using_the_cost_a_permission_gives", wantErr: true,
-			card: cast(model.CastRules{
-				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.CostFromAnotherEffect(func(model.Object) model.Cost { return model.Cost{} })}},
-				AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindFromAnotherEffect), atLeast4)}},
-			}),
-		},
-		{
-			name: "against_the_lands_you_control", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.You()}))
-			}}}}),
-		},
-		{
-			name: "against_the_cards_in_hand", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= len(v.Hand(v.You(), model.ObjectFilter{}))
-			}}}}),
-		},
-		{
-			name: "against_the_spells_cast", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= v.SpellsCast(model.ObjectFilter{})
-			}}}}),
-		},
-		{
-			name: "against_what_entered_this_turn", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return v.EnteredThisTurn(1) && c.Spell.ManaValue() <= 2
-			}}}}),
-		},
-		{
-			name: "against_what_left_this_turn", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= v.PermanentsLeft(model.ObjectFilter{})
-			}}}}),
-		},
-		{
-			name: "against_what_is_goaded", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return v.Goaded(1) && c.Spell.ManaValue() <= 2
-			}}}}),
-		},
-		{
-			name: "against_whose_turn_it_is", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return v.ActivePlayer() == v.You() && c.Spell.ManaValue() <= 2
-			}}}}),
-		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1023,7 +806,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	activated := model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing)}
 	mana := model.ManaAbility{Cost: tap, Kind: model.ManaAbilityKindAnyColor}
 	trigger := model.Whenever(draw(), model.Do(nothing))
-	anyCost := model.SpellCostEffect{Spells: func(model.View, model.Casting) bool { return true }, Generic: 1}
+	anyCost := model.SpellCostEffect{Spells: func(model.View, model.AnnouncedCasting) bool { return true }, Generic: 1}
 	graveyard := model.NewZoneSet(model.ZoneGraveyard)
 	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
 	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}

@@ -124,7 +124,7 @@ func TestRule615_1_DamageAllOfWhichIsPreventedTakesNoneOfTheValuesOfX(t *testing
 func taxingEverySpell(generic int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Test Tax", Types: model.NewTypeSet(model.CardTypeArtifact),
-		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(generic, func(model.View, model.Casting) bool { return true })}}}}},
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(generic, func(model.View, model.AnnouncedCasting) bool { return true })}}}}},
 	})
 }
 

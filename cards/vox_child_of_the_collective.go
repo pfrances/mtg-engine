@@ -18,6 +18,8 @@ func voxChildOfTheCollective() *model.OracleCard {
 
 // undauntedWhenYouCast is "[such] spells you cast have undaunted" as what it does to their cost: {1} less for each opponent (702.125a).
 func undauntedWhenYouCast(f model.ObjectFilter) model.SpellCostEffect {
-	spells := func(v model.View, c model.Casting) bool { return youCast(v, c) && f.Matches(v, c.Spell) }
+	spells := func(v model.View, c model.AnnouncedCasting) bool {
+		return youCast(v, c.Casting) && f.Matches(v, c.Spell)
+	}
 	return model.SpellCostEffect{Spells: spells, Generic: -1, ForEach: model.Opponents}
 }

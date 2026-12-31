@@ -28,8 +28,8 @@ func kopala() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Merfolk", "Wizard"), Power: 2, Toughness: 2,
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
-				Spells: func(v model.View, c model.Casting) bool {
-					return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c, merfolkYouControl)
+				Spells: func(v model.View, c model.AnnouncedCasting) bool {
+					return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c.Casting, merfolkYouControl)
 				},
 				Generic: 2,
 			}}}}},
@@ -50,9 +50,11 @@ func elderwoodScion() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elemental"), Power: 4, Toughness: 4,
 		Keywords: model.NewKeywordSet(model.KeywordTrample, model.KeywordLifelink),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.Casting) bool { return c.Player == v.You() && targetsAny(v, c, this) }, Generic: -2}}}}},
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.Casting) bool {
-				return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c, this)
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.AnnouncedCasting) bool {
+				return c.Player == v.You() && targetsAny(v, c.Casting, this)
+			}, Generic: -2}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.AnnouncedCasting) bool {
+				return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c.Casting, this)
 			}, Generic: 2}}}}},
 		},
 	})

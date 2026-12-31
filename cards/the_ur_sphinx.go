@@ -26,8 +26,8 @@ func eminenceSpellsCostLess(n int, subtype string) model.Static {
 	spells := youCastSpellOf(subtype)
 	return model.Static{
 		Zones: model.NewZoneSet(model.ZoneCommand, model.ZoneBattlefield),
-		Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(n, func(v model.View, c model.Casting) bool {
-			return c.Spell.ID != v.Source() && spells(v, c)
+		Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(n, func(v model.View, c model.AnnouncedCasting) bool {
+			return c.Spell.ID != v.Source() && spells(v, c.Casting)
 		})}}},
 	}
 }
@@ -37,7 +37,7 @@ func eminenceSpellsCostLess(n int, subtype string) model.Static {
 func castOneMilledByEachPlayer(ctx model.Ctx, milled []model.LeftZone) {
 	left := model.Became(milled)
 	for {
-		cast := ctx.LetCastOneWithoutPaying(ctx.You(), left, model.AnySpell)
+		cast := ctx.LetCastOneWithoutPaying(ctx.You(), left, model.AnySpell, model.AtLeast(0))
 		if cast == 0 {
 			return
 		}

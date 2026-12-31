@@ -324,7 +324,7 @@ func (k candidateCheck) chosen(err error) (pricing.XValues, error) {
 }
 
 // chosenX returns the spell's X as the rules see it once the value is chosen (601.2b): the value chosen, or 0 when it is the only legal one (107.3b).
-func chosenX(cand candidate, c model.Casting) spellX {
+func chosenX(cand candidate, c model.AnnouncedCasting) spellX {
 	s := spellX{manaValue: manaValueWithX(c.Spell), x: cand.x}
 	if xIsZero(cand, c) {
 		s.x = 0 // 107.3b
@@ -341,7 +341,7 @@ func manaValueWithX(spell model.Object) func(x int) int {
 }
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
-func xIsZero(cand candidate, c model.Casting) bool {
+func xIsZero(cand candidate, c model.AnnouncedCasting) bool {
 	return c.Spell.ManaCost.X > 0 && !cand.costs.ownHasX
 }
 
@@ -356,7 +356,7 @@ func orNoPermission(err error) error {
 
 // totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):
 // Trinisphere raises it to a mana value of three with generic mana.
-func totalCostEffects(in *castingRules, c model.Casting, cost model.Cost) model.Cost {
+func totalCostEffects(in *castingRules, c model.AnnouncedCasting, cost model.Cost) model.Cost {
 	for i := range in.totals {
 		if r := &in.totals[i]; r.Mod.Spells(r.View, c) {
 			cost.Mana.Generic += max(r.Mod.Minimum-cost.Mana.ManaValue(), 0)

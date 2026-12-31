@@ -29,14 +29,15 @@ func (r *resolution) MayCastFor(id model.ObjectID, instead model.AlternativeCost
 	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: instead})
 }
 
-// MayCastOneWithoutPaying has you choose one of the cards you can begin to cast as the filter says without paying their mana costs, or none, then cast it (608.2g).
-func (r *resolution) MayCastOneWithoutPaying(among []model.ObjectID, spells model.CastFilter) bool {
-	return r.LetCastOneWithoutPaying(r.you, among, spells) != 0
+// MayCastOneWithoutPaying has you choose one of the cards you can begin to cast as the filter and the mana values say without paying their mana costs, or none,
+// then cast it (608.2g).
+func (r *resolution) MayCastOneWithoutPaying(among []model.ObjectID, spells model.CastFilter, values model.Numbers) bool {
+	return r.LetCastOneWithoutPaying(r.you, among, spells, values) != 0
 }
 
 // LetCastOneWithoutPaying has player p choose as [resolution.MayCastOneWithoutPaying] has you, and cast it, and returns the spell it becomes; 0 if they cast none.
-func (r *resolution) LetCastOneWithoutPaying(p model.PlayerID, among []model.ObjectID, spells model.CastFilter) model.ObjectID {
-	permission := model.CastPermission{Spells: spells, Instead: model.WithoutPayingManaCost()}
+func (r *resolution) LetCastOneWithoutPaying(p model.PlayerID, among []model.ObjectID, spells model.CastFilter, values model.Numbers) model.ObjectID {
+	permission := model.CastPermission{Spells: spells, ManaValue: model.Always(values), Instead: model.WithoutPayingManaCost()}
 	var castable []model.ObjectID
 	for _, id := range among {
 		if _, _, ok := r.canBegin(p, id, permission); ok {

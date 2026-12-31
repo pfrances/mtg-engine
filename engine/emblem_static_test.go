@@ -26,7 +26,7 @@ func TestRule114_4_AnEmblemsAbilityAppliesOnce(t *testing.T) {
 	t.Parallel()
 
 	tax := emblemWalker("Test Taxer", "Spells you cast cost {1} more to cast.", 1,
-		model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}}})
+		model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(1, func(v model.View, c model.AnnouncedCasting) bool { return c.Player == v.You() })}}}})
 	g := mustEmblemGame(t, tax)
 	mustGetEmblem(t, g, "Test Taxer", 1)
 

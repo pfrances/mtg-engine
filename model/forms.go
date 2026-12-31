@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"iter"
 	"slices"
 )
 
@@ -29,20 +28,6 @@ const (
 	FormBackFace        // the back face of a double-faced card, up (712.6b, 712.6d-e, 712.8a-b)
 )
 
-// formLast is the last form: [otherForms] walks up to it.
-const formLast = FormBackFace
-
-// otherForms returns every form but the normal one, from the first to the last.
-func otherForms() iter.Seq[Form] {
-	return func(yield func(Form) bool) {
-		for f := FormNormal + 1; f <= formLast; f++ {
-			if !yield(f) {
-				return
-			}
-		}
-	}
-}
-
 // String returns the form as the rules word it.
 func (f Form) String() string {
 	switch f {
@@ -64,24 +49,18 @@ func (f Form) String() string {
 	return fmt.Sprintf("Form(%d)", f)
 }
 
-// spellForm reports whether the form's characteristics are an instant's or a sorcery's, and the subtype they must have, if any. It is the one place the engine says it:
-// [Form.fits] is what [Adventurer] and [Split] check of the values they are given, and [Form.sampleTypes] is what the catalog samples the form as.
+// fits reports whether the values are what the form's characteristics must be: an instant's or a sorcery's for an Adventure, with that subtype, and for a half.
+// It is the one place the engine says it: it is what [Adventurer] and [Split] check of the values they are given.
 // The halves are spells because [Split] makes them so: Rooms, whose halves are permanents (709.5), aren't modelled, and when they are (#117) the halves widen with Split.
-func (f Form) spellForm() (spell bool, subtype string) {
+func (f Form) fits(v CopiableValues) bool {
 	switch f {
 	case FormAdventure:
-		return true, SubtypeAdventure // 205.3k, 716.3b
+		return v.isSpell && v.Subtypes.Has(SubtypeAdventure) // 205.3k, 716.3b
 	case FormLeftHalf, FormRightHalf, FormFused:
-		return true, ""
+		return v.isSpell
 	case FormNormal, FormPrototyped, FormBackFace:
 	}
-	return false, ""
-}
-
-// fits reports whether the values are what the form's characteristics must be ([Form.spellForm]).
-func (f Form) fits(v CopiableValues) bool {
-	spell, subtype := f.spellForm()
-	return (!spell || v.isSpell) && (subtype == "" || v.Subtypes.Has(subtype))
+	return true
 }
 
 // CastForm is a set of characteristics a card has besides its normal ones: a half of a split card, both halves fused (709.3, 702.102),

@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 func karadorGhostChieftain() *model.OracleCard {
 	return model.Permanent(face("Karador, Ghost Chieftain", model.CopiableValues{
-		Cast: func(v model.View, _ model.Casting, cost model.Cost) model.Cost {
+		Cast: func(v model.View, _ model.AnnouncedCasting, cost model.Cost) model.Cost {
 			return cost.Less(model.Generic(len(v.Graveyard(v.You(), creature()))))
 		},
 		Abilities: []model.Ability{
