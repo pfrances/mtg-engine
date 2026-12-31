@@ -658,7 +658,8 @@ func (t *Table) keepLastKnown(c layers.Characteristics) *layers.Characteristics 
 }
 
 // ForgetThoseThatStayed drops the last known information kept of those of the objects that didn't leave their zones after all: an Aura put onto
-// the battlefield with nothing it can enchant stays where it is (303.4g), the object it was, which the effects that apply to it go on changing.
+// the battlefield with nothing it can enchant stays where it is (303.4g), and a card moved within its library changes no zone (400.7): each is the object it was,
+// which the effects that apply to it go on changing.
 func (t *Table) ForgetThoseThatStayed(ids []model.ObjectID) {
 	for _, id := range ids {
 		if o := &t.byID[id]; !o.CeasedToExist {

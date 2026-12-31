@@ -24,8 +24,8 @@ type AddedPhase int
 // LeftZone is an object leaving its zone (400.7): the half of a zone change that is about the object that was.
 // What looks back in time does so for this half (603.10a): a permanent leaving the battlefield is seen by what was there immediately before.
 type LeftZone struct {
-	Object   ObjectID // the object that left, which has ceased to exist
-	Became   ObjectID // the object it became; 0 if it became none
+	Object   ObjectID // the object that left, which has ceased to exist if it changed zones
+	Became   ObjectID // the object it became; 0 if it became none. A card a move keeps in its library is both, and left nothing (400.7)
 	From, To Zone     // To is 0 if the object became none
 }
 
