@@ -42,7 +42,7 @@ type announcementAsking interface {
 	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
 }
 
-// ask has the player announce, in this order, how many times they pay the cost paid any number of times, the value of X, the modes, the targets and their divisions,
+// ask has the player announce, in this order, how many times they pay each cost paid any number of times, the value of X, the modes, the targets and their divisions,
 // then what they name for the total cost (601.2b-d, 601.2f). X is chosen before the modes and targets, as those that are legal may depend on it:
 // with priority, among every value the rules allow up to the most they could pay ([Casting.announceableX]), a cast they then can't pay being reversed (601.2e, 734.1);
 // during a resolution, among the values they can pay ([Casting.payableX], 608.2d).
@@ -68,7 +68,7 @@ func (c *Casting) ask(g announcementAsking, a announcement) (announced spellcast
 	}
 	announced.Targets, announced.Division = targets, division
 	cc.modes, cc.targets = modes, slices.Concat(targets...) // the total cost may depend on them (601.2f)
-	cand.x, cand.times = announced.X, announced.Times
+	cand.x = announced.X
 	total, spell, _ := c.costToCast(g, cc, cand)
 	announced.Paid = g.AnnounceNamedToPay(p, id, c.payable(g, cc, total, spell, cand), announced.X, a.about)
 	return announced, true

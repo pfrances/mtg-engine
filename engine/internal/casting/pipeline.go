@@ -85,6 +85,9 @@ type castCtx struct {
 	// nil before, as for [Casting.Spells], which lists what the player may begin to cast (601.3).
 	modes   []int
 	targets []model.Target
+	// times is how many times they pay each optional cost paid any number of times ([Casting.repeatedCosts], 601.2b), which every total cost counts (601.2f);
+	// nil before they announce it.
+	times []int
 	// granted is the permission an instruction gives for the one cast, which the spell is cast through and no other (608.2g): nil with priority.
 	granted *rules.Rule[model.CastPermission]
 }
@@ -187,8 +190,6 @@ type candidate struct {
 	xs         pricing.XValues
 	// costs is what [Casting.readCosts] read, once, for every stage to read.
 	costs candidateCosts
-	// times is how many times the player pays the spell's optional cost paid any number of times, which [candidate.Optional] doesn't list (601.2b); 0 until announced.
-	times int
 }
 
 // matches reports whether the candidate is one the proposal names, cast the way given: its additional cost, its optional costs paid once and, if the proposal

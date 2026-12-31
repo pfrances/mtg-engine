@@ -165,6 +165,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	paragon := mustCloningGame(t, chooser)
 	mustHaveAParagonTrigger(t, paragon)
 	chooser.compare(paragon, "an ability done once each turn is on the stack")
+	replicated := mustCloningGame(t, chooser)
+	mustReplicate(t, replicated)
+	chooser.compare(replicated, "a replicated spell is on the stack")
 	unstarted := mustCloningGame(t, chooser)
 	createUnstarted(unstarted)
 	chooser.compare(unstarted, "an effect waits for its duration to start")
@@ -224,6 +227,20 @@ func mustDivideDamage(t *testing.T, g *Game) {
 	choices := CastChoices{X: 2, Targets: [][]model.Target{{{Object: first}, {Object: second}}}, Division: [][]int{{1, 1}}}
 	if err := g.CastSpell(0, card, choices); err != nil {
 		t.Fatalf("CastSpell(Shatterskull Smashing) returned unexpected error: %v", err)
+	}
+}
+
+// mustReplicate has player 0 cast an Everflowing Chalice, paying once the replicate Hugh, First of Many gives it.
+func mustReplicate(t *testing.T, g *Game) {
+	t.Helper()
+
+	PutOntoBattlefield(g, 0, "Hugh, First of Many")
+	card := PutInHand(g, 0, "Everflowing Chalice")[0]
+	for range 3 {
+		AddMana(g, 0, model.ColorBlue)
+	}
+	if err := g.CastSpell(0, card, CastChoices{Times: []int{0, 1}}); err != nil {
+		t.Fatalf("CastSpell(Everflowing Chalice, replicated once) returned unexpected error: %v", err)
 	}
 }
 
@@ -429,6 +446,8 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.CastRecord.Modes":                   "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Targets":                 "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Division":                "announced as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Replicates":              "paid as the spell was cast, read-only then ([objects.CastRecord])",
+	"cardtext.AbilityKey.Face":                   "the face an ability is printed on, which nothing changes",
 	"objects.CastRecord.Paid":                    "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Replacements":            "those that came with the spell as it was cast, read-only then ([objects.CastRecord])",
 	"casting.spellCast.spell":                    "what the spell was as it became cast",

@@ -134,7 +134,7 @@ func Activate(g interface {
 	if !a.Cost.LegalX(announced.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), rules.ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	if announced.Times != 0 {
+	if len(announced.Times) > 0 {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), rules.ErrIllegalTimes) // 702.33c: it is a spell's cost
 	}
 	modes, err := g.Announce(id, a, announced.X, announced.Modes, announced.Targets, announced.Division, p)

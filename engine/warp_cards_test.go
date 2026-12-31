@@ -13,7 +13,7 @@ import (
 func mustResolveStack(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	for range 5 {
+	for range 10 {
 		if len(g.Stack()) == 0 {
 			return
 		}

@@ -33,7 +33,7 @@ func TestEverflowingChalice_Multikicked(t *testing.T) {
 
 			g := mustGameAt(t, chaliceStart(5))
 			card := mustInHand(t, g, "Everflowing Chalice")
-			if err := g.CastSpell(0, card, engine.CastChoices{Times: times}); err != nil {
+			if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{times}}); err != nil {
 				t.Fatalf("CastSpell(Everflowing Chalice, %d times) returned unexpected error: %v", times, err)
 			}
 			if got := tappedPermanents(g); got != 2*times {
@@ -63,20 +63,20 @@ func TestEverflowingChalice_IllegalTimes(t *testing.T) {
 
 	// a spell without a cost paid any number of times has no number to announce (702.33a, 702.33c)
 	kicker := mustGameAt(t, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Blood-Sport Champion"}}, {Life: 20}}})
-	if err := kicker.CastSpell(0, mustInHand(t, kicker, "Blood-Sport Champion"), engine.CastChoices{Times: 1}); !errors.Is(err, engine.ErrIllegalTimes) {
+	if err := kicker.CastSpell(0, mustInHand(t, kicker, "Blood-Sport Champion"), engine.CastChoices{Times: []int{1}}); !errors.Is(err, engine.ErrIllegalTimes) {
 		t.Errorf("CastSpell(Blood-Sport Champion, 1 time) returned %v, want ErrIllegalTimes", err)
 	}
 
 	g := mustGameAt(t, chaliceStart(5))
 	card := mustInHand(t, g, "Everflowing Chalice")
-	if err := g.CastSpell(0, card, engine.CastChoices{Times: -1}); !errors.Is(err, engine.ErrIllegalTimes) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{-1}}); !errors.Is(err, engine.ErrIllegalTimes) {
 		t.Errorf("CastSpell(Everflowing Chalice, -1 times) returned %v, want ErrIllegalTimes", err)
 	}
-	if err := g.CastSpell(0, card, engine.CastChoices{Times: 3}); !errors.Is(err, engine.ErrNotEnoughMana) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{3}}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Everflowing Chalice, 3 times) with 5 Forests returned %v, want ErrNotEnoughMana", err)
 	}
 	// a number no player could pay is refused before it is added up
-	if err := g.CastSpell(0, card, engine.CastChoices{Times: 1 << 62}); !errors.Is(err, engine.ErrIllegalTimes) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{1 << 62}}); !errors.Is(err, engine.ErrIllegalTimes) {
 		t.Errorf("CastSpell(Everflowing Chalice, 1<<62 times) returned %v, want ErrIllegalTimes", err)
 	}
 	// nor is a cost paid any number of times one a proposal lists as paid once

@@ -33,7 +33,7 @@ func TestRule702_56a_TheSpellIsCopiedForEachTimeItsReplicateCostWasPaid(t *testi
 			mana[i] = model.ColorRed
 		}
 
-		mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: times, Targets: oneEach(model.TargetPlayer(1))}, mana...)
+		mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: []int{times}, Targets: oneEach(model.TargetPlayer(1))}, mana...)
 		if got, want := len(g.Stack()), 1+min(times, 1); got != want {
 			t.Errorf("paid %d times: %d objects on the stack, want %d, replicate triggering only for a cost paid", times, got, want)
 		}
@@ -52,13 +52,17 @@ func TestRule702_56a_TheReplicateCostIsAnAdditionalCostThatMustBePaid(t *testing
 	t.Parallel()
 
 	g := mustCopyGame(t, drainReplicated("Drain", model.ManaCost{}, redMana()), drainReplicated("Plain", model.ManaCost{}))
-	err := g.CastSpell(0, engine.PutInHand(g, 0, "Drain")[0], engine.CastChoices{Times: 1, Targets: oneEach(model.TargetPlayer(1))})
+	err := g.CastSpell(0, engine.PutInHand(g, 0, "Drain")[0], engine.CastChoices{Times: []int{1}, Targets: oneEach(model.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Drain, 1 time) with no mana returned %v, want ErrNotEnoughMana", err)
 	}
-	err = g.CastSpell(0, engine.PutInHand(g, 0, "Plain")[0], engine.CastChoices{Times: 1, Targets: oneEach(model.TargetPlayer(1))})
+	err = g.CastSpell(0, engine.PutInHand(g, 0, "Plain")[0], engine.CastChoices{Times: []int{1}, Targets: oneEach(model.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrIllegalTimes) {
 		t.Errorf("CastSpell(Plain, 1 time) returned %v, want ErrIllegalTimes", err)
+	}
+	err = g.CastSpell(0, engine.PutInHand(g, 0, "Drain")[0], engine.CastChoices{Times: []int{-1}, Targets: oneEach(model.TargetPlayer(1))})
+	if !errors.Is(err, engine.ErrIllegalTimes) {
+		t.Errorf("CastSpell(Drain, -1 times) returned %v, want ErrIllegalTimes", err)
 	}
 }
 
@@ -81,7 +85,7 @@ func TestRule702_56a_AReplicateASpellGainsOnTheStackIsPaidAndCopiesIt(t *testing
 	engine.PutOntoBattlefield(g, 0, "Replicator")
 	life := g.Life(1)
 
-	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: 2, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: []int{2}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
 	mustResolveStack(t, g)
 
 	if got, want := g.Life(1), life-3; got != want {
@@ -100,12 +104,30 @@ func TestRule702_56b_ASpellWithTwoInstancesOfReplicateTriggersOnlyThePaidOne(t *
 		engine.PutOntoBattlefield(g, 0, "Replicator")
 		life := g.Life(1)
 
-		mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: 2, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
+		mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: []int{2}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
 		mustResolveStack(t, g)
 
 		if got, want := g.Life(1), life-3; got != want {
 			t.Errorf("%s: Life(1) = %d, want %d, the spell and 2 copies of the paid instance alone", name, got, want)
 		}
+	}
+}
+
+func TestRule702_56b_EachInstanceOfReplicateIsPaidAndCopiesTheSpellForItsOwnPayments(t *testing.T) {
+	t.Parallel()
+
+	g := mustCopyGame(t, replicating(redMana()), drainReplicated("Drain", model.ManaCost{}, redMana()))
+	engine.PutOntoBattlefield(g, 0, "Replicator")
+	life := g.Life(1)
+
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: []int{2, 1}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed, model.ColorRed)
+	if got, want := len(g.Stack()), 3; got != want {
+		t.Errorf("%d objects on the stack, want %d, the spell and a trigger for each instance", got, want)
+	}
+	mustResolveStack(t, g)
+
+	if got, want := g.Life(1), life-4; got != want {
+		t.Errorf("Life(1) = %d, want %d, the spell, 2 copies for one instance and 1 for the other", got, want)
 	}
 }
 
@@ -116,7 +138,7 @@ func TestRule702_56a_ACounteredSpellIsStillCopied(t *testing.T) {
 	g := mustCopyGame(t, drainReplicated("Drain", model.ManaCost{}, redMana()), stifle)
 	life := g.Life(1)
 
-	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: 2, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: []int{2}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
 	drain := g.Stack()[0]
 	mustCastWith(t, g, 0, "Counter It", engine.CastChoices{Targets: oneEach(model.TargetObject(drain))})
 	mustResolveStack(t, g)
@@ -138,7 +160,7 @@ func TestRule702_56a_NewTargetsMayBeChosenForTheCopies(t *testing.T) {
 	g, ids := mustRetargetingGame(t, r, []*model.OracleCard{sturdy("Ox"), sturdy("Elk")}, zap)
 	r.to[ids[0]] = ids[1]
 
-	mustCastWith(t, g, 0, "Zap", engine.CastChoices{Times: 1, Targets: oneEach(model.TargetObject(ids[0]))}, model.ColorRed)
+	mustCastWith(t, g, 0, "Zap", engine.CastChoices{Times: []int{1}, Targets: oneEach(model.TargetObject(ids[0]))}, model.ColorRed)
 	mustResolveStack(t, g)
 
 	if got, want := damages(g, ids), []int{1, 1}; !slices.Equal(got, want) {
@@ -146,15 +168,117 @@ func TestRule702_56a_NewTargetsMayBeChosenForTheCopies(t *testing.T) {
 	}
 }
 
-// TestASpellWithXIsOfferedNoReplicate checks a limit of the engine (#538): the values of X are listed without the count of replicate payments,
-// so a spell with {X} is offered no replicate.
-func TestASpellWithXIsOfferedNoReplicate(t *testing.T) {
+// TestRule702_56b_TheTimesOfEachInstanceOfReplicateAreAskedInTurn checks that the player announces the payments of each instance for itself (601.2b),
+// told the cost asked about, among the numbers they can still pay with those announced (608.2d).
+func TestRule702_56b_TheTimesOfEachInstanceOfReplicateAreAskedInTurn(t *testing.T) {
 	t.Parallel()
 
-	g := mustCopyGame(t, drainReplicated("Drain", model.ManaCost{X: 1}, redMana()))
-	err := g.CastSpell(0, engine.PutInHand(g, 0, "Drain")[0], engine.CastChoices{Times: 1, Targets: oneEach(model.TargetPlayer(1))})
-	if !errors.Is(err, engine.ErrIllegalTimes) {
-		t.Errorf("CastSpell(Drain with {X}, 1 time) returned %v, want ErrIllegalTimes", err)
+	var costs []model.ManaCost
+	var offered [][]int
+	cfg, decks := testConfig(t, replicating(redMana()), drainReplicated("Drain", model.ManaCost{}, model.ManaCost{Generic: 1}))
+	cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionChooseTimes {
+			return nil
+		}
+		costs = append(costs, c.Cost.Extra)
+		var numbers []int
+		for _, o := range c.Options {
+			numbers = append(numbers, o.Number)
+		}
+		offered = append(offered, numbers)
+		return []int{1}
+	}}
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Replicator")
+	drain := engine.PutInHand(g, 0, "Drain")[0]
+	engine.AddMana(g, 0, model.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
+	life := g.Life(1)
+
+	if err := g.Perform(0, mustActionOn(t, g, engine.ActionKindCast, drain)); err != nil {
+		t.Fatalf("Perform(cast Drain) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	if want := []model.ManaCost{{Generic: 1}, redMana()}; !slices.Equal(costs, want) {
+		t.Errorf("costs asked about = %v, want %v, the printed replicate then the granted one", costs, want)
+	}
+	if want := [][]int{{0, 1, 2}, {0, 1}}; !slices.EqualFunc(offered, want, slices.Equal) {
+		t.Errorf("numbers of times offered = %v, want %v", offered, want)
+	}
+	if got, want := g.Life(1), life-3; got != want {
+		t.Errorf("Life(1) = %d, want %d, the spell and a copy for each instance", got, want)
+	}
+}
+
+func TestRule702_56b_TheNumbersOfTimesGivenAreTheCallersToReuse(t *testing.T) {
+	t.Parallel()
+
+	g := mustCopyGame(t, drainReplicated("Drain", model.ManaCost{}, redMana()))
+	life := g.Life(1)
+	times := []int{1}
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Times: times, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed)
+	times[0] = 0
+
+	again := g.Clone() // does the cast again with the choices it kept
+	mustResolveStack(t, again)
+
+	if got, want := again.Life(1), life-2; got != want {
+		t.Errorf("Life(1) = %d in the clone, want %d, the spell and its copy", got, want)
+	}
+}
+
+// drainForX returns an instant of cost {X} with that replicate, whose controller has an opponent lose X life.
+func drainForX(replicate model.ManaCost) *model.OracleCard {
+	drain := model.On(model.TargetOpponent(), func(ctx model.Ctx, players []model.PlayerID) { ctx.LoseLife(ctx.X(), players...) })
+	abilities := []model.Ability{model.SpellAbility{Effect: drain}, model.Replicate(replicate)}
+	return model.Instant(model.CopiableValues{Name: "Drain for X", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeInstant), Abilities: abilities})
+}
+
+func TestRule702_56a_ASpellWithXIsReplicatedAndItsCopiesHaveItsX(t *testing.T) {
+	t.Parallel()
+
+	g := mustCopyGame(t, drainForX(redMana()))
+	life := g.Life(1)
+
+	mustCastWith(t, g, 0, "Drain for X", engine.CastChoices{X: 2, Times: []int{1}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed, model.ColorRed)
+	mustResolveStack(t, g)
+
+	if got, want := g.Life(1), life-4; got != want {
+		t.Errorf("Life(1) = %d, want %d, 2 for the spell and 2 for its copy (707.10)", got, want)
+	}
+}
+
+// TestRule601_2b_TheTimesOfACostAreOfferedWithXAtTheLeastAllowed checks that the numbers of times offered before X is chosen are those the player can pay
+// with the least X they may announce: 1 under Void Winnower for a spell of mana value X+2.
+func TestRule601_2b_TheTimesOfACostAreOfferedWithXAtTheLeastAllowed(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	cfg, decks := testConfig(t, drainReplicated("Drain", model.ManaCost{X: 1, Symbols: model.Mana{R: 2}}, model.ManaCost{Generic: 1}))
+	cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionChooseTimes {
+			return nil
+		}
+		for _, o := range c.Options {
+			offered = append(offered, o.Number)
+		}
+		return []int{0}
+	}}
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	drain := engine.PutInHand(g, 0, "Drain")[0]
+	for range 4 {
+		engine.AddMana(g, 0, model.ColorRed)
+	}
+
+	// The default choice of X, 0, gives an even mana value, which is refused once announced.
+	_ = g.Perform(0, mustActionOn(t, g, engine.ActionKindCast, drain))
+
+	if want := []int{0, 1}; !slices.Equal(offered, want) {
+		t.Errorf("numbers of times offered = %v, want %v, {1}{R}{R} and one replicate from 4 mana", offered, want)
 	}
 }
 

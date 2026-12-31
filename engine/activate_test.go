@@ -494,7 +494,7 @@ func TestRule702_33c_NoNumberOfTimesForAnAbility(t *testing.T) {
 	relic := mustCastDef(t, g, artifactWithCost(model.Cost{Mana: model.ManaCost{Generic: 1}}))
 	engine.AddMana(g, 0, model.ColorColorless)
 
-	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{Times: 1}); !errors.Is(err, engine.ErrIllegalTimes) {
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{Times: []int{1}}); !errors.Is(err, engine.ErrIllegalTimes) {
 		t.Errorf("ActivateAbility(0, Test Relic, 1 time) error = %v, want %v", err, engine.ErrIllegalTimes)
 	}
 }

@@ -16,7 +16,9 @@ type Choice struct {
 	Object  model.ObjectID
 	Purpose model.Purpose
 	// Text is the mode whose targets are chosen; empty for any other choice.
-	Text    string
+	Text string
+	// Cost is the optional cost whose number of times is chosen ([model.ActionChooseTimes]), as a spell may have several (702.56b); zero for any other choice.
+	Cost    model.OptionalCost
 	Options []Option
 	// Least and Most are how many of the options are chosen, each once unless MoreThanOnce.
 	Least, Most  int

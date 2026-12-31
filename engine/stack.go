@@ -15,7 +15,7 @@ import (
 var ErrCantCastNow = casting.ErrCantCastNow
 
 // ErrIllegalTimes is returned when a player announces a number of times to pay an optional cost that is negative or above 65536, the most the engine counts,
-// or one other than 0 for an ability or a spell without a cost paid any number of times (702.33c).
+// or more numbers than the spell has costs paid any number of times, or any for an ability (601.2b).
 var ErrIllegalTimes = rules.ErrIllegalTimes
 
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
@@ -38,7 +38,7 @@ type CastChoices struct {
 	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
 	spellcast.Proposal
 
-	// Announced is what they announce then: the modes, the targets and their division, the value of X, the number of times they pay a cost paid any number of times
+	// Announced is what they announce then: the modes, the targets and their division, the value of X, the number of times they pay each cost paid any number of times
 	// and what they name for the cost (601.2b-d, 602.2b).
 	spellcast.Announced
 }
@@ -47,6 +47,7 @@ type CastChoices struct {
 func (c CastChoices) clone() CastChoices {
 	c.Modes = slices.Clone(c.Modes)
 	c.Paid = slices.Clone(c.Paid)
+	c.Times = slices.Clone(c.Times)
 	c.Optional = slices.Clone(c.Optional)
 	c.Targets = slices.Clone(c.Targets)
 	for i := range c.Targets {

@@ -40,7 +40,7 @@ func TestImperialHullbreachers_Squad(t *testing.T) {
 
 			g := mustGameAt(t, hullbreachersStart())
 			card := mustInHand(t, g, "Imperial Hullbreachers")
-			if err := g.CastSpell(0, card, engine.CastChoices{Times: times}); err != nil {
+			if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{times}}); err != nil {
 				t.Fatalf("CastSpell(Imperial Hullbreachers, %d times) returned unexpected error: %v", times, err)
 			}
 			if got := tappedPermanents(g); got != 3+2*times {
@@ -69,7 +69,7 @@ func TestImperialHullbreachers_SquadWithoutSource(t *testing.T) {
 
 	g := mustGameAt(t, hullbreachersStart())
 	card := mustInHand(t, g, "Imperial Hullbreachers")
-	if err := g.CastSpell(0, card, engine.CastChoices{Times: 2}); err != nil {
+	if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{2}}); err != nil {
 		t.Fatalf("CastSpell(Imperial Hullbreachers, 2 times) returned unexpected error: %v", err)
 	}
 	passRound(g) // resolves the creature spell, leaving its trigger on the stack
