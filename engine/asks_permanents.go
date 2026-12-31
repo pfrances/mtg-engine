@@ -49,7 +49,7 @@ func (g *asks) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []obj
 }
 
 func (g *asks) SupposeTapped(ids []model.ObjectID, read func()) {
-	permanents.SupposeTapped(&g.world, ids, read)
+	permanents.SupposeTapped(&g.world, ids, func() { g.world.Effects.SupposeLapsed(&g.world, g, read) })
 }
 
 func (g *asks) Sacrifice(ids ...model.ObjectID) {

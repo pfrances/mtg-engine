@@ -31,6 +31,10 @@ type Choice struct {
 	Opponents []model.PlayerID
 	// LeastTotal, if set, is what the Numbers of the options chosen add up to at least: the total power of the creatures that crew (702.122a).
 	LeastTotal int
+	// Among, if LeastAmong is set, are indexes of options, and LeastAmong is how many of those chosen are at least among them: what a shield prevents of the damage it
+	// could be kept from preventing by being given to other damage (615.7).
+	Among      []int
+	LeastAmong int
 	// Ordered reports whether the options are put in an order rather than chosen among.
 	Ordered bool
 }

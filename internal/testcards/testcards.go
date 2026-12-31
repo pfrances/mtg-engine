@@ -156,6 +156,7 @@ func All() []*model.OracleCard {
 		opt(),
 		hostageTaker(),
 		shieldmatesBlessing(),
+		eerieInterference(),
 		serrasEmissary(),
 	}
 }
@@ -2536,6 +2537,34 @@ func hostageTaker() *model.OracleCard {
 					Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, Spend: model.SpendAsThoughAnyType},
 				}}})
 			})).Paragraph(1),
+		},
+	})
+}
+
+func eerieInterference() *model.OracleCard {
+	text := "Prevent all damage that would be dealt to you and creatures you control this turn by creatures."
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Instant(model.CopiableValues{
+		Name:     "Eerie Interference",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   text,
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.PreventDamage(
+					text,
+					func(v model.View, d model.ProposedDamage) bool {
+						if !creatures.Matches(v, v.Object(d.Source)) {
+							return false
+						}
+						if id, ok := d.To.Object(); ok {
+							return yours.Matches(v, v.Object(id))
+						}
+						return d.To.Is(v.You())
+					},
+				)}}})
+			})},
 		},
 	})
 }

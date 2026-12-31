@@ -1237,3 +1237,134 @@ func TestRule601_2g_AnArtifactNeededForTheManaIsNotTappedForTheCost(t *testing.T
 		}
 	}
 }
+
+// pumpWhileUntapped has the permanent get +1/+1 for as long as the source of the effect is untapped, a duration no card of the catalog has.
+func pumpWhileUntapped(g *engine.Game, source, id model.ObjectID) {
+	untapped := model.ForAsLongAs(func(v model.View) bool { return !v.Object(v.Source()).Tapped })
+	engine.Create(g, source, 0, untapped, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
+}
+
+// TestRule611_2b_AnEffectThatLastsWhileAManaSourceIsUntappedHasEndedOnceItIsTappedToPay checks 611.2b, 601.2g-h, 118.3: Centaur Courser is a 4/4 for as long as
+// Grizzly Bears, which Cryptolith Rite lets be tapped for mana, is untapped. Savage Order's "sacrifice a creature with power 4 or greater" can't name it where the
+// Bears' mana is needed to pay {2}{G}{G}, so the spell isn't payable, and listing it leaves the effect going on.
+func TestRule611_2b_AnEffectThatLastsWhileAManaSourceIsUntappedHasEndedOnceItIsTappedToPay(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{savageOrder(), centaurCourser(), cryptolithRiteCard()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Grizzly Bears", "Cryptolith Rite", "Forest", "Forest", "Forest")
+	courser, bears := ids[0], ids[1]
+	engine.Tap(g, courser)
+	pumpWhileUntapped(g, bears, courser)
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable true, want false")
+	}
+	if o, _ := g.Object(courser); o.Power != 4 {
+		t.Errorf("Object(Centaur Courser).Power = %d after Actions(0), want 4", o.Power)
+	}
+}
+
+// TestRule611_2b_OfTwoManaSourcesAlikeOnlyTheOneAnEffectDoesntLastByIsTapped checks 611.2b, 601.2g-h: Centaur Courser is a 4/4 for as long as the first of two
+// Grizzly Bears is untapped, and nothing else tells them apart. Three Forests and the mana of one Bears, under Cryptolith Rite, pay Savage Order's {2}{G}{G}: the game
+// taps the second, and the Courser is sacrificed.
+func TestRule611_2b_OfTwoManaSourcesAlikeOnlyTheOneAnEffectDoesntLastByIsTapped(t *testing.T) {
+	t.Parallel()
+
+	for _, pumping := range []int{1, 2} {
+		own := []*model.OracleCard{savageOrder(), centaurCourser(), cryptolithRiteCard()}
+		g, ids := newNamedCostGame(t, own, "Centaur Courser", "Grizzly Bears", "Grizzly Bears", "Cryptolith Rite", "Forest", "Forest", "Forest")
+		courser := ids[0]
+		engine.Tap(g, courser)
+		pumpWhileUntapped(g, ids[pumping], courser)
+		order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+		if !mustPayable(t, g, order) {
+			t.Fatalf("Actions(0) lists casting Savage Order Payable false with the effect on Bears %d, want true", pumping)
+		}
+		if err := g.CastSpell(0, order, naming(courser)); err != nil {
+			t.Fatalf("CastSpell(0, Savage Order) sacrificing Centaur Courser, the effect on Bears %d, returned unexpected error: %v", pumping, err)
+		}
+		if tapped, _ := g.IsTapped(ids[pumping]); tapped || controls(g, 0, courser) {
+			t.Errorf("IsTapped(Bears %d) = %t, Permanents(0) = %q, want those Bears untapped and the Courser sacrificed", pumping, tapped, permanentNames(g, 0))
+		}
+	}
+}
+
+// TestRule611_2b_ACostThatTapsOverlooksNoManaSourceAlikeAnotherAnEffectLastsBy checks 611.2b, 601.2g-h: Centaur Courser is a 4/4 for as long as one of two Grizzly
+// Bears is untapped, and nothing else tells them apart. An ability that costs {2}{G}{G} and "tap an untapped creature with power 4 or greater" is payable: three
+// Forests and the mana of the other Bears, under Cryptolith Rite, pay the mana, and the Courser is tapped.
+func TestRule611_2b_ACostThatTapsOverlooksNoManaSourceAlikeAnotherAnEffectLastsBy(t *testing.T) {
+	t.Parallel()
+
+	for _, pumping := range []int{1, 2} {
+		own := []*model.OracleCard{relicOfTheLarge(), centaurCourser(), cryptolithRiteCard()}
+		g, ids := newNamedCostGame(t, own, "Centaur Courser", "Grizzly Bears", "Grizzly Bears", "Cryptolith Rite", "Forest", "Forest", "Forest", "Relic of the Large")
+		courser, relic := ids[0], ids[len(ids)-1]
+		pumpWhileUntapped(g, ids[pumping], courser)
+
+		if !slices.ContainsFunc(g.Actions(0), func(a engine.Action) bool {
+			return a.Kind == engine.ActionKindActivate && a.Object == relic && a.Payable
+		}) {
+			t.Fatalf("Actions(0) doesn't list activating Relic of the Large Payable true with the effect on Bears %d", pumping)
+		}
+		if err := g.ActivateAbility(0, relic, 0, naming(courser)); err != nil {
+			t.Fatalf("ActivateAbility(0, Relic of the Large) tapping Centaur Courser, the effect on Bears %d, returned unexpected error: %v", pumping, err)
+		}
+		if tapped, _ := g.IsTapped(ids[pumping]); tapped {
+			t.Errorf("IsTapped(Bears %d) = true, want those Bears untapped", pumping)
+		}
+	}
+}
+
+// relicOfTheLarge is an artifact of no cost whose ability costs {2}{G}{G} and "tap an untapped creature with power 4 or greater", and does nothing.
+func relicOfTheLarge() *model.OracleCard {
+	large := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return o.Power >= 4 }}
+	return model.Permanent(model.CopiableValues{
+		Name: "Relic of the Large", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost:   model.Cost{Mana: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 2}}, TapUntapped: model.NamedCost{N: 1, Filter: &large}},
+			Effect: model.Do(func(model.Ctx) {}),
+		}},
+	})
+}
+
+// TestRule611_2b_ACreatureGivenOnlyWhileTheManaSourceIsUntappedIsNotSacrificed checks 611.2b, 601.2g-h, 118.3: player 0 controls player 1's Grizzly Bears for as
+// long as their Forest is untapped. A spell that costs {G} and "sacrifice a creature" isn't payable: the Forest tapped, the Bears are player 1's again.
+func TestRule611_2b_ACreatureGivenOnlyWhileTheManaSourceIsUntappedIsNotSacrificed(t *testing.T) {
+	t.Parallel()
+
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	g, ids := newNamedCostGame(t, []*model.OracleCard{offering(creature)}, "Forest")
+	forest, bears := ids[0], engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	untapped := model.ForAsLongAs(func(v model.View) bool { return !v.Object(v.Source()).Tapped })
+	engine.Create(g, forest, 0, untapped, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
+	card := engine.PutInHand(g, 0, "Offering")[0]
+
+	if mustPayable(t, g, card) {
+		t.Error("Actions(0) lists casting Offering Payable true, want false")
+	}
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q after Actions(0), want Grizzly Bears", permanentNames(g, 0))
+	}
+}
+
+// TestRule611_2b_AnEffectThatLastedByOneThatHasEndedEndsToo checks 611.2b, 601.2g-h: a Centaur Courser is a 4/4 for as long as Grizzly Bears is untapped, and a second
+// one is a 4/4 for as long as the first has power 4. With the mana of the Bears needed, neither has, and Savage Order can't name the second.
+func TestRule611_2b_AnEffectThatLastedByOneThatHasEndedEndsToo(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{savageOrder(), centaurCourser(), cryptolithRiteCard()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Centaur Courser", "Grizzly Bears", "Cryptolith Rite", "Forest", "Forest", "Forest")
+	first, second, bears := ids[0], ids[1], ids[2]
+	engine.Tap(g, first)
+	engine.Tap(g, second)
+	pumpWhileUntapped(g, bears, first)
+	large := model.ForAsLongAs(func(v model.View) bool { return v.Object(v.Source()).Power >= 4 })
+	engine.Create(g, first, 0, large, model.Continuous{Objects: model.TheseObjects{second}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable true, want false")
+	}
+}

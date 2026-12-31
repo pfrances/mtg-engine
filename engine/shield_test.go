@@ -3,6 +3,7 @@ package engine_test
 // Prevention shields: "Prevent the next 3 damage that would be dealt to any target this turn" (615.7).
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -494,15 +495,15 @@ func TestRule615_7_TheSplitBindsSoASecondShieldIsNotKept(t *testing.T) {
 	}
 }
 
-// TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield checks 615.7, 616.1: player 0, shielded twice for 3, is attacked by Grizzly Bears (2) and Hill
-// Giant (3), and applies the first shield first to the Bears' damage and the second first to the Giant's. The first shield's split, 2 and 1, is of the Bears' damage and
-// of the Giant's, which waits for the second shield: that one then prevents all 3 of the Giant's.
-func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *testing.T) {
+// TestRule615_7_NoShieldIsKeptByOrderingAnotherFirst checks 615.7, 616.1: player 0, shielded twice for 3, is attacked by Grizzly Bears (2) and Hill Giant (3), and
+// applies the first shield first to the Bears' damage and the second first to the Giant's. The second shield can prevent all of the Giant's damage, so the first one
+// must give the Bears' damage its 2: there is one way left to split it, which player 0 isn't asked about, though they would give all of it to the Giant's.
+func TestRule615_7_NoShieldIsKeptByOrderingAnotherFirst(t *testing.T) {
 	t.Parallel()
 
 	var asked []choices.Choice
 	var ordered int
-	prevent := preventingDamage(&asked, 2, 1)
+	prevent := preventingDamage(&asked, 0, 3)
 	g := newThreePlayerGame(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			ordered++
@@ -511,24 +512,300 @@ func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *te
 		chosen, _ := prevent.Choose(v, c)
 		return chosen
 	}})
+
+	shieldedTwiceAndAttacked(t, g, "Grizzly Bears", "Hill Giant")
+
+	if got := g.Life(0); len(asked) != 0 || got != 40 {
+		t.Errorf("choices asked = %d, Life(0) = %d, want none and 40: each shield prevents the damage it was ordered first on", len(asked), got)
+	}
+}
+
+// TestRule615_7_TheDamageNoOtherShieldCanTakeGetsAllOfTheShield checks 615.7, 616.1: player 0, shielded twice for 3, is attacked by Typhoid Rats (1), Hill Giant (3) and
+// two Grizzly Bears (2 each), and applies the second shield first to the Giant's damage, the first one first to the others'. The second shield can prevent all of the
+// Giant's, so the first must give all of its 3 to the Rats and the Bears: a split that gives the Giant's some is refused, and [engine.DefaultChooser] splits instead.
+// The second shield's split of what is left isn't bound.
+func TestRule615_7_TheDamageNoOtherShieldCanTakeGetsAllOfTheShield(t *testing.T) {
+	t.Parallel()
+
+	var asked []choices.Choice
+	g := newThreePlayerGame(t, orderingTheSecondShieldFirstOn(&asked, []int{1}, []int{0, 3}))
+
+	shieldedTwiceAndAttacked(t, g, "Typhoid Rats", "Hill Giant", "Grizzly Bears", "Grizzly Bears")
+
+	if got, want := offeredAmounts(asked), [][]int{{1, 3, 2, 2}, {3, 2}}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("amounts offered to the shields = %v, want %v", got, want)
+	}
+	if got, want := asked[0].Among, []int{0, 2, 3}; !slices.Equal(got, want) || asked[0].LeastAmong != 3 {
+		t.Errorf("the first split is of at least %d among %v, want at least 3 among %v", asked[0].LeastAmong, got, want)
+	}
+	if got := asked[1].LeastAmong; got != 0 {
+		t.Errorf("the second split is bound to %d, want no bound", got)
+	}
+	if got := g.Life(0); got != 38 {
+		t.Errorf("Life(0) = %d, want 38: 6 of the 8 damage prevented", got)
+	}
+}
+
+// TestRule615_7_AShieldKeepsNothingForDamageAnotherPreventionEffectMayTake checks 615.7, 615.6, 616.1: player 0, shielded twice for 3 and under Eerie Interference, is
+// attacked by Grizzly Bears (2) and two Hill Giants (3 each), and applies the first shield first to the Bears' damage and the second first to the Giants'. Eerie
+// Interference may still take all of each Giant's, so the first shield must give the Bears' damage its 2: a split that gives a Giant's all 3 is refused. Were it
+// allowed, applying Eerie Interference to both Giants' damage afterwards would keep that shield while the Bears' damage is dealt.
+func TestRule615_7_AShieldKeepsNothingForDamageAnotherPreventionEffectMayTake(t *testing.T) {
+	t.Parallel()
+
+	var asked []choices.Choice
+	g := newThreePlayerGame(t, orderingTheSecondShieldFirstOn(&asked, []int{1, 2}, []int{0, 3, 0}))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	var attacks []model.Attack
+	for _, name := range []string{"Grizzly Bears", "Hill Giant", "Hill Giant"} {
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+	}
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castEerieInterference(t, g, 0)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, attacks...)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
+
+	if len(asked) == 0 {
+		t.Fatal("no shield's split was asked about, want one")
+	}
+	if got := asked[0]; !slices.Equal(got.Among, []int{0}) || got.LeastAmong != 2 {
+		t.Errorf("the first split is of at least %d among %v, want at least 2 among [0]", got.LeastAmong, got.Among)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40", got)
+	}
+}
+
+// TestRule615_7_AShieldMayKeepWhatTheOtherCantTakeOfTheDamageWaitingForIt checks 615.7, 616.1: player 0, shielded twice for 3, is attacked by Grizzly Bears (2) and
+// two Hill Giants (3 each), and applies the first shield first to the Bears' damage and the second first to the Giants'. The second can't prevent all 6 damage of the
+// Giants, so the first may be given any 3, a Giant's included. Doubling the damage, which prevents nothing, changes nothing to that.
+func TestRule615_7_AShieldMayKeepWhatTheOtherCantTakeOfTheDamageWaitingForIt(t *testing.T) {
+	t.Parallel()
+
+	for _, tyrant := range []bool{false, true} {
+		var asked []choices.Choice
+		g := newThreePlayerGame(t, orderingTheSecondShieldFirstOn(&asked, []int{1, 2}, []int{0, 3, 0}), damageDoubler())
+		if tyrant {
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 1, "Damage Doubler")
+		}
+
+		shieldedTwiceAndAttacked(t, g, "Grizzly Bears", "Hill Giant", "Hill Giant")
+
+		if len(asked) == 0 {
+			t.Fatalf("doubled %t: no shield's split was asked about, want one", tyrant)
+		}
+		if got := asked[0].LeastAmong; got != 0 {
+			t.Errorf("doubled %t: the first split is bound to %d, want no bound", tyrant, got)
+		}
+	}
+}
+
+// TestRule615_10_AShieldMayKeepWhatAnEffectThatPreventsAPartLeaves checks 615.7, 615.10, 616.1: player 0, shielded twice for 3 and under Heart-Shaped Herb, is attacked by
+// Grizzly Bears (2) and Hill Giants (3 each), and applies the first shield first to the Bears' damage and the second first to the Giants'. The Herb prevents 1 of each
+// Giant's damage and no more. Of three Giants, it and the second shield leave 3 at least to the first, which may be given a Giant's whole. Of two, they leave 1 only:
+// the first shield must give the Bears' damage its 2.
+func TestRule615_10_AShieldMayKeepWhatAnEffectThatPreventsAPartLeaves(t *testing.T) {
+	t.Parallel()
+
+	for giants, least := range map[int]int{2: 2, 3: 0} {
+		var asked []choices.Choice
+		g := newThreePlayerGame(t, orderingTheSecondShieldFirstOn(&asked, []int{1, 2, 3}[:giants], []int{0, 3}), damageHerb())
+		mustPassUntil(t, g, 1, model.StepPrecombatMain)
+		engine.PutOntoBattlefield(g, 0, "Damage Herb")
+
+		shieldedTwiceAndAttacked(t, g, append([]string{"Grizzly Bears"}, slices.Repeat([]string{"Hill Giant"}, giants)...)...)
+
+		if len(asked) == 0 {
+			t.Fatalf("%d Giants: no shield's split was asked about, want one", giants)
+		}
+		if got := asked[0].LeastAmong; got != least {
+			t.Errorf("%d Giants: the first split is bound to %d, want %d", giants, got, least)
+		}
+	}
+}
+
+// damageHerb is Heart-Shaped Herb's replacement effect alone, on an artifact of no cost: 1 of each damage dealt to its controller is prevented.
+func damageHerb() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Damage Herb", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedDamage]{
+			Text:    "If a source would deal damage to you, prevent 1 of that damage.",
+			Kind:    model.ReplacementKindPrevention,
+			Applies: func(v model.View, d model.ProposedDamage) bool { return d.To.Is(v.You()) },
+			Modify: func(_ model.Replacing, d model.ProposedDamage) model.ProposedDamage {
+				d.Amount--
+				return d
+			},
+		}}}}}},
+	})
+}
+
+// TestRule615_7_AShieldMayBeKeptForADamageStillToBeDoubled checks 615.7, 616.1: player 0, shielded twice for 3, is attacked by Grizzly Bears (2) and a creature of 4
+// power under an effect that doubles their damage, and applies the first shield first to the Bears' damage and the second first to the other. The second leaves 1 of
+// that damage, which may be doubled before the first shield applies to it: the first may keep 2 of its 3 for it, and give the Bears' damage 1. Both then happen:
+// the second shield takes 3 of the other damage, the 1 left is doubled, and the first takes the 2 of it.
+func TestRule615_7_AShieldMayBeKeptForADamageStillToBeDoubled(t *testing.T) {
+	t.Parallel()
+
+	large := model.Permanent(model.CopiableValues{Name: "Large Beast", Types: model.NewTypeSet(model.CardTypeCreature), Power: 4, Toughness: 4})
+	var asked []choices.Choice
+	ordering := orderingTheSecondShieldFirstOn(&asked, []int{1}, []int{1, 2})
+	g := newThreePlayerGame(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		chosen, _ := ordering.Choose(v, c)
+		if c.Purpose.Action == model.ActionPreventDamage && len(asked) == 2 {
+			return []int{1, 1, 1} // the second shield's: all of it to the other damage
+		}
+		return chosen
+	}}, damageDoubler(), large)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 1, "Damage Doubler")
+
+	shieldedTwiceAndAttacked(t, g, "Grizzly Bears", "Large Beast")
+
+	if len(asked) == 0 {
+		t.Fatal("no shield's split was asked about, want one")
+	}
+	if got := asked[0].LeastAmong; got != 0 {
+		t.Errorf("the first split is bound to %d, want no bound", got)
+	}
+	if got := g.Life(0); got != 38 {
+		t.Errorf("Life(0) = %d, want 38: the Bears deal 2, the 1 left of their damage doubled, and the other nothing", got)
+	}
+}
+
+// TestRule615_7_AShieldIsNotBoundByShieldsThatApplyToSomeOfTheDamageOnly checks 615.7, 616.1: player 0, shielded for 3 against any damage, against that of creatures
+// of power 3 and against that of creatures of power 2, is attacked by two Grizzly Bears and two Hill Giants, and applies the first shield first to the first Bears'
+// damage and the one that can prevent the other damage first to it. The Giants' shield can't prevent 3 of their 6 damage, so the first may keep all of its 3.
+func TestRule615_7_AShieldIsNotBoundByShieldsThatApplyToSomeOfTheDamageOnly(t *testing.T) {
+	t.Parallel()
+
+	var asked []choices.Choice
+	var ordered int
+	prevent := preventingDamage(&asked, 0, 0, 3)
+	g := newThreePlayerGame(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionApplyReplacement {
+			chosen, _ := prevent.Choose(v, c)
+			return chosen
+		}
+		ordered++
+		first := slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Text == shieldText })
+		if ordered == 1 {
+			return []int{first}
+		}
+		return []int{1 - first}
+	}}, wardAgainstPower(3), wardAgainstPower(2))
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	var attacks []model.Attack
+	for _, name := range []string{"Grizzly Bears", "Grizzly Bears", "Hill Giant", "Hill Giant"} {
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+	}
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
+	for _, name := range []string{"Ward against 3", "Ward against 2"} {
+		mustPassToPlayer(t, g, 0)
+		mustCastWith(t, g, 0, name, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0))}, W)
+		resolveStack(t, g)
+	}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, attacks...)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
+
+	if len(asked) == 0 {
+		t.Fatal("no shield's split was asked about, want one")
+	}
+	if got := asked[0].LeastAmong; got != 0 {
+		t.Errorf("the first split is bound to %d, want no bound", got)
+	}
+}
+
+// wardAgainstPower is an instant that shields a target for 3 against the damage of creatures of that power only.
+func wardAgainstPower(power int) *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name: fmt.Sprintf("Ward against %d", power), ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}}, Types: model.NewTypeSet(model.CardTypeInstant),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+			for _, t := range targets {
+				shield := model.PreventTheNext("", 3, t)
+				prevent := model.PreventDamage(fmt.Sprintf("Prevent the next 3 damage that creatures of power %d would deal to it this turn.", power),
+					func(v model.View, d model.ProposedDamage) bool { return v.Object(d.Source).Power == power })
+				shield.Replacements[0].Effect = prevent
+				ctx.Create(model.UntilEndOfTurn, shield)
+			}
+		})}},
+	})
+}
+
+// damageDoubler is Twinflame Tyrant's replacement effect alone, on an enchantment of no cost: what its controller's sources deal is doubled.
+func damageDoubler() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Damage Doubler", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedDamage]{
+			Text:    "If a source you control would deal damage, it deals double that damage instead.",
+			Applies: func(v model.View, d model.ProposedDamage) bool { return v.Object(d.Source).Controller == v.You() },
+			Modify: func(_ model.Replacing, d model.ProposedDamage) model.ProposedDamage {
+				d.Amount *= 2
+				return d
+			},
+		}}}}}},
+	})
+}
+
+// orderingTheSecondShieldFirstOn returns a chooser that applies the second of two shields first to the damage whose orderings, by the order asked, are listed, and the
+// first one first to the other damage, one more than those listed; after those, it applies what isn't a shield first. It answers the first shield's choice with
+// the amounts, and records each such choice.
+func orderingTheSecondShieldFirstOn(asked *[]choices.Choice, second []int, amounts []int) engine.Chooser {
+	var ordered int
+	prevent := preventingDamage(asked, amounts...)
+	return picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionApplyReplacement {
+			if len(*asked) > 0 {
+				*asked = append(*asked, c)
+				return nil
+			}
+			chosen, _ := prevent.Choose(v, c)
+			return chosen
+		}
+		ordered++
+		var shields []int
+		for i, o := range c.Options {
+			if o.Text == shieldText {
+				shields = append(shields, i)
+			} else if ordered > len(second)+1 {
+				return []int{i}
+			}
+		}
+		if slices.Contains(second, ordered-1) {
+			return []int{shields[1]}
+		}
+		return []int{shields[0]}
+	}}
+}
+
+// shieldedTwiceAndAttacked has player 0 cast two Shieldmate's Blessings at themselves on player 1's turn and player 1 attack them with the creatures, declared in that
+// order, and passes until combat damage is dealt.
+func shieldedTwiceAndAttacked(t *testing.T, g *engine.Game, creatures ...string) {
+	t.Helper()
+
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	var attacks []model.Attack
+	for _, name := range creatures {
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+	}
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, attacks...)
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
-
-	if got, want := offeredAmounts(asked), [][]int{{2, 3}}; !reflect.DeepEqual(got, want) {
-		t.Errorf("amounts offered to the shields = %v, want %v", got, want)
-	}
-	if got := g.Life(0); got != 40 {
-		t.Errorf("Life(0) = %d, want 40", got)
-	}
 }
 
 // TestRule615_6_DamageAlreadyPreventedIsNotOfferedToTheShield checks 615.6, 615.7: player 0, shielded for 3 and under Eerie Interference, is attacked by Grizzly Bears (2),

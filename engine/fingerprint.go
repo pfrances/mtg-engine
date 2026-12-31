@@ -1118,5 +1118,11 @@ func (w *writer) choice(c *choices.Choice) {
 	}
 	w.close()
 	w.num(c.LeastTotal)
+	w.open()
+	for _, i := range c.Among {
+		w.num(i)
+	}
+	w.close()
+	w.num(c.LeastAmong)
 	w.flag(c.Ordered)
 }

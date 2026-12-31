@@ -122,7 +122,8 @@ func namingAmong(cost model.Cost, left leftToName, must model.ObjectID) (named [
 }
 
 // openLimit is the limit of a cost whose controller has named nothing yet (601.2g-h, 118.3): once the sources are tapped, a naming that holds must, if it isn't 0, is left
-// among what was nameable, none of it tapped for the mana. It keeps in found the last naming it accepts, that of the payment found. Sources alike are taken as one ([lookalikes]).
+// among what was nameable, none of it tapped for the mana. It keeps in found the last naming it accepts, that of the payment found. Sources alike are taken as one ([lookalikes]), unless
+// an effect lasts "for as long as" a condition, as for [namedLimit].
 func openLimit(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment, now []model.ObjectID, must model.ObjectID, found *foundNaming) tapLimit {
 	cost := pay.Cost()
 	disqualifies := tappingCanDisqualify(w, cost)
@@ -136,7 +137,7 @@ func openLimit(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay 
 			}
 			return ok
 		},
-		alike: func(a, b model.ObjectID) bool { return likes.alike(w, a, b) },
+		alike: func(a, b model.ObjectID) bool { return !w.Effects.Conditional() && likes.alike(w, a, b) },
 	}
 }
 
@@ -253,12 +254,16 @@ func matcher(w *world.State, source model.ObjectID, you model.PlayerID) func(*mo
 
 // namedLimit returns the limit the cost puts on the sources tapped for its mana (601.2g-h, 118.3): what the player names for it is still nameable once they are tapped,
 // as a permanent may give another what the cost asks of it only while untapped, Juniper Order Advocate's +1/+1. It asks nothing for a cost that has them name nothing,
-// nor for one tapping can't change what it may name ([tappingCanDisqualify]), and takes sources alike as one ([lookalikes]).
+// nor for one tapping can't change what it may name ([tappingCanDisqualify]), and takes sources alike as one ([lookalikes]), unless an effect lasts "for as long as"
+// a condition, which may read one of two alike and not the other (611.2b).
 func namedLimit(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment) tapLimit {
 	if !namesSomething(pay.Cost()) || !tappingCanDisqualify(w, pay.Cost()) {
 		return tapLimit{}
 	}
 	limit := exhaustiveLimit(w, g, p, id, pay)
+	if w.Effects.Conditional() {
+		return limit
+	}
 	likes := lookalikes{source: id, named: pay.Named()}
 	limit.alike = func(a, b model.ObjectID) bool { return likes.alike(w, a, b) }
 	return limit
@@ -286,9 +291,9 @@ func exhaustiveLimit(w *world.State, g Asks, p model.PlayerID, id model.ObjectID
 
 // tappingCanDisqualify reports whether tapping permanents can change whether an object is one the cost may name: what its filter says beyond the object's characteristics,
 // controller and attachment can read a permanent being tapped, and a static ability that applies in a layer can change those with it (613.1, 611.3a).
-// So can a resolution's effect lasting "for as long as" a permanent is untapped (611.2b), which neither this nor the Asks' SupposeTapped ends, and no card of the catalog has one.
+// So can the end of a resolution's effect lasting "for as long as" a permanent is untapped, which the Asks' SupposeTapped ends (611.2b).
 func tappingCanDisqualify(w *world.State, cost model.Cost) bool {
-	return namedFilter(cost).Where != nil || staticsApply(w)
+	return namedFilter(cost).Where != nil || staticsApply(w) || w.Effects.Conditional()
 }
 
 // staticsApply reports whether a static ability applies in a layer (613.1).
