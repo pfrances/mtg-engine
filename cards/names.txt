@@ -11,6 +11,7 @@ Aggravated Assault
 Akroma, Angel of Fury
 Alexander, Ship's Fool
 Alhammarret's Archive
+Alicia Masters, Skilled Sculptor
 All Is Dust
 Always Watching
 Amanda Grayson, Logic's Link
@@ -354,6 +355,7 @@ Fortified Village
 Foundry Inspector
 Foundry of the Consuls
 Fractured Identity
+Franklin Richards, Ascendant
 Frantic Search
 Freyalise, Llanowar's Fury
 Frost Breath
@@ -455,6 +457,7 @@ Hugh, First of Many
 Hulking Raptor
 Hull Breach
 Hullbreaker Horror
+Human Torch
 Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
@@ -470,6 +473,7 @@ Infinity Formula
 Ingenious Smith
 Inspiring Overseer
 Invisible Force Field
+Invisible Woman
 Invoke the Divine
 Iron Man, Armored Avenger
 Iron Monger, Sadistic Tycoon
@@ -508,6 +512,7 @@ Kess, Dissident Mage
 Khenra Eternal
 Kher Keep
 Khorvath Brightflame
+Killmonger, Ruthless Usurper
 Kindred Dominance
 Knight Luminary
 Kodama's Reach
@@ -538,6 +543,7 @@ Linvala, Keeper of Silence
 Linvala, the Preserver
 Llanowar Elves
 Llanowar Tribe
+Lockjaw, Slobbering Teleporter
 Locutus of Borg
 Locutus, the One Who Speaks
 Lonely Sandbar
@@ -851,6 +857,7 @@ Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
 Spectator Seating
+Speed, Young Avenger
 Spinerock Knoll
 Spire Golem
 Spire of Industry
@@ -866,6 +873,7 @@ Steel Leaf Champion
 Steel Overseer
 Stonespeaker Crystal
 Stop Cold
+Storm, Queen of Wakanda
 Stratagem Emulator
 Stroke of Genius
 Stroke of Midnight
@@ -949,6 +957,7 @@ The Promise of Kahless
 The Spear of Bashenga
 The Squadron Sinister
 The Sword of Kahless
+The Thing
 The Ur-Sphinx
 The Wasp, Winsome Avenger
 Thickest in the Thicket
@@ -971,6 +980,7 @@ Thundermane Dragon
 Time Warp
 Timeline Culler
 Tireless Tracker
+Titania, Proud Pummeler
 Tobias Andrion
 Tom Paris, Risk-Taker
 Tombstone, Career Criminal
@@ -1042,6 +1052,7 @@ Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
 Vineglimmer Snarl
+Vision, Synthezoid Avenger
 Void Winnower
 Voidwing Hybrid
 Voq, Torchbearer
