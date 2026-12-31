@@ -14,7 +14,7 @@ func goddricCloakedReveler() *model.OracleCard {
 		Keywords: keywords(model.KeywordHaste),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: where(this(), celebration)}, Mods: []model.Mod{
-				model.SetCreatureTypes{Types: model.ListOf(subtypeDragon)},
+				model.SetCreatureTypes{Types: model.Fixed(model.ListOf(subtypeDragon))},
 				model.SetPT{PT: model.Fixed(model.PT{Power: 4, Toughness: 4})},
 				model.AddKeywords{Keywords: keywords(model.KeywordFlying)},
 				model.GrantAbility{Ability: firebreath},

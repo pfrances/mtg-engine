@@ -503,6 +503,8 @@ func tellLayers(w *world.State, z model.Zone) {
 		w.Layers.Changed()
 	case z == model.ZoneHand:
 		w.Layers.ChangedIfRead(layers.Hands)
+	case z == model.ZoneExile:
+		w.Layers.ChangedIfRead(layers.LinkedCards)
 	}
 }
 

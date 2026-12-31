@@ -9,7 +9,7 @@ func assimilate(ctx model.Ctx, ids ...model.ObjectID) {
 		Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1),
 		ThatIs: []model.Mod{
 			model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)},
-			model.SetCreatureTypes{Types: model.ListOf("Borg")},
+			model.SetCreatureTypes{Types: model.Fixed(model.ListOf("Borg"))},
 		},
 	}, ids...)
 }
@@ -20,7 +20,7 @@ func assimilatePermanent(ctx model.Ctx, id model.ObjectID) {
 	ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects([]model.ObjectID{id}), Mods: []model.Mod{
 		model.GainControl{},
 		model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)},
-		model.SetCreatureTypes{Types: model.ListOf("Borg")},
+		model.SetCreatureTypes{Types: model.Fixed(model.ListOf("Borg"))},
 	}})
 	ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
 }

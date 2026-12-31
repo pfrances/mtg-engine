@@ -59,6 +59,7 @@ var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only ta
 	"Life":                      "LifeTotals",
 	"LifeGained":                "LifeTotals",
 	"LifeLost":                  "LifeTotals",
+	"Linked":                    "LinkedCards",
 	"Monarch":                   "always",
 	"Object":                    "always",
 	"Opponents":                 "always",

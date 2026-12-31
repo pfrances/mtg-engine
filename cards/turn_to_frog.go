@@ -7,7 +7,7 @@ func turnToFrog() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
-					model.SetCreatureTypes{Types: model.ListOf("Frog")},
+					model.SetCreatureTypes{Types: model.Fixed(model.ListOf("Frog"))},
 					model.SetColors{Colors: model.NewColors(model.ColorBlue)},
 					model.LoseAll{},
 					model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},

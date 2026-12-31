@@ -98,6 +98,9 @@ type View interface {
 	// Paid returns the objects its caster sacrificed, returned, discarded or chose as an additional or alternative cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
+	// Linked returns the objects the source was linked to ([Ctx.Link]), in exile first, in the order exiled, then on the battlefield (607.2a).
+	// One that has changed zones since is a new object, which isn't linked (400.7).
+	Linked() []ObjectID
 }
 
 // Fighters are two creatures that fight each other (701.14a).
@@ -186,9 +189,6 @@ type Ctx interface {
 	ExileUntilOpponentBecomesMonarch(ids ...ObjectID) []LeftZone
 	// Link has the source's linked ability refer to the objects (607.2a, 701.72c): "the cards exiled with this", which the ability that exiled them names.
 	Link(ids ...ObjectID)
-	// Linked returns the objects the source was linked to ([Ctx.Link]), in exile first, in the order exiled, then on the battlefield.
-	// One that has changed zones since is a new object, which isn't linked (400.7).
-	Linked() []ObjectID
 	// Mill puts the top n cards of the library of each of the players into their graveyard (701.17a), or all of them if there are fewer, and returns what happened.
 	Mill(n int, players ...PlayerID) []LeftZone
 	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.

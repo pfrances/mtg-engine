@@ -29,6 +29,9 @@ func (l List[T]) First() (first T, ok bool) {
 	return l.elems[0], true
 }
 
+// Equal reports whether the list has the elements of the other, in the same order.
+func (l List[T]) Equal(other List[T]) bool { return slices.Equal(l.elems, other.elems) }
+
 func (l List[T]) Has(e T) bool { return slices.Contains(l.elems, e) }
 
 // hasAny reports whether the list has one of the elements of the other.

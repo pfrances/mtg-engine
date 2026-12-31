@@ -444,7 +444,10 @@ func (w *writer) mod(m cardtext.Mod) {
 		w.list(m.Types.Subtypes)
 	case cardtext.SetCreatureTypes:
 		w.text("setCreatureTypes")
-		w.list(m.Types)
+		types, fixed := m.Types.Fixed()
+		w.flag(fixed)
+		w.list(types)
+		w.flag(m.Reads)
 	case cardtext.AddTypes:
 		w.text("addTypes")
 		w.bits(uint64(m.Types))
@@ -937,7 +940,9 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.list(m.Types.Subtypes)
 		case model.SetCreatureTypes:
 			w.text("setCreatureTypes")
-			w.list(m.Types)
+			types, fixed := m.Types.Fixed()
+			w.flag(fixed)
+			w.list(types)
 		case model.AddTypes:
 			w.text("addTypes")
 			w.bits(uint64(m.Types))

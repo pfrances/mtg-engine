@@ -45,8 +45,8 @@ type SetTypes struct{ Types TypeLine }
 func (SetTypes) isMod() {}
 
 // SetCreatureTypes is "becomes a [creature type]": the creature types the object has, which replace those it had, and nothing else of its type line (613.1d, 205.1a):
-// an artifact creature that becomes a Frog is still an artifact creature, and keeps its artifact types.
-type SetCreatureTypes struct{ Types List[string] }
+// an artifact creature that becomes a Frog is still an artifact creature, and keeps its artifact types. Dynamic types are read for each object, as Duplicant's are.
+type SetCreatureTypes struct{ Types Value[List[string]] }
 
 func (SetCreatureTypes) isMod() {}
 

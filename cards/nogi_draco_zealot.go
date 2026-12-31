@@ -13,7 +13,7 @@ func nogiDracoZealot() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
 					Objects: model.TheseObjects([]model.ObjectID{ctx.Source()}),
 					Mods: []model.Mod{
-						model.SetCreatureTypes{Types: model.ListOf(subtypeDragon)},
+						model.SetCreatureTypes{Types: model.Fixed(model.ListOf(subtypeDragon))},
 						model.SetPT{PT: model.Fixed(model.PT{Power: 5, Toughness: 5})},
 						model.AddKeywords{Keywords: keywords(model.KeywordFlying)},
 					},

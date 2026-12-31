@@ -25,7 +25,7 @@ func cribSwap() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{This: true}},
-				Mods:    []model.Mod{model.SetCreatureTypes{Types: model.ListOf(model.CreatureTypes()...)}},
+				Mods:    []model.Mod{model.SetCreatureTypes{Types: model.Fixed(model.ListOf(model.CreatureTypes()...))}},
 			}, CharacteristicDefining: true},
 			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
 		},

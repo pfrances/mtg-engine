@@ -254,6 +254,7 @@ func generatedNames() []string {
 		"Dryad Arbor",
 		"Duelist's Heritage",
 		"Dungrove Elder",
+		"Duplicant",
 		"Earth, Sector 001",
 		"Earthbind",
 		"Echo of Eons",
@@ -2832,6 +2833,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Treefolk"),
 		}, Oracle: "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nDungrove Elder's power and toughness are each equal to the number of Forests you control."}, true
+	case "Duplicant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Duplicant",
+			ManaCost:  model.ManaCost{Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Shapeshifter"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Imprint — When this creature enters, you may exile target nontoken creature.\nAs long as a card exiled with this creature is a creature card, this creature has the power, toughness, and creature types of the last creature card exiled with it. It's still a Shapeshifter."}, true
 	case "Earth, Sector 001":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Earth, Sector 001",
@@ -10113,6 +10123,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Hexproof"},
+		}, true
+	case "Duplicant":
+		return printed{
+			Name: "Duplicant", Layout: "normal",
+			Faces:     []string{"Duplicant"},
+			ManaValue: 6,
+			Keywords:  []string{"Imprint"},
 		}, true
 	case "Earth, Sector 001":
 		return printed{
