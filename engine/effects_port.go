@@ -34,7 +34,7 @@ func (g *effectsPort) BeginSimultaneous() { g.world.Batch.Begin() }
 func (g *effectsPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
 
 func (g *effectsPort) BattlefieldLayers() []layers.Row {
-	return g.world.Layers.BattlefieldLayers((*layersPort)(g))
+	return g.world.Layers.BattlefieldLayers(&g.world)
 }
 
 func (g *effectsPort) ViewOfTable(source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {
@@ -44,19 +44,19 @@ func (g *effectsPort) ViewOfTable(source model.ObjectID, you model.PlayerID, tab
 }
 
 func (g *effectsPort) HandSizeRules() []rules.Rule[model.HandSizeRule] {
-	return rules.InForce[model.HandSizeRule]((*rulesPort)(g))
+	return rules.InForce[model.HandSizeRule](&g.world)
 }
 
 func (g *effectsPort) PlayerKeywordRules() []rules.Rule[model.PlayerKeywords] {
-	return rules.InForce[model.PlayerKeywords]((*rulesPort)(g))
+	return rules.InForce[model.PlayerKeywords](&g.world)
 }
 
 func (g *effectsPort) PlayerProtectionRules() []rules.Rule[model.PlayerProtection] {
-	return rules.InForce[model.PlayerProtection]((*rulesPort)(g))
+	return rules.InForce[model.PlayerProtection](&g.world)
 }
 
 func (g *effectsPort) SpendManaRules() []rules.Rule[model.SpendMana] {
-	return rules.InForce[model.SpendMana]((*rulesPort)(g))
+	return rules.InForce[model.SpendMana](&g.world)
 }
 
 // effectsView is a view as the effects ask it: a type of its own, so that the views cards are given have no such method.

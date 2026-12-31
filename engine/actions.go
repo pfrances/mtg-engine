@@ -67,7 +67,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
-	effects := rules.EffectsInForce((*rulesPort)(g)) // the one walk of the rules in force the call makes
+	effects := rules.EffectsInForce(&g.world) // the one walk of the rules in force the call makes
 	port := (*activatingPort)(g)
 	activations := activating.RulesFor(port, effects, p)
 	allows := func(id model.ObjectID) bool { return activations.Allows(port, id, false) } // mana abilities
@@ -89,7 +89,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		actions = append(actions, Action{Kind: ActionKindTurnFaceUp, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	for _, id := range slices.Concat(controlled, g.world.Objects.Hand(p), g.world.Objects.Graveyard(p), g.world.Objects.CommandZone(p)) {
-		if !g.world.Layers.MayHaveActivation((*layersPort)(g), id) {
+		if !g.world.Layers.MayHaveActivation(&g.world, id) {
 			continue
 		}
 		for _, ab := range g.characteristics(id).Abilities {

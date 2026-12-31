@@ -36,7 +36,7 @@ func (a *applying) MayPayLife(p model.PlayerID, n int) bool {
 func (a *applying) MayChooseObject(p model.PlayerID, purpose model.Purpose, m model.Matching) (chosen model.ObjectID, ok bool) {
 	var among []model.ObjectID
 	chooser := a.g.viewValue(a.source, p)
-	before := replacement.BeforeEvent((*replacementPort)(a.g)) // 614.12a: what is already there, not what enters with it
+	before := replacement.BeforeEvent(&a.g.world) // 614.12a: what is already there, not what enters with it
 	zones := cardtext.ZonesOf(m)
 	if zones.Has(model.ZoneBattlefield) {
 		for _, id := range before.Battlefield {

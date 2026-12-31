@@ -50,7 +50,7 @@ func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
 	if !v.g.world.Objects.OnTopOfLibrary(id) {
 		return false
 	}
-	owner, g := v.g.world.Objects.Owner(id), (*rulesPort)(v.g)
+	owner, g := v.g.world.Objects.Owner(id), &v.g.world
 	if v.g.knowledge.NewOnTop(owner, id) {
 		return false
 	}

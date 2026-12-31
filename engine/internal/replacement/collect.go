@@ -10,8 +10,8 @@ import (
 
 // keeping is where the batch of events being recorded keeps the battlefield as it was before its event (614.4).
 type keeping interface {
-	Kept() *Before  // nil if the batch keeps none
-	Keep(b *Before) // for the later events of the batch
+	KeptBefore() *Before  // nil if the batch keeps none
+	KeepBefore(b *Before) // for the later events of the batch
 }
 
 // inForceReading is what reading the replacement effects in force asks of the game.
@@ -37,8 +37,8 @@ type characterizing interface {
 
 // AsItWouldExist returns the object as it would exist on the battlefield, having entered in the state st (614.12): with its own static abilities
 // and the continuous effects that already exist.
-func AsItWouldExist(g characterizing, id model.ObjectID, st layers.ObjectState) *layers.Row {
-	c := g.CharacteristicsIn(id, st)
+func AsItWouldExist(w characterizing, id model.ObjectID, st layers.ObjectState) *layers.Row {
+	c := w.CharacteristicsIn(id, st)
 	return &layers.Row{ID: id, State: st, Characteristics: &c}
 }
 
@@ -46,7 +46,7 @@ func AsItWouldExist(g characterizing, id model.ObjectID, st layers.ObjectState) 
 type movingObject interface {
 	characterizing
 	Zone(id model.ObjectID) model.Zone
-	State(id model.ObjectID) layers.ObjectState
+	ObjectState(id model.ObjectID) layers.ObjectState
 	WatchesItselfIn(id model.ObjectID, form model.Form) bool           // whether the face it has in the form has a replacement effect that watches its own events
 	CastReplacements(id model.ObjectID) []Of[model.ProposedZoneChange] // those it has as the spell it was cast as ([ForSpell])
 	IsCommander(id model.ObjectID) bool                                // 903.3
@@ -66,29 +66,29 @@ type asking interface {
 
 // BeforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first event of the batch that has replacement effects
 // to apply read, before a zone change took its object out of its zone (614.4). It reads the battlefield as it is for an event outside a batch.
-func BeforeEvent(g eventReading) *Before {
-	if b := g.Kept(); b != nil {
+func BeforeEvent(w eventReading) *Before {
+	if b := w.KeptBefore(); b != nil {
 		return b
 	}
-	ids, n := g.BattlefieldAndGraveyards()
+	ids, n := w.BattlefieldAndGraveyards()
 	b := &Before{Battlefield: ids[:n:n], Graveyards: ids[n:]}
 	for _, holder := range b.Battlefield {
-		b.appendStaticsOf(g, holder, model.ZoneBattlefield)
+		b.appendStaticsOf(w, holder, model.ZoneBattlefield)
 	}
-	for _, holder := range g.Emblems() {
-		b.appendStaticsOf(g, holder, model.ZoneCommand) // 114.4
+	for _, holder := range w.Emblems() {
+		b.appendStaticsOf(w, holder, model.ZoneCommand) // 114.4
 	}
-	b.Resolutions = g.AppendResolutions(b.Resolutions)
-	g.Keep(b)
+	b.Resolutions = w.AppendResolutions(b.Resolutions)
+	w.KeepBefore(b)
 	return b
 }
 
 // appendStaticsOf appends the replacement effects of the static abilities of the holder, in the zone.
-func (b *Before) appendStaticsOf(g inForceReading, holder model.ObjectID, z model.Zone) {
-	c := g.Characteristics(holder) // the abilities it has once the layers are applied (613.1f): a copy's are what it copied (707.2)
+func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z model.Zone) {
+	c := w.Characteristics(holder) // the abilities it has once the layers are applied (613.1f): a copy's are what it copied (707.2)
 	for _, s := range layers.StaticsIn(&c, z) {
 		for _, r := range s.Replacements {
-			x := InForce{Effect: r, Source: holder, You: g.Controller(holder)} // "you" is its controller (109.5)
+			x := InForce{Effect: r, Source: holder, You: w.Controller(holder)} // "you" is its controller (109.5)
 			if r.WatchesItself() {
 				b.Own = append(b.Own, x)
 			} else {
@@ -112,22 +112,22 @@ func (b *Before) appendStaticsOf(g inForceReading, holder model.ObjectID, z mode
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
 // TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16). TODO(#428): a replacement can't watch for the creation of tokens as such.
-func ForZoneChange(g zoneChangeCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedZoneChange] {
-	before := BeforeEvent(g)
+func ForZoneChange(w zoneChangeCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedZoneChange] {
+	before := BeforeEvent(w)
 	var rs []Of[model.ProposedZoneChange]
-	st := g.State(id)
+	st := w.ObjectState(id)
 	if enters.Zone == model.ZoneBattlefield {
 		st = enters // 614.12: the permanent as it would exist on the battlefield
 	}
-	if g.Zone(id) == model.ZoneBattlefield && slices.Contains(before.Battlefield, id) {
+	if w.Zone(id) == model.ZoneBattlefield && slices.Contains(before.Battlefield, id) {
 		rs = AppendOwnOf(rs, before, id)
-	} else if g.WatchesItselfIn(id, st.Form) {
-		c := g.CharacteristicsIn(id, st)
+	} else if w.WatchesItselfIn(id, st.Form) {
+		c := w.CharacteristicsIn(id, st)
 		rs = AppendOwn(rs, &c, st.Zone, id, st.Controller)
 	}
-	rs = append(rs, g.CastReplacements(id)...)
-	if g.IsCommander(id) {
-		rs = append(rs, Of[model.ProposedZoneChange]{Replacement: commandZone(), Source: id, You: g.Owner(id)}) // 903.9b
+	rs = append(rs, w.CastReplacements(id)...)
+	if w.IsCommander(id) {
+		rs = append(rs, Of[model.ProposedZoneChange]{Replacement: commandZone(), Source: id, You: w.Owner(id)}) // 903.9b
 	}
 	return AppendInForce(rs, before, id, 0)
 }
@@ -135,8 +135,8 @@ func ForZoneChange(g zoneChangeCollecting, id model.ObjectID, enters layers.Obje
 // NewZoneChangeProcess starts the replacement of the zone change, proposed as the event, of an object that would enter in the state enters, by the effects that may apply to it ([ForZoneChange]).
 // The effects read an object that would enter the battlefield as it would exist there (614.12), as those applied so far have it enter: under its controller, a copy of what it copies.
 // If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy (707.5).
-func NewZoneChangeProcess(g zoneChangeCollecting, e model.ProposedZoneChange, enters layers.ObjectState) Process[model.ProposedZoneChange] {
-	r := NewProcess(e, ForZoneChange(g, e.Object, enters))
+func NewZoneChangeProcess(w zoneChangeCollecting, e model.ProposedZoneChange, enters layers.ObjectState) Process[model.ProposedZoneChange] {
+	r := NewProcess(e, ForZoneChange(w, e.Object, enters))
 	if enters.Zone != model.ZoneBattlefield || len(r.Effects) == 0 {
 		return r // nothing reads a permanent as it would exist, and no other move pays for it
 	}
@@ -148,9 +148,9 @@ func NewZoneChangeProcess(g zoneChangeCollecting, e model.ProposedZoneChange, en
 		st := entering
 		st.Controller, st.Chosen = now.Controller, now.Chosen
 		if now.AsCopy != nil {
-			st.CopiedFace = CopiedFace(g, now.AsCopy)
+			st.CopiedFace = CopiedFace(w, now.AsCopy)
 		}
-		return AsItWouldExist(g, now.Object, st)
+		return AsItWouldExist(w, now.Object, st)
 	}
 	r.Entering = asEntering
 	if slices.ContainsFunc(r.Effects, func(x Of[model.ProposedZoneChange]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {

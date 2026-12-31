@@ -46,37 +46,37 @@ func (g *countersPort) EndSimultaneous()     { g.world.End((*asks)(g)) }
 func (g *countersPort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
 
 func (g *countersPort) Replacements(p model.ProposedCounters) []replacement.Of[model.ProposedCounters] {
-	return replacement.For((*replacementPort)(g), p)
+	return replacement.For(&g.world, p)
 }
 
 func (g *countersPort) Replace(r replacement.Process[model.ProposedCounters]) model.ProposedCounters {
-	return replacement.Replace((*replacementPort)(g), r)
+	return replacement.Replace(&g.world, (*asks)(g), r)
 }
 
 func (g *countersPort) ReplaceAll(rs []replacement.Process[model.ProposedCounters]) {
-	replacement.ReplaceAll((*replacementPort)(g), rs)
+	replacement.ReplaceAll(&g.world, (*asks)(g), rs)
 }
 
 func (g *countersPort) ProliferateReplacements(p model.ProposedProliferate) []replacement.Of[model.ProposedProliferate] {
-	return replacement.For((*replacementPort)(g), p)
+	return replacement.For(&g.world, p)
 }
 
 func (g *countersPort) ReplaceProliferate(r replacement.Process[model.ProposedProliferate]) model.ProposedProliferate {
-	return replacement.Replace((*replacementPort)(g), r)
+	return replacement.Replace(&g.world, (*asks)(g), r)
 }
 
 func (g *countersPort) CantGetCountersRules() []rules.Rule[model.CantGetCounters] {
-	return rules.InForce[model.CantGetCounters]((*rulesPort)(g))
+	return rules.InForce[model.CantGetCounters](&g.world)
 }
 
 func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut] {
-	return rules.InForce[model.CantHaveCountersPut]((*rulesPort)(g))
+	return rules.InForce[model.CantHaveCountersPut](&g.world)
 }
 
 func (g *countersPort) Object(id model.ObjectID) model.Object    { return g.world.Object(id) }
 func (g *countersPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 func (g *countersPort) Copiable(id model.ObjectID, form model.Form) *cardtext.Face {
-	return g.world.Layers.Copiable((*layersPort)(g), id, form)
+	return g.world.Layers.Copiable(&g.world, id, form)
 }
 func (g *countersPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics {
 	return (*Game)(g).characteristicsIn(id, st)
@@ -85,8 +85,8 @@ func (g *countersPort) EnteringObject(as *layers.Row) model.Object {
 	return g.world.Objects.ObjectIn(as.ID, as.Characteristics, as.State)
 }
 func (g *countersPort) EnteringView(source model.ObjectID, you model.PlayerID, as *layers.Row) model.View {
-	return (*replacementPort)(g).ViewEntering(source, you, as)
+	return (*asks)(g).ViewEntering(source, you, as)
 }
 func (g *countersPort) EnteringReplacements(p model.ProposedCounters, as *layers.Row) []replacement.Of[model.ProposedCounters] {
-	return replacement.ForEntering((*replacementPort)(g), p, as)
+	return replacement.ForEntering(&g.world, p, as)
 }

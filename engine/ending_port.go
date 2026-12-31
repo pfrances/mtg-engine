@@ -23,10 +23,10 @@ func (g *endingPort) APNAP(active model.PlayerID, among []model.PlayerID) []mode
 }
 
 func (g *endingPort) CantLoseGame(p model.PlayerID) bool {
-	return rules.AppliesTo[model.CantLoseGame]((*rulesPort)(g), p)
+	return rules.AppliesTo[model.CantLoseGame](&g.world, p)
 }
 func (g *endingPort) CantWinGame(p model.PlayerID) bool {
-	return rules.AppliesTo[model.CantWinGame]((*rulesPort)(g), p)
+	return rules.AppliesTo[model.CantWinGame](&g.world, p)
 }
 
 func (g *endingPort) HasPriority(p model.PlayerID) bool {

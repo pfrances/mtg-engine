@@ -24,7 +24,7 @@ const unlimited = math.MaxInt
 // then the others in the order of the events, each one its source with its amount, and as many are chosen as the shield has left, each option no more times than its amount.
 // The shield then prevents what is chosen of this damage and of each other that waits for it. A damage that waits for another effect first is chosen among again
 // as the shield applies to it.
-func (r *Process[E]) applyShield(g replacing, batch []Process[E], i int) {
+func (r *Process[E]) applyShield(w replacingReading, g Asks, batch []Process[E], i int) {
 	from := r.Effects[i].From
 	options := []choices.Option{r.option()}
 	total := options[0].Number
@@ -35,21 +35,21 @@ func (r *Process[E]) applyShield(g replacing, batch []Process[E], i int) {
 			others, options, total = append(others, other), append(options, o), total+o.Number
 		}
 	}
-	left := g.ShieldLeft(from)
+	left := w.ShieldLeft(from)
 	if total <= left {
-		r.modify(g, i, unlimited)
+		r.modify(w, g, i, unlimited)
 		return
 	}
 	affected, _ := r.Event.Affected()
 	c := choices.Choice{Player: r.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true}
 	chosen := g.Chosen(c)
-	r.modify(g, i, choosing.TimesChosen(chosen, 0))
+	r.modify(w, g, i, choosing.TimesChosen(chosen, 0))
 	for k, other := range others {
 		// One whose share is none may come once the others' have used the shield up, which then no longer applies (615.3).
-		if other.shield == from && g.ShieldLeft(from) > 0 {
+		if other.shield == from && w.ShieldLeft(from) > 0 {
 			other.shield = 0
-			other.modify(g, other.among[0], choosing.TimesChosen(chosen, k+1))
-			other.next(g)
+			other.modify(w, g, other.among[0], choosing.TimesChosen(chosen, k+1))
+			other.next(w, g)
 		}
 	}
 }
@@ -61,7 +61,7 @@ func (r *Process[E]) option() choices.Option {
 }
 
 // awaits reports whether the shield of the effect is still to apply to the event: the effect hasn't had its opportunity, or has had it and the event waits for it.
-func (r *Process[E]) awaits(g replacing, from cardtext.EffectID) bool {
+func (r *Process[E]) awaits(g viewing, from cardtext.EffectID) bool {
 	i := slices.IndexFunc(r.Effects, func(x Of[E]) bool { return x.From == from })
 	if i < 0 || r.applied[i] && r.shield != from || !r.happens() {
 		return false

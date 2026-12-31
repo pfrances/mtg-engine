@@ -14,6 +14,10 @@ func (g *asks) CreateEffect(source model.ObjectID, you model.PlayerID, until mod
 	g.world.Effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
+func (g *asks) ReduceShield(from cardtext.EffectID, n int) {
+	g.world.Effects.ReduceShield((*effectsPort)(g), from, n)
+}
+
 func (g *asks) BatchCloses() { g.world.Effects.BatchCloses((*effectsPort)(g)) }
 
 func (g *asks) CopyUntil(id model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face) {

@@ -52,7 +52,7 @@ func (g *attachingPort) BeginSimultaneous() { g.world.Batch.Begin() }
 func (g *attachingPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
 func (g *attachingPort) LayersChanged()     { g.world.Layers.Changed() }
 func (g *attachingPort) Before() *replacement.Before {
-	return replacement.BeforeEvent((*replacementPort)(g))
+	return replacement.BeforeEvent(&g.world)
 }
 func (g *attachingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 func (g *attachingPort) Move(m objects.ZoneChange) model.LeftZone {

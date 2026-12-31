@@ -55,7 +55,7 @@ func (g *turnPort) StepBegan(s model.Step, active model.PlayerID, added model.Ad
 }
 
 func (g *turnPort) SkipsStep(s model.Step, p model.PlayerID) bool {
-	return replacement.SkipsStep((*replacementPort)(g), s, p)
+	return replacement.SkipsStep(&g.world, (*asks)(g), s, p)
 }
 
 func (g *turnPort) TurnWouldHaveBegun(p model.PlayerID) {

@@ -90,7 +90,10 @@ func (w *State) ObjectWith(id model.ObjectID, c layers.Characteristics) model.Ob
 }
 
 // Record adds the event to the batch of what happens now (603.2), which closes at once unless more is to come (eventbatch.Batch.Record).
-func (w *State) Record(e model.Event, g eventbatch.Closing) { w.Batch.Record(g, e) }
+func (w *State) Record(e model.Event, g eventbatch.Closing) { w.Batch.Record(w, g, e) }
 
 // End ends what happens at once, which the batch closes on once the outermost ends (eventbatch.Batch.End).
-func (w *State) End(g eventbatch.Closing) { w.Batch.End(g) }
+func (w *State) End(g eventbatch.Closing) { w.Batch.End(w, g) }
+
+// Changes returns how many changes there have been to what the layers read, by which the batch tells whether something is left to settle.
+func (w *State) Changes() int { return w.Layers.Changes() }

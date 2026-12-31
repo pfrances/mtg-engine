@@ -38,7 +38,7 @@ func (g *leavingPort) ControlledBy(p model.PlayerID) []model.ObjectID {
 }
 
 func (g *leavingPort) PhasedOutController(id model.ObjectID) model.PlayerID {
-	return g.world.Layers.PhasedOutController((*layersPort)(g), id)
+	return g.world.Layers.PhasedOutController(&g.world, id)
 }
 
 func (g *leavingPort) SetController(id model.ObjectID, p model.PlayerID) {

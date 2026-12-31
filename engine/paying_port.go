@@ -65,7 +65,7 @@ func (g *payingPort) Characteristics(id model.ObjectID) layers.Characteristics {
 func (g *payingPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
 func (g *payingPort) Object(id model.ObjectID) model.Object       { return g.world.Object(id) }
 func (g *payingPort) StaticsApply() bool {
-	return g.world.Layers.Summary((*layersPort)(g)).Layered != 0
+	return g.world.Layers.Summary(&g.world).Layered != 0
 }
 func (g *payingPort) Report(err error)        { g.checks.Report(err) }
 func (g *payingPort) RecomputesTapping() bool { return g.world.Checks.Sampled(&g.world.Checks.Tapping) }

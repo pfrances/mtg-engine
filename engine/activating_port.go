@@ -136,7 +136,7 @@ func (g *activatingPort) SetChoices(id model.ObjectID, modes []int, targets [][]
 	targeting.SetChoices((*targetingPort)(g), id, modes, targets, division)
 }
 
-func (g *activatingPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
+func (g *activatingPort) RulesEffects() []rules.Effect { return rules.EffectsInForce(&g.world) }
 
 func (g *activatingPort) View(source model.ObjectID, you model.PlayerID) model.View {
 	return (*Game)(g).view(source, you)
@@ -147,7 +147,7 @@ func (g *activatingPort) CommanderIdentity(p model.PlayerID) (colors model.Color
 }
 
 func (g *activatingPort) Lazy(id model.ObjectID) rules.LazyObject {
-	return rules.Lazy((*rulesPort)(g), id)
+	return rules.Lazy(&g.world, id)
 }
 func (g *activatingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *activatingPort) Name(id model.ObjectID) string      { return (*Game)(g).name(id) }

@@ -37,7 +37,7 @@ func (g *Game) controller(id model.ObjectID) model.PlayerID {
 // controllerPhasedOutToo is [Game.controller], but for a phased-out permanent the player it would phase in under (702.26d).
 func (g *Game) controllerPhasedOutToo(id model.ObjectID) model.PlayerID {
 	if obj := g.world.Objects.Object(id); obj.Zone == objects.ZonePhasedOut && !obj.CeasedToExist { // one that has ceased to exist keeps the controller it last had (608.2h)
-		return g.world.Layers.PhasedOutController((*layersPort)(g), id)
+		return g.world.Layers.PhasedOutController(&g.world, id)
 	}
 	return g.controller(id)
 }
@@ -50,8 +50,8 @@ func (g *Game) IsGoaded(id model.ObjectID) bool {
 	}
 	g.tellingGoaded = true
 	defer func() { g.tellingGoaded = false }()
-	o := rules.Lazy((*rulesPort)(g), id)
-	return slices.ContainsFunc(rules.InForce[model.Goaded]((*rulesPort)(g)), func(r rules.Rule[model.Goaded]) bool { return o.CoveredBy(r.View, r.Scope) })
+	o := rules.Lazy(&g.world, id)
+	return slices.ContainsFunc(rules.InForce[model.Goaded](&g.world), func(r rules.Rule[model.Goaded]) bool { return o.CoveredBy(r.View, r.Scope) })
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

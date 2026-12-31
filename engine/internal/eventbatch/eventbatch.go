@@ -1,6 +1,6 @@
 // Package eventbatch keeps the batch of events happening now, what happens at once (603.2, 704.3), checks them for the triggered abilities they trigger as it closes,
 // settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
-// attachments to what left (701.3d), what a player who left controls (800.4c) and what was exiled until an event that has occurred (610.3), and then has the state triggers checked (603.8). It asks the game for each thing that is another's, through the interfaces it declares.
+// attachments to what left (701.3d), what a player who left controls (800.4c) and what was exiled until an event that has occurred (610.3), and then has the state triggers checked (603.8). It reads the game through the interfaces it declares, and asks for each thing that is another's through [Closing].
 package eventbatch
 
 import (
@@ -31,8 +31,8 @@ type attachments interface {
 	UnattachFrom(hosts []model.ObjectID)
 }
 
-// changes is what says whether there is something to settle.
-type changes interface {
+// reading is what closing a batch reads of the game: what says whether there is something to settle.
+type reading interface {
 	Changes() int // how many changes there were to what the layers read ([layers.Layers.Changed])
 }
 
@@ -64,7 +64,6 @@ type returning interface {
 
 // settlement is what settling the game asks.
 type settlement interface {
-	changes
 	effects
 	control
 	combat
@@ -133,10 +132,10 @@ func (b *Batch) FingerprintUnsettled(w writer, changes int) {
 // The batch is the event alone, and closes at once, unless it is recorded between [Batch.Begin] and [Batch.End].
 // An action that changes the game and then records brackets both, so that the batch closes once the game has changed, and the game settles as it does:
 // a mutator that records nothing is a batch of its own, which the same bracket makes, unless it is called inside an action's, which it then joins.
-func (b *Batch) Record(g Closing, e model.Event) {
+func (b *Batch) Record(w reading, g Closing, e model.Event) {
 	b.Begin()
 	b.events = append(b.events, e)
-	b.End(g)
+	b.End(w, g)
 }
 
 // Begin starts a single event (704.3): every event recorded until the matching [Batch.End] is part of one batch,
@@ -145,10 +144,10 @@ func (b *Batch) Record(g Closing, e model.Event) {
 func (b *Batch) Begin() { b.simultaneousDepth++ }
 
 // End ends the single event the matching [Batch.Begin] started; the batch closes once the outermost one ends.
-func (b *Batch) End(g Closing) {
+func (b *Batch) End(w reading, g Closing) {
 	b.simultaneousDepth--
 	if b.simultaneousDepth == 0 {
-		b.close(g)
+		b.close(w, g)
 	}
 }
 
@@ -167,12 +166,12 @@ func (b *Batch) End(g Closing) {
 // TODO(#471): a change no batch closes on, such as to the cards in a hand, is seen only by the next batch that does.
 //
 // It does nothing while an act is unwound, for a choice nobody has made: what was in progress is never gone on with, and a close could ask a choice nobody waits for.
-func (b *Batch) close(g Closing) {
+func (b *Batch) close(w reading, g Closing) {
 	if g.Unwinding() {
 		return
 	}
 	b.simultaneousDepth++
-	for len(b.events) > 0 || b.Unsettled(g.Changes()) {
+	for len(b.events) > 0 || b.Unsettled(w.Changes()) {
 		b.before = nil
 		events := b.events
 		b.events = nil              // a batch of its own for what triggered, which keeps the events
@@ -182,7 +181,7 @@ func (b *Batch) close(g Closing) {
 		if len(hosts) > 0 {
 			g.UnattachFrom(hosts)
 		}
-		b.settle(g)
+		b.settle(w, g)
 	}
 	g.CollectStateTriggers() // 603.8: read of the settled game, between the instructions of a resolution too
 	b.before = nil           // a batch that recorded no event read its replacements too
@@ -201,8 +200,8 @@ func (b *Batch) Unsettled(changes int) bool { return changes != b.settledAt }
 //
 // [Batch.close] calls it again while it ended or began an effect, which changes the layers again: another effect's condition may depend on that effect.
 // Each such pass ends or begins one, and an effect does each at most once, so it ends.
-func (b *Batch) settle(g settlement) {
-	b.settledAt = g.Changes() // before anything here makes a change, which is settled in its turn
+func (b *Batch) settle(w reading, g settlement) {
+	b.settledAt = w.Changes() // before anything here makes a change, which is settled in its turn
 	g.BatchCloses()
 	changed := g.NoteControlChanges()
 	for _, c := range changed {
@@ -213,8 +212,8 @@ func (b *Batch) settle(g settlement) {
 	g.ReturnWhatLeftUntil() // a batch of its own, which the close checks in turn
 }
 
-// Before returns the battlefield as it was before the batch's event, as [Batch.KeepBefore] kept it, or nil.
-func (b *Batch) Before() *replacement.Before { return b.before }
+// KeptBefore returns the battlefield as it was before the batch's event, as [Batch.KeepBefore] kept it, or nil.
+func (b *Batch) KeptBefore() *replacement.Before { return b.before }
 
 // KeepBefore keeps the battlefield as the first replacement effects of the batch read it, for those of its later zone changes to read the same (614.4).
 // An event outside a batch keeps nothing: the next one reads the battlefield as it is then.
