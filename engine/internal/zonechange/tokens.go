@@ -25,16 +25,21 @@ func NewTokens(def *cardtext.Entry, p model.PlayerID, n int, how model.Entering)
 	return Tokens{Def: def, Move: move, Count: n}
 }
 
-// CompileToken returns the definition of the token, an error if it isn't one the engine can play ([model.OracleCard.Check]).
+// CompileToken returns the definition of the token, an error if it isn't one the engine can play ([model.OracleCard.Check]) or is an instant or sorcery card,
+// of which no token is created (111.5).
 func CompileToken(token *model.OracleCard) (*cardtext.Entry, error) {
 	if err := token.Check(); err != nil {
 		return nil, err
 	}
-	return cardtext.CompileToken(token), nil
+	def := cardtext.CompileToken(token)
+	if !def.Types.IsPermanent() {
+		return nil, fmt.Errorf("%s is an instant or sorcery card", def.Name)
+	}
+	return def, nil
 }
 
 // createReplacementTokens creates at once the tokens the replacement effects applied to the moves of an event have had their controllers create (614.6, 614.16).
-// One that can't be ([model.OracleCard.Check]) isn't created, which the game keeps as its fault.
+// One that can't be ([CompileToken]) isn't created, which the game keeps as its fault.
 func createReplacementTokens(w *world.State, g Asks, creations []model.TokenCreation) {
 	var sets []Tokens
 	for _, c := range creations {

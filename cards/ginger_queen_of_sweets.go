@@ -11,7 +11,7 @@ func gingerQueenOfSweets() *model.OracleCard {
 				Effect: youGainLife(6),
 			},
 			model.Whenever(model.BeginningOf(model.APlayer(), model.StepUpkeep).If(func(v model.View, _ model.StepBegan) bool { return youreTheMonarch(v) }),
-				model.Do(func(ctx model.Ctx) { ctx.CreateTokens(gingerbrute(), 1) })).Paragraph(3), // the card of that name (111.11)
+				model.Do(func(ctx model.Ctx) { ctx.CreateTokensByName(gingerbrute(), 1) })).Paragraph(3),
 		},
 	}))
 }
