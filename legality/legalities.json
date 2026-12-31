@@ -6439,6 +6439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Reflecting Pool": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reg Barclay, Fidgety Fantasist": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -111,7 +111,7 @@ const (
 	// for a spell a player casts by an action engine.Game.Perform does or is asked to cast: asked once for each such cost, which choices.Choice.Cost holds,
 	// each option is a choices.OptionKindNumber.
 	ActionChooseTimes
-	// ActionAddMana is choosing the color of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
+	// ActionAddMana is choosing the color, or type (106.1b), of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
 	// each option is a choices.OptionKindColor.
 	ActionAddMana
 	// ActionDivide is announcing how what a spell or ability divides among its targets is divided (601.2d), after its targets are chosen:

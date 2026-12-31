@@ -652,6 +652,7 @@ func generatedNames() []string {
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
 		"Reconstructed Thopter",
+		"Reflecting Pool",
 		"Reg Barclay, Fidgety Fantasist",
 		"Regal Imperiosaur",
 		"Reject Imperfection",
@@ -5899,6 +5900,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"}, true
+	case "Reflecting Pool":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Reflecting Pool",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add one mana of any type that a land you control could produce."}, true
 	case "Reg Barclay, Fidgety Fantasist":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Reg Barclay, Fidgety Fantasist",
@@ -12917,6 +12923,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Reconstructed Thopter"},
 			ManaValue: 3,
 			Keywords:  []string{"Flying", "Unearth"},
+		}, true
+	case "Reflecting Pool":
+		return printed{
+			Name: "Reflecting Pool", Layout: "normal",
+			Faces: []string{"Reflecting Pool"},
 		}, true
 	case "Reg Barclay, Fidgety Fantasist":
 		return printed{

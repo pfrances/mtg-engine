@@ -133,6 +133,8 @@ const (
 	ManaAbilityKindOpponentLandColor
 	// ManaAbilityKindChosenColor adds one mana of the color its permanent chose as it entered, none if it chose none (607.2d, 607.5a).
 	ManaAbilityKindChosenColor
+	// ManaAbilityKindYourLandType adds one mana of any type, colorless included (106.1b), that a land its controller controls could produce, which they choose (106.7).
+	ManaAbilityKindYourLandType
 )
 
 // ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.

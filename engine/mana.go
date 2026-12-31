@@ -33,7 +33,7 @@ var (
 	ErrNoManaAbility = paying.ErrNoManaAbility
 	// ErrActivationCondition is returned when a player activates a mana ability whose "Activate only if" condition doesn't hold (602.5b).
 	ErrActivationCondition = paying.ErrActivationCondition
-	// ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color they choose without choosing one (605.3b).
+	// ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color, or type of mana (106.1b), they choose without choosing one (605.3b).
 	ErrNoColorChosen = paying.ErrNoColorChosen
 	// ErrColorCantBeAdded is returned when a player chooses a type of mana that the mana ability they activate can't add, such as colorless for one that adds mana of any color (106.1a).
 	ErrColorCantBeAdded = paying.ErrColorCantBeAdded
@@ -46,7 +46,7 @@ var (
 type ManaChoice struct {
 	// Ability is the index, among the permanent's abilities as they are now, static ones included, of the mana ability the player activates; 0, the first, is a basic land's only one.
 	Ability int
-	// Color is the color the player chooses for an ability that adds one mana of a color of their choice,
+	// Color is the color, or type of mana (106.1b), the player chooses for an ability that adds one mana of one of their choice,
 	// such as Birds of Paradise's "{T}: Add one mana of any color" or Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4);
 	// an ability that makes no choice ignores it.
 	Color model.Color
