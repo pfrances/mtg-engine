@@ -423,7 +423,7 @@ var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"engine.Game.catalog": "the cards the decks can name, which never change",
 	"world.State.viewer":  "the game the state is part of, as it asks it for the cards' views, which each copy binds to its own ([world.State.Bind])",
 	"engine.Game.driver": "the replay driver and its chooser, which holds no mutable state that affects its answers ([Chooser]), not the game's state: its journal's game kept is lent to the clone, which keep replaces from then on, and its acts and answers are clipped " +
-		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy keeps the fault of the play, not why doing the acts again diverged ([driver.forCopy])",
+		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy keeps the fault of the play, not why doing the acts again diverged, and has no observer ([driver.forCopy])",
 }
 
 // sharedByClones names the fields, as "type.field", whose memory a game shares with its clones on purpose ([Game.Clone]), each with why:

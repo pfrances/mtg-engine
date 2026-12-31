@@ -184,8 +184,10 @@ func TestRule104_1_NoQuestionForAChoiceOfAGameThatHasEnded(t *testing.T) {
 			t.Errorf("%s error = %v, want %v", name, err, engine.ErrGameOver)
 		}
 	}
-	mustAnswer(t, g, 0)
+	if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
+		t.Errorf("Answer error = %v once the game is over, want %v", err, engine.ErrNoChoice)
+	}
 	if got := g.Stack(); len(got) != 0 {
-		t.Errorf("Stack() = %v once the choice is made, want the spell resolved", got)
+		t.Errorf("Stack() = %v, want the spell resolved", got)
 	}
 }

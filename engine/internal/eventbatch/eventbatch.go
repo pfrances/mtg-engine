@@ -75,9 +75,15 @@ type settlement interface {
 	leaving
 }
 
+// observing is how what happens is told to the game's observer.
+type observing interface {
+	Observe(events []model.Event) // events happened at once (603.2)
+}
+
 // Closing is what closing a batch asks: whatever records an event or ends what happens at once passes it on.
 type Closing interface {
 	unwinding
+	observing
 	turnPermanents
 	triggering
 	attachments
@@ -185,7 +191,8 @@ func (b *Batch) close(w reading, g Closing) {
 			changed = true
 			b.before = nil
 			events := b.events
-			b.events = nil              // a batch of its own for what triggered, which keeps the events
+			b.events = nil // a batch of its own for what triggered, which keeps the events
+			g.Observe(events)
 			g.NoteEntered(events)       // before what triggers on an entry counts it
 			hosts := g.NoteLeft(events) // before what triggers on a departure counts it
 			g.CollectTriggered(events)

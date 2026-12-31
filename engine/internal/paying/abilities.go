@@ -299,14 +299,15 @@ func announcePhyrexian(w *world.State, g Asks, p model.PlayerID, id model.Object
 
 // activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
 // each only if the mana it adds brings them closer to paying it, and returns what undoes it: a player may reverse the mana abilities they activated for a cast
-// that turns out illegal (734.1), and the game does, so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
+// that turns out illegal (734.1), and the game does, so the permanents tapped are untapped, the pool is as it was, the abilities that triggered on their tapping (603.2) are gone,
+// and the game's observer isn't told of any of it.
 // The game doesn't reverse an [irreversible] one, and once one is activated it reverses none: the permanents stay tapped, the mana stays in the pool, and what triggered
 // waits. That is the engine's limit, not 734.1's, which lets the player reverse them (#625).
 // Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do, but a triggered mana ability resolves at once (605.4a).
 // A permanent the cost taps isn't offered ([usableSources]).
 func activateManaAbilities(w *world.State, g Asks, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func() (reversed bool)) {
 	restorePool := w.Players.SavePool(p)
-	pending := g.WaitingTriggers()
+	pending, held := g.WaitingTriggers(), g.HeldEvents()
 	var tapped []model.ObjectID
 	reversible := true
 	undo = func() bool {
@@ -318,6 +319,7 @@ func activateManaAbilities(w *world.State, g Asks, p model.PlayerID, spell model
 		}
 		restorePool()
 		g.ForgetTriggersSince(pending)
+		g.ForgetHeldEvents(held, g.HeldEvents()) // the tapping and the untapping alike
 		return true
 	}
 	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f), and [unpaid] doesn't count them.
