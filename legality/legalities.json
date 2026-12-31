@@ -5899,6 +5899,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Omnath, Locus of the Void": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Omniscience": {
 		"commander": "legal",
 		"legacy": "legal",

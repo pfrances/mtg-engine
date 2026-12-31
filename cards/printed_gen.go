@@ -598,6 +598,7 @@ func generatedNames() []string {
 		"Ob Nixilis, the Ascended",
 		"Occult Epiphany",
 		"Okoye, Mighty and Adored",
+		"Omnath, Locus of the Void",
 		"Omniscience",
 		"On the Shoulders of Giants",
 		"One, Borg Evolved",
@@ -5541,6 +5542,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "When Okoye enters, you become the monarch.\nAt the beginning of combat on your turn, put a +1/+1 counter on target creature. Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn."}, true
+	case "Omnath, Locus of the Void":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Omnath, Locus of the Void",
+			ManaCost:   model.ManaCost{Generic: 7},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elemental"),
+			Power:      6,
+			Toughness:  6,
+		}, Oracle: "Omnath gets +1/+1 for each unspent mana you have.\nIf you would lose unspent mana, that mana becomes colorless instead.\nLandfall — Whenever a land you control enters, add {C}{C}."}, true
 	case "Omniscience":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Omniscience",
@@ -12707,6 +12718,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Okoye, Mighty and Adored"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
+	case "Omnath, Locus of the Void":
+		return printed{
+			Name: "Omnath, Locus of the Void", Layout: "normal",
+			Faces:     []string{"Omnath, Locus of the Void"},
+			ManaValue: 7,
+			Keywords:  []string{"Landfall"},
 		}, true
 	case "Omniscience":
 		return printed{

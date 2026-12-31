@@ -598,6 +598,7 @@ func All() []*model.OracleCard {
 		obNixilisTheAscended(),
 		occultEpiphany(),
 		okoyeMightyAndAdored(),
+		omnathLocusOfTheVoid(),
 		omniscience(),
 		onTheShouldersOfGiants(),
 		oneBorgEvolved(),

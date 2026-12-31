@@ -207,6 +207,15 @@ func (r KeepUnspentMana) check() error {
 	return nil
 }
 
+// UnspentManaBecomesColorless is "If [players] would lose unspent mana, that mana becomes colorless instead" (500.5, 614.1a): Omnath, Locus of the Void's is [You].
+// It replaces the loss alone: mana they don't lose ([KeepUnspentMana]) keeps its type.
+type UnspentManaBecomesColorless struct{ Players PlayerFilter }
+
+func (UnspentManaBecomesColorless) isRulesMod() {} // 500.5, 613.11
+
+// About reports whether the rule is about the player.
+func (r UnspentManaBecomesColorless) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
 // MayLookAtTopCard is "[Players] may look at the top card of their library any time" (401.5): Bolas's Citadel's "You may look at the top card of your library any time" is [You].
 // It shows each of those players the top card of their own library, and nobody else.
 type MayLookAtTopCard struct{ Players PlayerFilter }
