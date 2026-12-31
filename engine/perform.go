@@ -32,7 +32,7 @@ var ErrNoSuchAction = errors.New("no such action")
 // where [Game.TapForMana] asks for a color.
 func (g *Game) Perform(p model.PlayerID, a Action) error {
 	a.Optional = slices.Clone(a.Optional)
-	return g.act(performing{player: p, kind: a.Kind, object: a.Object, ability: a.Ability, proposal: a.Proposal})
+	return g.act(performing{player: p, kind: a.Kind, object: a.Object, ability: a.Ability, byMorph: a.ByMorph, proposal: a.Proposal})
 }
 
 // performing is [Game.Perform]: of the [Action], what says which it is.
@@ -41,6 +41,7 @@ type performing struct {
 	kind     ActionKind
 	object   model.ObjectID
 	ability  model.AbilityID
+	byMorph  bool
 	proposal spellcast.Proposal
 }
 
@@ -71,7 +72,11 @@ func (a performing) play(g *Game) error {
 	case ActionKindSuspend:
 		return special.Suspend(&g.world, (*asks)(g), a.player, a.object)
 	case ActionKindTurnFaceUp:
-		return special.TurnFaceUp(&g.world, (*asks)(g), a.player, a.object)
+		by := special.ProcedureByManaCost
+		if a.byMorph {
+			by = special.ProcedureByMorphCost
+		}
+		return special.TurnFaceUp(&g.world, (*asks)(g), a.player, a.object, by)
 	case ActionKindMana:
 		return paying.ActivateChoosing(&g.world, (*asks)(g), a.player, a.object, a.ability)
 	}

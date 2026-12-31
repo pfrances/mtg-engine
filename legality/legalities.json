@@ -79,6 +79,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Akroma, Angel of Fury": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Alexander, Ship's Fool": {
 		"commander": "legal",
 		"legacy": "legal",

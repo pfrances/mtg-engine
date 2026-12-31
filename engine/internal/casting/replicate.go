@@ -20,7 +20,7 @@ type repeatedPayment struct {
 // ([spellcast.Announced].Times): its face's (model.Check), then each instance of replicate it has (702.56a, 702.56b), printed or granted (601.3e),
 // in the order of its abilities.
 func (c *Casting) repeatedCosts(w *world.State, cc *castCtx, way spellcast.Way) []repeatedPayment {
-	def := w.Layers.Copiable(w, cc.id, way.Form)
+	def := spellFace(w, cc.id, way)
 	var costs []repeatedPayment
 	if i := slices.IndexFunc(def.OptionalCosts, func(o model.OptionalCost) bool { return o.AnyNumber }); i >= 0 {
 		costs = append(costs, repeatedPayment{OptionalCost: def.OptionalCosts[i]})

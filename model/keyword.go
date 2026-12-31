@@ -99,6 +99,8 @@ const (
 	KeywordDethrone
 	// KeywordImprovise is improvise (702.126a): a static ability of a spell, whose caster may tap artifacts to pay its generic mana. A second instance adds nothing (702.126c).
 	KeywordImprovise
+	// KeywordMorph is "Morph [cost]" (702.37a), a static ability with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
+	KeywordMorph
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -107,7 +109,7 @@ const (
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway | 1<<KeywordBattleCry | 1<<KeywordSquad | 1<<KeywordLandwalk | 1<<KeywordSuspend | 1<<KeywordReplicate | 1<<KeywordExalted | 1<<KeywordCrew | 1<<KeywordMyriad | 1<<KeywordDethrone
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway | 1<<KeywordBattleCry | 1<<KeywordSquad | 1<<KeywordLandwalk | 1<<KeywordSuspend | 1<<KeywordReplicate | 1<<KeywordExalted | 1<<KeywordCrew | 1<<KeywordMyriad | 1<<KeywordDethrone | 1<<KeywordMorph
 
 // Rules returns the rules of the game the keyword ability changes, a keyword being a static ability (113.3d, 604.1), each about the object that has it (a Scope of This):
 // flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b), shadow's two restrictions (702.28b), fear's restriction on blocking (702.36b) and defender's restriction on attacking (702.3b). It is nil for a keyword that changes none.
@@ -127,7 +129,7 @@ func (k Keyword) Rules() []ScopedRulesMod {
 	case KeywordFear:
 		return fearRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise, KeywordMorph:
 	}
 	return nil
 }

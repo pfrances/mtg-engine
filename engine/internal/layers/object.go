@@ -29,7 +29,6 @@ type ObjectState struct {
 	// Chosen is what the permanent chose as it entered (607.2d). It is no copiable value: a copy of it makes its own choices (707.6).
 	Chosen model.Chosen
 	// Facing is whether it is face up or face down, and then what turned it face down, which says what characteristics it has (110.5, 708.2).
-	// TODO(#125, 708.4): a face-down spell.
 	Facing Facing
 }
 

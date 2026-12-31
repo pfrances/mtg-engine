@@ -29,7 +29,7 @@ const (
 	ActionKindActivate                         // activate an activated ability that isn't a mana ability (602.2)
 	ActionKindMana                             // activate a mana ability, which doesn't use the stack (605.3a-b)
 	ActionKindSuspend                          // suspend a card, a special action (116.2f, 702.62a)
-	ActionKindTurnFaceUp                       // turn a face-down permanent face up, a special action (116.2b, 701.40b)
+	ActionKindTurnFaceUp                       // turn a face-down permanent face up, a special action (116.2b, 701.40b, 702.37e)
 )
 
 // Action is one thing the player who has priority can do now.
@@ -41,7 +41,9 @@ type Action struct {
 	Kind    ActionKind
 	Object  model.ObjectID  // the card to play, cast or suspend, the permanent to turn face up, or the permanent, card or emblem whose ability to activate
 	Ability model.AbilityID // for ActionKindActivate and ActionKindMana, which of the object's abilities
-	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen; for ActionKindSuspend, the suspend cost (702.62a), and for ActionKindTurnFaceUp, the mana cost of the card (701.40b). It is what the player will pay
+	// ByMorph is, for ActionKindTurnFaceUp, whether the player pays the permanent's morph cost (702.37e) rather than the mana cost of its manifested card (701.40b): a manifested card with morph has both (701.40c).
+	ByMorph bool
+	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen; for ActionKindSuspend, the suspend cost (702.62a), and for ActionKindTurnFaceUp, the cost that turns it face up (701.40b, 702.37e). It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
 	Cost model.Cost
@@ -61,7 +63,7 @@ type Action struct {
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
-// suspend the cards in their hand (702.62a), turn their manifested permanents face up (701.40b), activate the abilities of their permanents, of the cards in their hand and graveyard and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
+// suspend the cards in their hand (702.62a), turn their face-down permanents face up (701.40b, 702.37e), activate the abilities of their permanents, of the cards in their hand and graveyard and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
 // A card that can be cast in several ways is listed once for each. [Game.Perform] does the action listed.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 func (g *Game) Actions(p model.PlayerID) []Action {
@@ -86,8 +88,8 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		actions = append(actions, Action{Kind: ActionKindSuspend, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	controlled := permanents.ControlledBy(&g.world, p)
-	special.TurnFaceUps(&g.world, effects, p, controlled, func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
-		actions = append(actions, Action{Kind: ActionKindTurnFaceUp, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
+	special.TurnFaceUps(&g.world, effects, p, controlled, func(id model.ObjectID, by special.Procedure, cost model.Cost, pay payment.Payment) {
+		actions = append(actions, Action{Kind: ActionKindTurnFaceUp, Object: id, ByMorph: by == special.ProcedureByMorphCost, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	for _, id := range slices.Concat(controlled, g.world.Objects.Hand(p), g.world.Objects.Graveyard(p), g.world.Objects.CommandZone(p)) {
 		if !g.world.Layers.MayHaveActivation(&g.world, id) {

@@ -1123,3 +1123,28 @@ func TestAgentCastsWhatOnlyAManaAbilityThatDealsDamagePays(t *testing.T) {
 		t.Errorf("casts = %d, refused = %d, want one cast, refusing %v", got.Casts, got.RefusedCasts, got.FirstRefusal)
 	}
 }
+
+// TestAgentTurnsFaceUpACreatureItCastFaceDown checks that the agent casts Akroma face down with the six Mountains that can't cast it face up, and later turns it face up by paying its
+// morph cost (702.37a, 702.37e).
+func TestAgentTurnsFaceUpACreatureItCastFaceDown(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, owned(0, "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain")...)
+	for p := range s.Players {
+		s.Players[p].Library = times(20, "Hill Giant")
+	}
+	s.Players[0].Hand = []string{"Akroma, Angel of Fury"}
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds()) {
+		game := g.Clone()
+		if err := sim.Play(game, sim.PlayOptions{Seed: seed, StopAfter: game.Turn() + 6}, &total); err != nil {
+			t.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
+		}
+	}
+	if total.TurnedFaceUp == 0 || total.RefusedTurnsFaceUp != 0 || total.RefusedCasts != 0 {
+		t.Errorf("turned face up = %d, refused = %d, refused casts = %d, want some and none refused, refusing %v",
+			total.TurnedFaceUp, total.RefusedTurnsFaceUp, total.RefusedCasts, total.FirstRefusal)
+	}
+}

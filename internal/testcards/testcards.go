@@ -30,6 +30,7 @@ func All() []*model.OracleCard {
 		turnToFrog(),
 		transguildCourier(),
 		anger(),
+		akromaAngelOfFury(),
 		palaceJailer(),
 		embraceOblivion(),
 		supernaturalStamina(),
@@ -2562,6 +2563,36 @@ func shiko() *model.OracleCard {
 					ctx.MayCastWithoutPaying(ctx.CopyCard(exiled), model.AtLeast(0)) // "Copy it, then you may cast the copy" (707.12)
 				}
 			})).Paragraph(2),
+		},
+	})
+}
+
+func akromaAngelOfFury() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:         "Akroma, Angel of Fury",
+		ManaCost:     model.ManaCost{Generic: 5, Symbols: model.Mana{model.ColorRed: 3}},
+		Supertypes:   model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:        model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:     model.ListOf("Angel"),
+		Power:        6,
+		Toughness:    6,
+		Keywords:     model.NewKeywordSet(model.KeywordFlying, model.KeywordTrample),
+		Restrictions: model.NewRestrictionSet(model.RestrictionCantBeCountered),
+		Oracle: "This spell can't be countered.\nFlying, trample, protection from white and from blue\n{R}: Akroma gets +1/+0 until end of turn." +
+			"\nMorph {3}{R}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn her face up any time for her morph cost.)",
+		Abilities: []model.Ability{
+			model.ProtectionFrom(model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}),
+			model.ProtectionFrom(model.ObjectFilter{Colors: model.NewColors(model.ColorBlue)}),
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}},
+				Effect: model.Do(func(ctx model.Ctx) {
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{
+						Objects: model.TheseObjects([]model.ObjectID{ctx.Source()}),
+						Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}},
+					})
+				}),
+			},
+			model.Morph(model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 3}}),
 		},
 	})
 }

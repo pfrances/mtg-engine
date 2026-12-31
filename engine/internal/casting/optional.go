@@ -51,7 +51,7 @@ func withOptionalCosts(mana model.ManaCost, def *cardtext.Face, cand candidate, 
 // declare records on the cast what the caster of the candidate declared they would pay (601.2b): by the keyword whose cost it is (607.2i), and, for replicate,
 // by the instance paid (702.56b).
 func (c *Casting) declare(w *world.State, cc *castCtx, cand candidate, record *objects.CastRecord) {
-	def := w.Layers.Copiable(w, cc.id, cand.Way.Form)
+	def := spellFace(w, cc.id, cand.Way)
 	for _, i := range cand.Optional {
 		record.OptionalPaid.Pay(def.OptionalCosts[i].Kind, 1)
 	}
@@ -69,12 +69,12 @@ func (c *Casting) declare(w *world.State, cc *castCtx, cand candidate, record *o
 	}
 }
 
-// chooseOptional has the player of the context choose which of the optional costs of the form they would cast they pay, among those of the candidates begin
+// chooseOptional has the player of the context choose which of the optional costs of the spell they would cast that way they pay, among those of the candidates begin
 // they can pay, asked about the object (601.2b, 608.2d), and returns their indices.
-func (c *Casting) chooseOptional(w *world.State, g Asks, cc *castCtx, form model.Form, begin []candidate, resolving model.ObjectID,
+func (c *Casting) chooseOptional(w *world.State, g Asks, cc *castCtx, way spellcast.Way, begin []candidate, resolving model.ObjectID,
 ) []int {
 	var chosen []int
-	for _, i := range onceCosts(w.Layers.Copiable(w, cc.id, form)) {
+	for _, i := range onceCosts(spellFace(w, cc.id, way)) {
 		with := append(slices.Clone(chosen), i)
 		if j := slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, with) }); j >= 0 && c.payableNow(w, g, cc, begin[j]) &&
 			len(g.Choose(choices.Choice{Player: cc.p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []choices.Option{{Kind: choices.OptionKindDo, Number: i}}, Most: 1})) > 0 {

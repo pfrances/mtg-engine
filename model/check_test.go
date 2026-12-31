@@ -993,8 +993,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	artifact := func(abilities ...model.Ability) *model.OracleCard {
 		return model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: abilities})
 	}
-	suspends := func(typ model.CardType, abilities ...model.Ability) *model.OracleCard {
-		return model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(typ), Oracle: "Suspend", Abilities: abilities})
+	keyworded := func(typ model.CardType, abilities ...model.Ability) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(typ), Oracle: "A keyword.", Abilities: abilities})
 	}
 	printed := func(abilities ...model.Ability) *model.OracleCard {
 		return model.Permanent(model.CopiableValues{
@@ -1068,10 +1068,25 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "keyword_that_isnt_activated", card: artifact(model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing), Keyword: model.KeywordFlying}), wantErr: true},
 		{name: "grant_of_equip_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordEquip)}}}}), wantErr: true},
 		{name: "toxic", card: artifact(model.Toxic(1))},
-		{name: "suspend", card: suspends(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...)},
-		{name: "suspend_0", card: suspends(model.CardTypeArtifact, model.Suspend(0, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
-		{name: "suspend_with_x", card: suspends(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{X: 1}, 1)...), wantErr: true},
-		{name: "suspend_on_a_creature", card: suspends(model.CardTypeCreature, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
+		{name: "suspend", card: keyworded(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...)},
+		{name: "suspend_0", card: keyworded(model.CardTypeArtifact, model.Suspend(0, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
+		{name: "suspend_with_x", card: keyworded(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{X: 1}, 1)...), wantErr: true},
+		{name: "suspend_on_a_creature", card: keyworded(model.CardTypeCreature, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
+		{name: "morph", card: keyworded(model.CardTypeCreature, model.Morph(model.ManaCost{Generic: 2}))},
+		{name: "morph_with_x", card: keyworded(model.CardTypeCreature, model.Morph(model.ManaCost{X: 1})), wantErr: true},
+		{name: "morph_with_an_n", card: keyworded(model.CardTypeCreature, model.ParameterizedKeyword{Keyword: model.KeywordMorph, N: 1}), wantErr: true},
+		{name: "morph_on_a_noncreature", card: keyworded(model.CardTypeArtifact, model.Morph(model.ManaCost{Generic: 2})), wantErr: true},
+		{name: "morph_on_a_face_with_a_casting_rule_of_its_own", card: model.Permanent(model.CopiableValues{
+			Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: []model.Ability{model.Morph(model.ManaCost{Generic: 2})},
+			Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Generic: 1}})}},
+		}), wantErr: true},
+		{name: "morph_on_a_land_creature", card: model.Permanent(model.CopiableValues{
+			Name: "Test Card", Types: model.NewTypeSet(model.CardTypeLand, model.CardTypeCreature), Abilities: []model.Ability{model.Morph(model.ManaCost{Generic: 2})},
+		}), wantErr: true},
+		{name: "morph_on_a_face_that_may_be_cast_as_though_it_had_flash", card: model.Permanent(model.CopiableValues{
+			Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: []model.Ability{model.Morph(model.ManaCost{Generic: 2})},
+			Own: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: model.AnySpell}}},
+		}), wantErr: true},
 		{name: "toxic_with_a_cost", card: artifact(model.ParameterizedKeyword{Keyword: model.KeywordToxic, N: 1, Cost: model.ManaCost{Generic: 1}}), wantErr: true},
 		{name: "toxic_0", card: artifact(model.Toxic(0)), wantErr: true},
 		{name: "toxic_as_a_keyword", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Keywords: model.NewKeywordSet(model.KeywordToxic)}), wantErr: true},
