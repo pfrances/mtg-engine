@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 func spotFelisCatus() *model.OracleCard {
 	// "Spot or another nontoken legendary permanent you control": Spot entering is its trigger even as a token, so two abilities of one paragraph (603.2).
-	feed := model.Do(func(ctx model.Ctx) { ctx.CreateTokens(foodToken(), 1) })
+	feed := model.Do(func(ctx model.Ctx) { ctx.CreateTokens(model.FoodToken(), 1) })
 	anotherLegend := youControl(another(nontoken(model.ObjectFilter{Supertypes: model.NewSupertypeSet(model.SupertypeLegendary)})))
 	return creatureCard(face("Spot, Felis catus", model.CopiableValues{
 		Abilities: []model.Ability{

@@ -19,7 +19,7 @@ func sidequestCatchAFish() *model.OracleCard {
 				if len(ctx.PutIntoHand(top...)) == 0 {
 					return
 				}
-				ctx.CreateTokens(foodToken(), 1)
+				ctx.CreateTokens(model.FoodToken(), 1)
 				ctx.Transform(ctx.Source())
 			})).Paragraph(1),
 		},
@@ -37,17 +37,4 @@ func sidequestCatchAFish() *model.OracleCard {
 		},
 	}))
 	return model.NonmodalDoubleFaced(sidequest, campsite)
-}
-
-// foodToken is a Food: a colorless Food artifact token with "{2}, {T}, Sacrifice this token: You gain 3 life." (111.10b).
-func foodToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Food Token", Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Food"),
-		Abilities: []model.Ability{
-			model.ActivatedAbility{
-				Cost:   model.Cost{Mana: cost(2), Tap: true, SacrificeSelf: true},
-				Effect: youGainLife(3),
-			},
-		},
-	})
 }

@@ -28,3 +28,4 @@ Each ability points at its own paragraph of the Oracle text with `.Paragraph(n)`
 - Card code reads like its Oracle text: `Whenever(Dies(OneOrMore(creatureYouControl())), …)`. Cards import `model` only.
 - A trigger is a quantifier, an event and a recipient, each its own function. "A" triggers once per occurrence (603.2c); "one or more" triggers once per event. A card says what it needs by nesting these parts. A state trigger (603.8) has no event: it is `State` of what the game must be.
 - Each meaning has one spelling.
+- A predefined token (111.10) is a function of `model`, such as `model.FoodToken()`: a card never writes its own.
