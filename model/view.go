@@ -354,9 +354,9 @@ type Ctx interface {
 	// copy of it, fixed now (707.2b). It stays the same permanent: nothing enters or leaves, and what else applies to it still does. One that isn't on the battlefield
 	// becomes nothing.
 	BecomeCopy(until Duration, permanent, of ObjectID, except func(v *CopiableValues))
-	// ReselectAttack has you reselect which player or planeswalker the attacking creature attacks, among the opponents of its controller and their planeswalkers,
-	// or leave it as it is (508.7, 508.7c). It isn't removed from combat and doesn't attack a second time (508.7a).
-	ReselectAttack(creature ObjectID)
+	// ReselectAttack has you reselect which player or planeswalker each of the attacking creatures attacks, among the opponents of its controller and their
+	// planeswalkers, or leave it as it is (508.7, 508.7c), all at once (608.2f). None is removed from combat or attacks a second time (508.7a).
+	ReselectAttack(creatures ...ObjectID)
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)

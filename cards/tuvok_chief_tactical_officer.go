@@ -4,9 +4,7 @@ import "mtg-engine/model"
 
 func tuvokChiefTacticalOfficer() *model.OracleCard {
 	reselect := model.On(model.UpTo(2, model.TargetPermanent(attackingCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
-		for _, id := range targets {
-			ctx.ReselectAttack(id)
-		}
+		ctx.ReselectAttack(targets...)
 	})
 	return model.Permanent(face("Tuvok, Chief Tactical Officer", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlash),

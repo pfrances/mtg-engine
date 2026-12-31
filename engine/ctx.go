@@ -614,10 +614,17 @@ func (r *resolution) createTokens(def *cardtext.Entry, how model.Entering, playe
 	return created
 }
 
-func (r *resolution) ReselectAttack(creature model.ObjectID) {
-	if !r.over {
-		r.g.combat.Reselect((*combatPort)(r.g), r.you, creature)
+func (r *resolution) ReselectAttack(creatures ...model.ObjectID) {
+	if r.over {
+		return
 	}
+	// All at once (608.2f), in a batch of their own though nothing is recorded: the state triggers see whom they attack once all are reselected, before the
+	// resolution goes on (603.8).
+	r.g.world.Batch.Begin()
+	for _, id := range creatures {
+		r.g.combat.Reselect((*combatPort)(r.g), r.you, id)
+	}
+	r.g.world.End((*asks)(r.g))
 }
 
 func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
