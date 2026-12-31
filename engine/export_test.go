@@ -74,6 +74,11 @@ func PutOnTopOfLibrary(g *Game, p model.PlayerID, cards ...string) {
 	}
 }
 
+// ExtendCatalog returns a new catalog of the catalog's cards and those given, only the latter checked.
+func ExtendCatalog(c *Catalog, cards ...*model.OracleCard) (*Catalog, error) {
+	return c.with(cards...)
+}
+
 // PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
 // a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
 // It panics if the definition is malformed ([model.OracleCard.Check]), as a catalog would reject it.
