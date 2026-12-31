@@ -518,6 +518,7 @@ Lord of the Undead
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
+Loyal Guardian
 Loyal Retainers
 Loyal Sentry
 Lt. Arex, Ever-Adapting
@@ -561,6 +562,7 @@ Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
 Metallic Mimic
+Metalwork Colossus
 Metastatic Evangel
 Meteor Golem
 Metropolis Reformer
@@ -635,6 +637,7 @@ Painful Truths
 Palace Jailer
 Palladium Myr
 Panharmonicon
+Panther Robot
 Paradise Druid
 Parapet Thrasher
 Patchwork Banner
@@ -661,6 +664,7 @@ Praetor's Counsel
 Prairie Stream
 Preordain
 Professional Face-Breaker
+Professor Hulk
 Promise of Loyalty
 Propaganda
 Proteus Staff
@@ -683,6 +687,7 @@ Razorlash Transmogrant
 Razorverge Thicket
 Reality Shift
 Reclamation Specialist
+Reconnaissance Mission
 Reconnaissance Partition
 Reconstructed Thopter
 Reflecting Pool
@@ -991,6 +996,7 @@ Vraska's Fall
 Vraska, Betrayal's Sting
 Vulcan
 Võx, Child of the Collective
+W'Kabi, Shield of the Nation
 Walking Ballista
 Wall of Omens
 War Room

@@ -5199,6 +5199,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Loyal Guardian": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Retainers": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5620,6 +5630,16 @@
 		"vintage": "legal"
 	},
 	"Metallic Mimic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Metalwork Colossus": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6369,6 +6389,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Panther Robot": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Paradise Druid": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6629,6 +6659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Professor Hulk": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Promise of Loyalty": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6845,6 +6885,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Reconnaissance Mission": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9920,6 +9970,16 @@
 		"vintage": "legal"
 	},
 	"Võx, Child of the Collective": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"W'Kabi, Shield of the Nation": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
