@@ -84,3 +84,37 @@ func TestOmnathLocusOfTheVoidLeavesKeptManaItsType(t *testing.T) {
 		t.Errorf("player 0's pool = %v, want %v", got, want)
 	}
 }
+
+// TestOmnathLocusOfTheVoidGetsPlusOnePlusOneForEachUnspentMana checks "Omnath gets +1/+1 for each unspent mana you have." (613.4c), as mana is added, spent and lost.
+func TestOmnathLocusOfTheVoidGetsPlusOnePlusOneForEachUnspentMana(t *testing.T) {
+	t.Parallel()
+
+	g := mustGameAt(t, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Arcane Signet"}}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "Omnath, Locus of the Void"}, {Card: "Ancient Tomb"}, {Card: "Mountain"}},
+	})
+	omnath := g.Permanents(0)[0]
+	wantSize := func(when string, size int) {
+		t.Helper()
+
+		if o := mustPermanent(t, g, omnath); o.Power != size || o.Toughness != size {
+			t.Errorf("Omnath %s is %d/%d, want %d/%d", when, o.Power, o.Toughness, size, size)
+		}
+	}
+	wantSize("with an empty pool", 6)
+	for _, land := range g.Permanents(0)[1:] {
+		if err := g.TapForMana(0, land, engine.ManaChoice{}); err != nil {
+			t.Fatalf("TapForMana(0, %d) returned unexpected error: %v", land, err)
+		}
+	}
+	wantSize("with three unspent mana", 9)
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Arcane Signet) returned unexpected error: %v", err)
+	}
+	wantSize("after two of them are spent", 7)
+	mustResolveStack(t, g)
+	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
+	wantSize("with the one left, now colorless", 7)
+}

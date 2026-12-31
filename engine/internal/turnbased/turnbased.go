@@ -8,6 +8,7 @@ import (
 
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
@@ -93,4 +94,5 @@ func EmptyPools(w *world.State) {
 		}
 		return 0
 	})
+	w.Layers.ChangedIfRead(layers.ManaPools)
 }

@@ -647,6 +647,7 @@ func activateManaAbility(w *world.State, g Asks, p model.PlayerID, id model.Obje
 // addMana adds the mana to player p's pool, and notes it in additions, if it isn't nil.
 func addMana(w *world.State, p model.PlayerID, a manaAddition, additions *[]manaAddition) {
 	w.Players.AddMana(p, a.mana, a.terms, a.source)
+	w.Layers.ChangedIfRead(layers.ManaPools)
 	if additions != nil {
 		*additions = append(*additions, a)
 	}

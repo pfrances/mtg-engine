@@ -79,6 +79,7 @@ var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only ta
 	"StartingLife":              "constant",
 	"Step":                      "Steps",
 	"TurnsTaken":                "Steps",
+	"UnspentMana":               "ManaPools",
 	"X":                         "constant",
 	"You":                       "constant",
 }

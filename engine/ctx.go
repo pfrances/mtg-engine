@@ -281,6 +281,17 @@ func (v *view) Life(p model.PlayerID) int {
 	return v.g.world.Players.Life(p)
 }
 
+func (v *view) UnspentMana(p model.PlayerID) (n int) {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.ManaPools)
+	for _, of := range v.g.world.Players.Pool(p) {
+		n += of
+	}
+	return n
+}
+
 func (v *view) LifeGained(p model.PlayerID) int {
 	if v.over || !v.g.world.Players.IsPlayer(p) {
 		return 0
@@ -777,7 +788,10 @@ func (r *resolution) GainLife(n int, players ...model.PlayerID) int {
 }
 
 func (r *resolution) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms) {
-	r.each([]model.PlayerID{p}, func(p model.PlayerID) { r.g.world.Players.AddMana(p, m, terms, r.source) })
+	r.each([]model.PlayerID{p}, func(p model.PlayerID) {
+		r.g.world.Players.AddMana(p, m, terms, r.source)
+		r.g.world.Layers.ChangedIfRead(layers.ManaPools)
+	})
 }
 
 func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model.PlayerID) {

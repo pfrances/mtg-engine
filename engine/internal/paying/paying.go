@@ -265,13 +265,22 @@ func payMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost m
 
 // spendMana takes the mana out of player p's pool, spent on the use, and has the riders it triggers wait to be put on the stack (603.3).
 func spendMana(w *world.State, g Asks, p model.PlayerID, m model.Mana, use model.ManaUse) {
+	// The pool loses mana between what reads the game as it is spent, so each of those reads is told first (613.4c).
+	told := func() { w.Layers.ChangedIfRead(layers.ManaPools) }
 	w.Players.SpendMana(p, m, players.Spending{
-		Allows:   func(t model.ManaTerms) bool { return allows(w, p, t, use) },
-		Triggers: func(r *model.ManaRider, source model.ObjectID) bool { return r.On(w.View(source, p), use) },
+		Allows: func(t model.ManaTerms) bool {
+			told()
+			return allows(w, p, t, use)
+		},
+		Triggers: func(r *model.ManaRider, source model.ObjectID) bool {
+			told()
+			return r.On(w.View(source, p), use)
+		},
 		Fire: func(r *model.ManaRider, source model.ObjectID) {
 			g.TriggerReflexive(source, p, r.Triggering())
 		},
 	})
+	w.Layers.ChangedIfRead(layers.ManaPools)
 }
 
 // colorsOf returns the colors of the mana, colorless being none (105.2c).

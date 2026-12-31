@@ -3,6 +3,7 @@ package paying
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
@@ -72,5 +73,6 @@ func (r *reversal) reverse(w *world.State, g Asks, p model.PlayerID) (all bool) 
 	for _, a := range r.kept {
 		w.Players.AddMana(p, a.mana, a.terms, a.source)
 	}
+	w.Layers.ChangedIfRead(layers.ManaPools)
 	return !r.stays
 }
