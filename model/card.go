@@ -34,6 +34,10 @@ type CopiableValues struct {
 	// Partners are its partner abilities (702.124a), which function before the game begins: they say which cards may be their owner's two commanders (903.3).
 	Partners []PartnerAbility
 
+	// StationPTBox reports whether a station symbol of its text box has a power and toughness box (722.2b), which is printed on it though its Power and Toughness are 0 (722.2c):
+	// a Spacecraft card with one can be a commander (903.3).
+	StationPTBox bool
+
 	// MayBeginOnBattlefield reports whether its owner may begin the game with it on the battlefield from their opening hand (103.6a), an ability that functions as the game starts:
 	// "If this card is in your opening hand, you may begin the game with it on the battlefield.". Only a permanent card may (110.4).
 	MayBeginOnBattlefield bool

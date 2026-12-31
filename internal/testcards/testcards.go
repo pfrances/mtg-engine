@@ -1622,11 +1622,12 @@ func shatterskullSmashing() *model.OracleCard {
 
 func lumenClassFrigate() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name:     "Lumen-Class Frigate",
-		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
-		Types:    model.NewTypeSet(model.CardTypeArtifact),
-		Subtypes: model.ListOf("Spacecraft"),
-		Oracle:   "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 12+.)\n2+ | Other creatures you control get +1/+1.\n12+ | Flying, lifelink",
+		Name:         "Lumen-Class Frigate",
+		ManaCost:     model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+		Types:        model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes:     model.ListOf("Spacecraft"),
+		Oracle:       "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 12+.)\n2+ | Other creatures you control get +1/+1.\n12+ | Flying, lifelink",
+		StationPTBox: true,
 		Abilities: append([]model.Ability{model.Station()}, model.Stations(
 			model.StationSymbol{N: 2, Abilities: []model.Ability{model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}},

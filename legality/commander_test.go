@@ -23,6 +23,32 @@ func thaliaDeck(others ...[]string) legality.Deck {
 	return legality.Deck{Commanders: []string{thalia}, Main: cardList(others...)}
 }
 
+// TestRule903_3_ALegendaryVehicleOrSpacecraftLeadsACommanderDeck checks 903.3: a deck led by a legendary Vehicle card, or by a legendary Spacecraft card with a power and toughness box,
+// breaks no rule of its commander.
+func TestRule903_3_ALegendaryVehicleOrSpacecraftLeadsACommanderDeck(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		deck legality.Deck
+		want []found
+	}{
+		// Skysovereign is colorless, so no basic land fills its deck (903.5d): the deck is left short.
+		{name: "a_vehicle", deck: legality.Deck{Commanders: []string{"Skysovereign, Consul Flagship"}}, want: []found{{Rule: "903.5a"}}},
+		{name: "a_spacecraft", deck: legality.Deck{Commanders: []string{"Shuttlecraft Galileo"}, Main: copies("Plains", 99)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := mustCheck(t, legality.Commander, tc.deck)
+
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, a deck led by %s) mismatch (-want +got):\n%s", tc.deck.Commanders[0], diff)
+			}
+		})
+	}
+}
+
 // TestRule903_5a_ACommanderDeckHasExactlyOneHundredCardsIncludingItsCommander checks 903.5a and 702.124b: a Commander deck has 100 cards, its commanders counted.
 func TestRule903_5a_ACommanderDeckHasExactlyOneHundredCardsIncludingItsCommander(t *testing.T) {
 	t.Parallel()
