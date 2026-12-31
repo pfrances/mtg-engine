@@ -60,6 +60,14 @@ tasks:
     cmds:
       - go run -trimpath ./cmd/cards-data
 
+  simulate:
+    summary: "Plays games between deck lists and reports each deck's wins and cards: task simulate -- [-games 200] a.txt b.txt ... (cmd/simulate -h)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # built in the repository, so that it runs from any directory, where the deck lists are named from
+      - 'go build -C {{shellQuote .TASKFILE_DIR}} -trimpath -o .cache/simulate ./cmd/simulate'
+      - '{{shellQuote (printf "%s/.cache/simulate" .TASKFILE_DIR)}} {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
+
   legality:
     summary: Refreshes legality/legalities.json, Scryfall's card legalities for the catalog (calls the Scryfall API, sends only card names)
     cmds:

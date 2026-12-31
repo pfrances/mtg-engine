@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"maps"
+	"runtime/debug"
 	"slices"
 
 	"mtg-engine/engine"
@@ -19,7 +20,7 @@ type Series struct {
 	Options PlayOptions // how each game is played; its Seed is the series'
 }
 
-// Play plays the games and reports them. A game that stops on a fault or an error of the play is reported in [Report.Faulty], and the series goes on.
+// Play plays the games and reports them. A game that stops on a fault, an error of the play or a panic is reported in [Report.Faulty], and the series goes on.
 // It returns an error for a series of no games or without [PlayOptions.StopAfter], and for a game that can't be started ([engine.NewGame]).
 func (s Series) Play() (Report, error) {
 	if s.Games < 1 || s.Options.StopAfter < 1 {
@@ -29,22 +30,39 @@ func (s Series) Play() (Report, error) {
 	seats := len(s.Decks)
 	for report.Games = 0; report.Games < s.Games || report.Games%seats != 0; report.Games++ {
 		seed := s.Seed + uint64(report.Games) //nolint:gosec // a count of games, never negative
-		g, tally, err := s.newGame(report.Games, seed)
+		players, fault, err := s.playGame(report.Games, seed)
 		if err != nil {
 			return Report{}, fmt.Errorf("starting the game of seed %d: %w", seed, err)
 		}
-		options := s.Options
-		options.Seed = seed
-		if err := Play(g, options, nil); err != nil {
-			report.Faulty = append(report.Faulty, FaultyGame{Seed: seed, Err: err})
+		if fault != nil {
+			report.Faulty = append(report.Faulty, FaultyGame{Seed: seed, Err: fault})
 			continue
 		}
-		players := tally.Players(g)
 		for d := range report.Decks {
 			report.Decks[d].count(players[s.seat(d, report.Games)])
 		}
 	}
 	return report, nil
+}
+
+// playGame plays game i of the series with that seed and returns what was counted of each player, by seat.
+// fault is what stopped the game, a panic of it included, so that one game doesn't lose the others; err says the game couldn't be started.
+func (s Series) playGame(i int, seed uint64) (players []PlayerTally, fault, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			players, fault, err = nil, fmt.Errorf("the game panicked: %v\n%s", r, debug.Stack()), nil
+		}
+	}()
+	g, tally, err := s.newGame(i, seed)
+	if err != nil {
+		return nil, nil, err
+	}
+	options := s.Options
+	options.Seed = seed
+	if err := Play(g, options, nil); err != nil {
+		return nil, err, nil
+	}
+	return tally.Players(g), nil, nil
 }
 
 // seat returns the seat of deck d in game i: each game, every deck sits at the next one.

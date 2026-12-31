@@ -5,7 +5,7 @@ type Report struct {
 	Games int          // the games played, the faulty ones included
 	Decks []DeckReport // in the order of [Series.Decks]
 
-	// Faulty are the games that stopped on a fault of the game or an error of the play, which count for no deck.
+	// Faulty are the games that stopped on a fault of the game, an error of the play or a panic, which count for no deck: the decks then played each seat unequally.
 	Faulty []FaultyGame
 }
 
