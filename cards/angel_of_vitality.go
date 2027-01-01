@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func angelOfVitality() *model.OracleCard {
-	enoughLife := func(v model.View, _ model.Object) bool { return v.Life(v.You()) >= 25 }
+	enoughLife := func(v model.View) bool { return v.Life(v.You()) >= 25 }
 	return creatureCard(face("Angel of Vitality", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),
 		Abilities: []model.Ability{
@@ -15,8 +15,8 @@ func angelOfVitality() *model.OracleCard {
 					return e
 				},
 			}}}}},
-			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: where(this(), enoughLife)},
+			model.Static{Condition: enoughLife, Effect: model.Continuous{
+				Objects: model.Matching{Filter: this()},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 			}},
 		},

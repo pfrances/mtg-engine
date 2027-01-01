@@ -28,6 +28,7 @@ Each ability points at its own paragraph of the Oracle text with `.Paragraph(n)`
 - Card code reads like its Oracle text: `Whenever(Dies(OneOrMore(creatureYouControl())), …)`. Cards import `model` only.
 - A trigger is a quantifier, an event and a recipient, each its own function. "A" triggers once per occurrence (603.2c); "one or more" triggers once per event. A card says what it needs by nesting these parts. A state trigger (603.8) has no event: it is `State` of what the game must be.
 - Each meaning has one spelling.
+- A static ability's "as long as [condition]" or "during your turn" is its `Condition` (611.3a). A filter's `Where` is only about the object it is given.
 - A predefined token (111.10) is a function of `model`, such as `model.FoodToken()`: a card never writes its own.
 - A token created by a card's name alone (111.11) is `ctx.CreateTokensByName` of that card.
 - Any other token an effect creates is a `model.Token`, built with `model.CreatureToken` or `model.NewToken` and their methods from what the effect defines (111.3), never as a card.

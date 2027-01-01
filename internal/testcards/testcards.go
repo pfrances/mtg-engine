@@ -1762,10 +1762,9 @@ func windbornMuse() *model.OracleCard {
 }
 
 func archangelOfTithes() *model.OracleCard {
-	creatures := model.ObjectFilter{
-		Types: model.NewTypeSet(model.CardTypeCreature),
-		Where: func(v model.View, _ model.Object) bool { return !v.Object(v.Source()).Tapped },
-	}
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	untapped := func(v model.View) bool { return !v.Object(v.Source()).Tapped }
+	attacking := func(v model.View) bool { return v.Attacking(v.Source()) }
 	return model.Permanent(model.CopiableValues{
 		Name:      "Archangel of Tithes",
 		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 3}},
@@ -1777,16 +1776,13 @@ func archangelOfTithes() *model.OracleCard {
 		Oracle: "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.\n" +
 			"As long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures.",
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+			model.Static{Condition: untapped, Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.Matching{Filter: creatures},
 				Mod:   model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 1}},
 			}}}},
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
-				Scope: model.Matching{Filter: model.ObjectFilter{
-					Types: model.NewTypeSet(model.CardTypeCreature),
-					Where: func(v model.View, _ model.Object) bool { return v.Attacking(v.Source()) },
-				}},
-				Mod: model.CantBlockUnlessPaid{Mana: model.ManaCost{Generic: 1}},
+			model.Static{Condition: attacking, Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.Matching{Filter: creatures},
+				Mod:   model.CantBlockUnlessPaid{Mana: model.ManaCost{Generic: 1}},
 			}}}},
 		},
 	})
@@ -2447,10 +2443,8 @@ func bladeOfSelves() *model.OracleCard {
 
 func anger() *model.OracleCard {
 	mountains := model.ObjectFilter{Subtypes: model.ListOf("Mountain"), Controller: model.You()}
-	creatures := model.ObjectFilter{
-		Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(),
-		Where: func(v model.View, _ model.Object) bool { return len(v.Permanents(mountains)) > 0 },
-	}
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	aMountain := func(v model.View) bool { return len(v.Permanents(mountains)) > 0 }
 	return model.Permanent(model.CopiableValues{
 		Name:      "Anger",
 		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}},
@@ -2462,8 +2456,9 @@ func anger() *model.OracleCard {
 		Oracle:    "Haste\nAs long as this card is in your graveyard and you control a Mountain, creatures you control have haste.",
 		Abilities: []model.Ability{
 			model.Static{
-				Zones:  model.NewZoneSet(model.ZoneGraveyard),
-				Effect: model.Continuous{Objects: model.Matching{Filter: creatures}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}},
+				Zones:     model.NewZoneSet(model.ZoneGraveyard),
+				Condition: aMountain,
+				Effect:    model.Continuous{Objects: model.Matching{Filter: creatures}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}},
 			},
 		},
 	})

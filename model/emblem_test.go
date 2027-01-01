@@ -35,6 +35,10 @@ func TestRule114_1_AnEmblemHasAbilitiesTheEnginePlays(t *testing.T) {
 		{name: "a static ability", emblem: model.NewEmblem("", bigger), valid: true},
 		{name: "a static ability that states its zones", emblem: model.NewEmblem("", inExile)},
 		{name: "a characteristic-defining ability", emblem: model.NewEmblem("", model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))},
+		{name: "a static ability with a condition and a replacement effect", emblem: model.NewEmblem("", model.Static{
+			Condition: func(model.View) bool { return true },
+			Effect:    model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.PreventDamage("Test text.", func(model.View, model.ProposedDamage) bool { return true })}}},
+		})},
 		{name: "a static ability without its scope", emblem: model.NewEmblem("", static(model.Continuous{Mods: bigger.Effect.Mods}))},
 		{name: "a rule about casting that isn't one", emblem: model.NewEmblem("", static(model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{Spells: model.AnySpell}}}}))},
 		{name: "an activated ability", emblem: model.NewEmblem("", activated(model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}})), valid: true},

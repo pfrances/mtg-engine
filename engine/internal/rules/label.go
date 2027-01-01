@@ -27,7 +27,7 @@ type lifeTotals interface {
 
 // PayableLife returns the most life player p can pay (119.4): their life total, or none if a rule in force says they can't lose life,
 // as paying life is losing it (119.8); 0 life can always be paid (118.3b, 119.4b), also by a player below 0.
-func PayableLife(g asking, totals lifeTotals, p model.PlayerID) int {
+func PayableLife(g inForceReading, totals lifeTotals, p model.PlayerID) int {
 	if AppliesTo[model.CantLoseLife](g, p) {
 		return 0
 	}

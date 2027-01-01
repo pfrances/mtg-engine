@@ -67,10 +67,10 @@ func ChooseWordAsEnters(text string, words ...string) Static {
 // Anchored returns "[Anchor word] — [ability]" (614.12c): as long as the word was chosen as this permanent entered the battlefield, it has the ability,
 // linked to the ability that has the player choose (607.2m). A triggered one's text is the line of the word in the Oracle text of its face.
 func Anchored(word string, ability Ability) Static {
-	chose := func(_ View, o Object) bool { return o.Chosen.Word == word }
 	return Static{
-		anchor: word,
-		Effect: Continuous{Objects: Matching{Filter: ObjectFilter{This: true, Where: chose}}, Mods: []Mod{GrantAbility{Ability: ability}}},
+		anchor:    word,
+		Condition: func(v View) bool { return v.Object(v.Source()).Chosen.Word == word },
+		Effect:    Continuous{Objects: Matching{Filter: ObjectFilter{This: true}}, Mods: []Mod{GrantAbility{Ability: ability}}},
 	}
 }
 

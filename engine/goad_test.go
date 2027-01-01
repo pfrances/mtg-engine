@@ -344,6 +344,30 @@ func TestRule613_11_ACardThatReadsWhatIsGoadedWhereTheGameCantTellIsToldNo(t *te
 	}
 }
 
+// TestRule611_3a_OnlyTheConditionsOfTheRulesAskedForAreRead checks 611.3a, 613.11: which creatures are goaded reads the conditions of the goadings alone, so that a static ability
+// that stops blocking while a creature is goaded reads that without the game reading it without end, and the checks of the cards tell nothing.
+func TestRule611_3a_OnlyTheConditionsOfTheRulesAskedForAreRead(t *testing.T) {
+	t.Parallel()
+
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	goaded := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Goaded: true}
+	reader := model.Permanent(model.CopiableValues{Name: "Reader", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: []model.Ability{model.Static{
+		Condition: func(v model.View) bool { return len(v.Permanents(goaded)) > 0 },
+		Effect:    model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: creatures}, Mod: model.CantBlock{}}}},
+	}}})
+	told := 0
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, reader), Checks: engine.Checks{Cards: true, Report: func(error) { told++ }}},
+		goadStart(2, permanentOfPlayer(1, "Grizzly Bears"), permanentOfPlayer(0, "Reader")))
+	mustGoad(t, g)
+
+	if !g.IsGoaded(1) {
+		t.Error("IsGoaded(Grizzly Bears) = false, want true")
+	}
+	if told > 0 {
+		t.Errorf("the checks told %d times, want none", told)
+	}
+}
+
 // permanentOfPlayer is the card as a permanent of player p's.
 func permanentOfPlayer(p model.PlayerID, card string) engine.Permanent {
 	return engine.Permanent{Card: card, Owner: p, EnteredUnder: p}

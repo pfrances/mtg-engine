@@ -78,9 +78,12 @@ func TestRule722_2_AStationSymbolHoldsFromItsNumberOfChargeCounters(t *testing.T
 		}
 		for counters, holds := range map[int]bool{w.from - 1: false, w.from: true, w.from + 1: true} {
 			v := charged{counters: counters}
-			if got := scope.Filter.Matches(v, v.Object(1)); got != holds {
+			if got := static.Condition(v); got != holds {
 				t.Errorf("Stations()[%d] with %d charge counters applies = %t, want %t", i, counters, got, holds)
 			}
+		}
+		if v := (charged{counters: w.from}); !scope.Filter.Matches(v, v.Object(1)) {
+			t.Errorf("Stations()[%d] doesn't apply to its own permanent", i)
 		}
 		if v := (charged{counters: w.from}); scope.Filter.Matches(v, v.Object(2)) {
 			t.Errorf("Stations()[%d] applies to another permanent, want its own alone", i)

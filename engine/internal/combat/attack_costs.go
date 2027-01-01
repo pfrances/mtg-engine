@@ -36,8 +36,10 @@ func (in *combatRules) totalCost(w *world.State, attacks []model.Attack) model.M
 	return total
 }
 
-// payAttacks has player p pay what their declaration of attacks asks, if anything (508.1h-j). The total is locked in once determined (508.1h).
-func (c *Combat) payAttacks(w *world.State, g Asks, in *combatRules, p model.PlayerID, attacks []model.Attack) error {
+// payAttacks has player p pay what their declaration of attacks asks, if anything (508.1h-j). The total is locked in once determined (508.1h),
+// with the rules in force then, the attackers tapped (508.1f): a static ability's condition may read that (611.3a).
+func (c *Combat) payAttacks(w *world.State, g Asks, p model.PlayerID, attacks []model.Attack) error {
+	in := rulesInForce(w)
 	total := in.totalCost(w, attacks)
 	if total == (model.ManaCost{}) {
 		return nil
@@ -51,11 +53,11 @@ func (c *Combat) payAttacks(w *world.State, g Asks, in *combatRules, p model.Pla
 // tapAndPay taps the attackers and has player p pay what attacking with them costs (508.1f, 508.1h-j). A declaration that isn't paid for is reversed, and nothing triggers
 // from the attackers having been tapped or untapped, which the game's observer isn't told of either (508.1, 734.1);
 // what the mana abilities that can't be reversed triggered stays, as what happened of them.
-func (c *Combat) tapAndPay(w *world.State, g Asks, in *combatRules, p model.PlayerID, attacks []model.Attack) error {
+func (c *Combat) tapAndPay(w *world.State, g Asks, p model.PlayerID, attacks []model.Attack) error {
 	before, held := g.WaitingTriggers(), g.HeldEvents()
 	c.setTapped(w, g, attacks, true) // 508.1f
 	tapped, heldTapped := g.WaitingTriggers(), g.HeldEvents()
-	err := c.payAttacks(w, g, in, p, attacks)
+	err := c.payAttacks(w, g, p, attacks)
 	if err != nil {
 		paid, heldPaid := g.WaitingTriggers(), g.HeldEvents()
 		c.setTapped(w, g, attacks, false)

@@ -3,15 +3,15 @@ package cards
 import "mtg-engine/model"
 
 func rhonasTheIndomitable() *model.OracleCard {
-	unaided := where(this(), func(v model.View, _ model.Object) bool {
+	unaided := func(v model.View) bool {
 		return len(v.Permanents(another(withPowerAtLeast(creatureYouControl(), 4)))) == 0
-	})
+	}
 	return creatureCard(face("Rhonas the Indomitable", model.CopiableValues{
 		Keywords: keywords(model.KeywordDeathtouch, model.KeywordIndestructible),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{
-				{Scope: model.Matching{Filter: unaided}, Mod: model.CantAttack{}},
-				{Scope: model.Matching{Filter: unaided}, Mod: model.CantBlock{}},
+			model.Static{Condition: unaided, Effect: model.Continuous{Rules: []model.ScopedRulesMod{
+				{Scope: model.Matching{Filter: this()}, Mod: model.CantAttack{}},
+				{Scope: model.Matching{Filter: this()}, Mod: model.CantBlock{}},
 			}}},
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: cost(2, green)},

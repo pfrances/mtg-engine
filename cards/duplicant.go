@@ -24,11 +24,11 @@ func duplicant() *model.OracleCard {
 	return creatureCard(face("Duplicant", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), exile).Paragraph(1),
-			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: where(this(), func(v model.View, _ model.Object) bool {
-					_, ok := imprinted(v)
-					return ok
-				})},
+			model.Static{Condition: func(v model.View) bool {
+				_, ok := imprinted(v)
+				return ok
+			}, Effect: model.Continuous{
+				Objects: model.Matching{Filter: this()},
 				Mods: []model.Mod{
 					model.SetCreatureTypes{Types: model.Dynamic(func(v model.View, _ model.Object) model.List[string] {
 						card, _ := imprinted(v)

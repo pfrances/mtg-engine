@@ -425,3 +425,30 @@ func TestRule611_3a_ACostLastsAsLongAsItsConditionHolds(t *testing.T) {
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 }
+
+// TestRule508_1h_ACostIsReadOnceTheAttackersAreTapped checks 508.1f, 508.1h, 611.3a: a cost asked only while a creature of an opponent's is tapped, or only while none is, is read
+// once the attackers are tapped, so that the attack itself begins it or ends it.
+func TestRule508_1h_ACostIsReadOnceTheAttackersAreTapped(t *testing.T) {
+	t.Parallel()
+
+	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
+	tappedOfAnOpponent := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent(), Where: func(_ model.View, o model.Object) bool { return o.Tapped }}
+	for name, whileTapped := range map[string]bool{"the cost begins": true, "the cost ends": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			toll := model.Permanent(model.CopiableValues{Name: "Test Toll", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{model.Static{
+				Condition: func(v model.View) bool { return (len(v.Permanents(tappedOfAnOpponent)) > 0) == whileTapped },
+				Effect:    model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creatures, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 1}}}}},
+			}}})
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, toll)}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Test Toll")))
+			mustReachDeclareAttackers(t, g)
+
+			err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
+
+			if got := errors.Is(err, engine.ErrNotEnoughMana); got != whileTapped {
+				t.Errorf("DeclareAttackers() = %v, want refused for its cost %t", err, whileTapped)
+			}
+		})
+	}
+}
