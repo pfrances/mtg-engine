@@ -23,7 +23,7 @@ import (
 const modelPath = "mtg-engine/model"
 
 // TestConsumersReadWordsOnly holds the layers of model (docs/adr/0004-model-words-and-card-text.md): a consumer of the engine writes words only,
-// the public API shows words only but for layerExceptions, and the words type-check without the card text.
+// the public API shows words only but for layerExceptions, the words type-check without the card text, and the card text reads no unexported name of a word.
 func TestConsumersReadWordsOnly(t *testing.T) {
 	t.Parallel()
 	engine := mustLoad(t, func(path string) bool { return path == modelPath || isPublicEngine(path) })
@@ -44,7 +44,7 @@ func TestConsumersReadWordsOnly(t *testing.T) {
 		t.Error(fault)
 	}
 	words, cardText := layers.exported()
-	t.Logf("%d exported words, %d of the card text, which reads %d unexported names of the words", words, cardText, len(layers.unexportedReads()))
+	t.Logf("%d exported words, %d of the card text", words, cardText)
 }
 
 // layerExceptions names the card text the public API may show, each with why.
@@ -132,7 +132,46 @@ func Check(View) { even(0); newNode() }`,
 			name: "an_unexported_name_a_word_names_too",
 			model: `const shared = ""; func Check(View) { _ = shared }
 type Zone struct{}; func (Zone) Name() string { return shared }`,
-			words: []string{"shared", "Zone"},
+			words:  []string{"shared", "Zone"},
+			faults: []string{"Check reads shared"},
+		},
+		{
+			name: "the_card_text_writes_and_reads_an_unexported_field_of_a_word",
+			model: `type Zone struct{ name string }
+func Make(View) Zone { return Zone{name: "exile"} }
+type Filter struct{ by func(View) }; func (f Filter) Of(z Zone) string { return z.name }`,
+			words:  []string{"Zone"},
+			faults: []string{"Filter.Of reads Zone.name", "Make reads Zone.name"},
+		},
+		{
+			name: "the_card_text_calls_an_unexported_method_of_a_word",
+			model: `type Zone int; func (Zone) hidden() bool { return true }
+var hides = func(_ View, z Zone) bool { return z.hidden() }`,
+			faults: []string{"hides reads Zone.hidden"},
+		},
+		{
+			name: "the_card_text_writes_a_literal_without_keys_of_a_word_with_an_unexported_field",
+			model: `type Zone struct{ name string }; type Pair struct{ A int }
+func Make(View) []*Zone { _ = Pair{1}; _ = Zone{}; return []*Zone{{"exile"}} }`,
+			faults: []string{"Make reads Zone.name"},
+		},
+		{
+			name: "the_card_text_converts_a_word_to_a_struct_of_its_own",
+			model: `type Zone struct{ name string }; type Scope interface{ isScope() }; func (Zone) isScope() {}
+func Name(_ View, z *Zone) string { _ = any(*z); _ = Zone(*z); return (*struct{ name string })(z).name }`,
+			faults: []string{"Name reads Zone.name"},
+		},
+		{
+			name: "the_card_text_converts_a_struct_of_its_own_to_a_word",
+			model: `type Zone struct{ name string }
+func Make(View) Zone { return Zone(struct{ name string }{}) }`,
+			faults: []string{"Make reads Zone.name"},
+		},
+		{
+			name: "each_layer_reads_its_own_unexported_fields",
+			model: `type Zone struct{ name string }; func (z Zone) Name() string { return z.name }
+type Filter struct{ by func(View); n int }; func (f Filter) N() int { return f.n }`,
+			words: []string{"Zone"},
 		},
 		{
 			name: "a_constraint_over_a_sealed_interface_of_words",
@@ -670,6 +709,7 @@ func (l *modelLayers) faults(tree layerTree) []string {
 		faults = append(faults, l.consumerFaults(c)...)
 	}
 	faults = append(faults, l.apiFaults(tree.api, tree.exceptions)...)
+	faults = append(faults, l.unexportedFaults()...)
 	return append(faults, l.aloneFaults(tree.fset, tree.imports)...)
 }
 
@@ -803,8 +843,9 @@ func (l *modelLayers) exported() (words, cardText int) {
 	return words, cardText
 }
 
-// unexportedReads returns the unexported names, fields and methods of the words that the card text reads.
-func (l *modelLayers) unexportedReads() []string {
+// unexportedFaults tells the unexported names, fields and methods of the words that a declaration of the card text names, or fills or converts without naming,
+// which a package of the words alone would not give it.
+func (l *modelLayers) unexportedFaults() []string {
 	fieldOf := map[*types.Var]string{}
 	for _, n := range l.namedTypes() {
 		if s, ok := n.Underlying().(*types.Struct); ok && !l.isCardText(n.Obj().Name()) {
@@ -813,9 +854,15 @@ func (l *modelLayers) unexportedReads() []string {
 			}
 		}
 	}
-	read := map[string]bool{}
-	look := func(n ast.Node) {
+	faults := map[string]bool{}
+	look := func(reader string, n ast.Node) {
+		read := func(name string) {
+			faults[fmt.Sprintf("%s reads %s, which is unexported and of a word: export it, move it to the card text, or do without (ADR 0004)", reader, name)] = true
+		}
 		ast.Inspect(n, func(n ast.Node) bool {
+			for _, name := range l.unnamedReads(n, fieldOf) {
+				read(name)
+			}
 			id, ok := n.(*ast.Ident)
 			if !ok || token.IsExported(id.Name) {
 				return true
@@ -824,17 +871,17 @@ func (l *modelLayers) unexportedReads() []string {
 			case *types.Func:
 				if recv := o.Signature().Recv(); recv != nil {
 					if t := receiverName(recv.Type()); t != "" && !l.isCardText(t) {
-						read[t+"."+o.Name()] = true
+						read(t + "." + o.Name())
 					}
 					return true
 				}
 			case *types.Var:
 				if t, ok := fieldOf[o.Origin()]; ok {
-					read[t+"."+o.Name()] = true
+					read(t + "." + o.Name())
 				}
 			}
 			if o := l.model.info.Uses[id]; o != nil && o.Parent() == l.scope() && !l.isCardText(o.Name()) {
-				read[o.Name()] = true
+				read(o.Name())
 			}
 			return true
 		})
@@ -843,19 +890,72 @@ func (l *modelLayers) unexportedReads() []string {
 		for _, d := range f.Decls {
 			switch d := d.(type) {
 			case *ast.FuncDecl:
-				if l.isCardText(l.ownerOf(d)) {
-					look(d)
+				if owner := l.ownerOf(d); l.isCardText(owner) {
+					if d.Recv != nil {
+						owner += "." + d.Name.Name
+					}
+					look(owner, d)
 				}
 			case *ast.GenDecl:
 				for _, s := range d.Specs {
 					if l.declaresCardText(s) {
-						look(s)
+						look(specName(s), s)
 					}
 				}
 			}
 		}
 	}
-	return slices.Sorted(maps.Keys(read))
+	return slices.Sorted(maps.Keys(faults))
+}
+
+// unnamedReads returns the unexported fields of words that the node reaches with no identifier: by a literal that gives its fields no keys, or by a conversion
+// between a word's struct and a struct that is no word's.
+func (l *modelLayers) unnamedReads(n ast.Node, fieldOf map[*types.Var]string) []string {
+	hidden := func(e ast.Expr) (fields []string, isStruct bool) {
+		t := l.model.info.TypeOf(e)
+		if p, ok := t.Underlying().(*types.Pointer); ok {
+			t = p.Elem()
+		}
+		s, isStruct := t.Underlying().(*types.Struct)
+		if !isStruct {
+			return nil, false
+		}
+		for f := range s.Fields() {
+			if word, ok := fieldOf[f.Origin()]; ok && !f.Exported() {
+				fields = append(fields, word+"."+f.Name())
+			}
+		}
+		return fields, true
+	}
+	switch n := n.(type) {
+	case *ast.CompositeLit:
+		if len(n.Elts) == 0 {
+			return nil
+		}
+		if _, keyed := n.Elts[0].(*ast.KeyValueExpr); keyed {
+			return nil
+		}
+		fields, _ := hidden(n)
+		return fields
+	case *ast.CallExpr:
+		if !l.model.info.Types[n.Fun].IsType() {
+			return nil
+		}
+		from, fromStruct := hidden(n.Args[0])
+		to, toStruct := hidden(n.Fun)
+		if fromStruct && toStruct && (len(from) == 0) != (len(to) == 0) {
+			return append(from, to...)
+		}
+	}
+	return nil
+}
+
+// specName returns the first name a spec of a type, a variable or a constant declares.
+func specName(s ast.Spec) string {
+	if t, ok := s.(*ast.TypeSpec); ok {
+		return t.Name.Name
+	}
+	return s.(*ast.ValueSpec).Names[0].Name
 }
 
 // receiverName returns the name of the type of a method's receiver, or "" for that of an interface no name declares.

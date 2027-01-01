@@ -38,6 +38,8 @@ The driver (`engine/replay.go`), outside the game's state, also holds what `Conf
 
 A file of `model` holds one layer: `X_words.go` declares words, and every other file but a test card text, so a subject in both is a pair, `cost.go` and `cost_words.go`.
 
+`TestConsumersReadWordsOnly` holds the card text to reading the words by their exported names only.
+
 `engine/spellcast` is public and holds types alone, those the public API shows about casting a spell (601.2, 601.3) and what a player announces as they cast one or activate an ability (602.2b); `engine` and the packages under it name them directly, with no alias in `engine`. It imports neither `engine` nor a mechanic (depguard), and a type about casting that the API shows and a moved mechanic names goes there, never behind a new alias.
 
 `engine/choices` is public and holds types alone, those of a choice a player makes while the game does something (608.2d) and of what can be chosen as a spell or ability is put on the stack (601.2b-d); `engine` and the packages under it name them directly. It imports only `model`. What reads or builds one of them without the game stays in `engine/internal/choosing`, but for a method a player's code needs too, as `TargetOptions.Open`, which `sim` calls.
