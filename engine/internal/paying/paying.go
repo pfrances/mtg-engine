@@ -279,9 +279,9 @@ func spendMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, m mo
 	// The pool loses mana between what reads the game as it is spent, so each of those reads is told first (613.4c).
 	told := func() { w.Layers.ChangedIfRead(layers.ManaPools) }
 	w.Players.SpendMana(p, m, players.Spending{
-		Allows: func(t model.ManaTerms) bool {
+		Allows: func(t model.ManaTerms, source model.ObjectID) bool {
 			told()
-			return allows(w, p, t, use)
+			return allows(w, p, source, t, use)
 		},
 		Triggers: func(r *model.ManaRider, source model.ObjectID) bool {
 			told()

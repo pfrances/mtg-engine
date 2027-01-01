@@ -828,6 +828,7 @@ func generatedNames() []string {
 		"Search the Premises",
 		"Seaside Citadel",
 		"Seat of the Synod",
+		"Secluded Courtyard",
 		"Secluded Steppe",
 		"Secret Rendezvous",
 		"Secure the Wastes",
@@ -1062,6 +1063,7 @@ func generatedNames() []string {
 		"Ultron, Unlimited",
 		"Umbral Expanse",
 		"Uncharted Haven",
+		"Unclaimed Territory",
 		"Undead Augur",
 		"Undead Butler",
 		"Undead Warchief",
@@ -7441,6 +7443,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Seat of the Synod",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "{T}: Add {U}."}, true
+	case "Secluded Courtyard":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Secluded Courtyard",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type."}, true
 	case "Secluded Steppe":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Secluded Steppe",
@@ -9217,6 +9224,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Uncharted Haven",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color."}, true
+	case "Unclaimed Territory":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Unclaimed Territory",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type."}, true
 	case "Undead Augur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Undead Augur",
@@ -15719,6 +15731,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Seat of the Synod"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Secluded Courtyard":
+		return printed{
+			Name: "Secluded Courtyard", Layout: "normal",
+			Faces: []string{"Secluded Courtyard"},
+		}, true
 	case "Secluded Steppe":
 		return printed{
 			Name: "Secluded Steppe", Layout: "normal",
@@ -17414,6 +17431,11 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Uncharted Haven", Layout: "normal",
 			Faces: []string{"Uncharted Haven"},
+		}, true
+	case "Unclaimed Territory":
+		return printed{
+			Name: "Unclaimed Territory", Layout: "normal",
+			Faces: []string{"Unclaimed Territory"},
 		}, true
 	case "Undead Augur":
 		return printed{

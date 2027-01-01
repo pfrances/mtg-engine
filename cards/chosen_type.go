@@ -6,6 +6,8 @@ import "mtg-engine/model"
 
 const chooseType = "As this artifact enters, choose a creature type."
 
+const chooseTypeOfLand = "As this land enters, choose a creature type."
+
 // ofChosenType is what the filter says, "of the chosen type", the one the source chose: nothing is, if it chose none (607.5a).
 func ofChosenType(f model.ObjectFilter) model.ObjectFilter {
 	return where(f, func(v model.View, o model.Object) bool {
@@ -20,4 +22,9 @@ func creaturesOfChosenTypeGet(pt model.Value[model.PT]) model.Static {
 		Objects: model.Matching{Filter: ofChosenType(creatureYouControl())},
 		Mods:    []model.Mod{model.ModifyPT{PT: pt}},
 	}}
+}
+
+// creatureSpellsOfChosenType is "Spend this mana only to cast a creature spell of the chosen type.".
+func creatureSpellsOfChosenType(v model.View, use model.ManaUse) bool {
+	return use.Spell != nil && ofChosenType(creature()).Matches(v, *use.Spell)
 }

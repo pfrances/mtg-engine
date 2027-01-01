@@ -818,6 +818,7 @@ Sea of Clouds
 Search the Premises
 Seaside Citadel
 Seat of the Synod
+Secluded Courtyard
 Secluded Steppe
 Secret Rendezvous
 Secure the Wastes
@@ -1052,6 +1053,7 @@ Ultimate Nullification
 Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
+Unclaimed Territory
 Undead Augur
 Undead Butler
 Undead Warchief
