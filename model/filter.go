@@ -50,9 +50,9 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 	case o.Kind == 0,
 		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
 		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
-		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
+		f.Subtypes.Len() > 0 && !o.Subtypes.HasAny(f.Subtypes), o.Subtypes.HasAny(f.ExcludedSubtypes),
 		f.Colors != 0 && o.Colors&f.Colors == 0, o.Colors&f.ExcludedColors != 0,
-		o.Keywords.withBases()&f.Keywords != f.Keywords, o.Keywords.withBases()&f.ExcludedKeywords != 0, // 702.1d, 702.11e
+		withBases(o.Keywords)&f.Keywords != f.Keywords, withBases(o.Keywords)&f.ExcludedKeywords != 0, // 702.1d, 702.11e
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && (o.ID == v.Source() || o.ID == v.SourceBecame()),
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
@@ -63,6 +63,15 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 	default:
 		return f.Where == nil || f.Where(v, o)
 	}
+}
+
+// withBases returns the set with the keyword each of its variants is a variant of, hexproof from → hexproof: an effect that looks for hexproof finds "hexproof from [quality]" (702.11d-e).
+// [KeywordSet.WithVariants] goes the other way.
+func withBases(s KeywordSet) KeywordSet {
+	if s.Has(KeywordHexproofFrom) {
+		s |= 1 << KeywordHexproof
+	}
+	return s
 }
 
 // PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent], [APlayer], [TheMonarch] or [ThatPlayer],

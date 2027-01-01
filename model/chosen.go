@@ -5,15 +5,6 @@ import (
 	"strings"
 )
 
-// Chosen is what a permanent chose as it entered (607.2d, 614.12a), which its linked abilities read as its [Object.Chosen].
-// The zero value is nothing chosen, which "the chosen" value of no ability matches (607.5a).
-type Chosen struct {
-	CreatureType string   // a creature type (205.3m); "" for none
-	Color        Color    // one of the five colors (105.4); 0 for none
-	Word         string   // an anchor word (614.12c); "" for none
-	CardType     CardType // a card type (205.2a); 0 for none
-}
-
 // ChooseCreatureTypeAsEnters returns "As [this permanent] enters, choose a creature type." (614.1c), a card's own ability, with its text:
 // the player it would enter under the control of chooses before it enters (614.12a).
 func ChooseCreatureTypeAsEnters(text string) Static {
@@ -45,7 +36,10 @@ func ChooseCardTypeAsEnters(text string) Static {
 		Text:    text,
 		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
-			names := cardTypeNames[CardTypeArtifact:]
+			var names []string
+			for t := CardTypeArtifact; t <= CardTypeSorcery; t++ {
+				names = append(names, t.String())
+			}
 			m.Chosen.CardType = CardTypeArtifact + CardType(r.ChooseOption(m.Controller, Purpose{Action: ActionChooseCardType}, names...))
 			return m
 		},

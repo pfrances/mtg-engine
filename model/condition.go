@@ -28,21 +28,6 @@ type occurrence[T any] struct {
 	determined T
 }
 
-// Batch is the events that happened at once (603.2), as a source sees them. Nothing changes the events once they happened.
-type Batch struct {
-	Events []Event
-	Hidden []bool // whether the source doesn't see the event of the index; nil if it sees them all
-}
-
-// seen yields the events the source sees, with their indexes.
-func (b Batch) seen(yield func(int, Event) bool) {
-	for i, e := range b.Events {
-		if (b.Hidden == nil || !b.Hidden[i]) && !yield(i, e) {
-			return
-		}
-	}
-}
-
 // State is the trigger condition of a state trigger (603.8), "when [the game state is so]", which no event causes: it triggers as soon as the state holds.
 func State(holds func(v View) bool) TriggerCondition[struct{}] {
 	if holds == nil {
@@ -78,7 +63,7 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 	}
 	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b Batch) []occurrence[T] {
 		var occurrences []occurrence[T]
-		for i, e := range b.seen {
+		for i, e := range b.Seen {
 			e, ok := e.(E)
 			if !ok {
 				continue
@@ -123,12 +108,6 @@ func OncePer[E comparableEvent, K comparable](key func(View, E) (K, bool)) Trigg
 	)
 }
 
-// Group is what the events of an occurrence have in common, and what each of them says, in order.
-type Group[K, M comparable] struct {
-	Key     K
-	Members List[M]
-}
-
 // InGroups is the trigger condition the events of the type with the same key are one occurrence of, as [OncePer], which determines the key with what each of the events says:
 // "whenever one or more creatures attack, [...] those creatures".
 func InGroups[E comparableEvent, K, M comparable](member func(View, E) (K, M, bool)) TriggerCondition[Group[K, M]] {
@@ -144,7 +123,7 @@ func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K
 		var members [][]M
 		index := map[K]int{}
 		var keys []K
-		for i, e := range b.seen {
+		for i, e := range b.Seen {
 			event, ok := e.(E)
 			if !ok {
 				continue
@@ -169,6 +148,15 @@ func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K
 		}
 		return occurrences
 	}}
+}
+
+// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
+func kindsOf[E Event]() EventKinds {
+	var e E
+	if any(e) == nil {
+		return ^EventKinds(0)
+	}
+	return KindsOf(e)
 }
 
 // errNoMatch is why a trigger condition built without a function that says what matches isn't one.
@@ -213,7 +201,7 @@ func (c TriggerCondition[T]) seeingOnly(sees func(View, Event) bool) TriggerCond
 	}
 	c.occurrences = func(v View, b Batch) []occurrence[T] {
 		hidden := slices.Repeat([]bool{true}, len(b.Events))
-		for i, e := range b.seen {
+		for i, e := range b.Seen {
 			hidden[i] = !sees(v, e)
 		}
 		return all(v, Batch{Events: b.Events, Hidden: hidden})

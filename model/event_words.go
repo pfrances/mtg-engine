@@ -323,12 +323,3 @@ func KindsOf(events ...Event) EventKinds {
 	}
 	return kinds
 }
-
-// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
-func kindsOf[E Event]() EventKinds {
-	var e E
-	if any(e) == nil {
-		return ^EventKinds(0)
-	}
-	return e.kind()
-}

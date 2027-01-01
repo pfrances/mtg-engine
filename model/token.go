@@ -99,7 +99,7 @@ func (t Token) Check() error {
 
 // checkToken returns why no token can have the face, or the engine creates none with it, if so.
 func (v *CopiableValues) checkToken() error {
-	if err := v.Characteristics.check(); err != nil {
+	if err := checkCharacteristics(&v.Characteristics); err != nil {
 		return err // without a name or a subtype it has no name (111.4, 201.1)
 	}
 	if v.Types&^allTypes != 0 {

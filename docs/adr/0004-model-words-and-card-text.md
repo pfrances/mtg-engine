@@ -12,7 +12,7 @@ Measured on `265961f2`, the commit this was built on, then with this step's thre
 
 - 753 exported names. 419 reach neither `View` nor `Ctx` as defined below (273 constants, 111 types, 35 functions); before the three changes, 280.
 - The public API shows 32 names of `model`, the consumers write 52, together 66; three of them are card text.
-- Of the 16 sealed interfaces of `model`, `Event`, `comparableEvent` and `EnteringControl` are words with all their implementers; the 13 others (`Ability`, `Mod`, `RulesMod`, `Scope`, …) are card text with all of theirs.
+- Of the 16 sealed interfaces of `model`, `Event`, `comparableEvent` (a constraint, which the definition has since put in the card text) and `EnteringControl` are words with all their implementers; the 13 others (`Ability`, `Mod`, `RulesMod`, `Scope`, …) are card text with all of theirs.
 - The card text reads 28 unexported names, fields and methods of the words.
 
 ## Decision
@@ -20,8 +20,10 @@ Measured on `265961f2`, the commit this was built on, then with this step's thre
 The definition, which `scripts/model_layers_test.go` computes with go/types and keeps no list for:
 
 - A name is a package-level declaration of `model`. It **reaches** each name it writes: a type through its declaration, its type parameters and its methods, signatures and bodies; a function through its signature and body; a variable or constant through its type, as the checker gives it, and its value.
-- A sealed interface, one with an unexported method, and the types of `model` that implement it reach each other: no other package can implement it, so they can't be parted.
-- The **card text** is every name that reaches `View` or `Ctx`. A **word** is any other name.
+- A sealed interface, one with an unexported method, and the types of `model` that implement it reach each other: no other package can implement it, so they can't be parted. A constraint, as one that adds `comparable`, isn't one here: no value has it as its type, and another package can declare it.
+- The **card text** is every name that reaches `View` or `Ctx`, and every unexported name that the card text names, directly or through such names, and that no word outside them names: no other package can name it, so it goes where its readers are, and names that name each other go together. A **word** is any other name.
+
+A file of `model` holds one layer, which its name says: `X_words.go` declares words, and every other file but a test card text.
 
 The rules the test holds:
 
@@ -34,7 +36,9 @@ The rules the test holds:
 
    None has an end planned. An exception that the API no longer shows, or that has become a word, fails the test.
 3. **The words type-check without the card text.** With every declaration of the card text taken out of `model`, what is left compiles. This checks the definition against the compiler, and is what a package of the words alone would need.
-4. **A sealed interface the test can't place fails it**: a generic one, of which there is none.
+4. **The card text reads no unexported name, field or method of a word.** With rule 3, this is what lets each layer be written with the other's exported names only. It was added once the 28 names measured above, and `Event.kind`, which `kindsOf` read once it was card text, were settled: 17 are card text by the definition, which takes the unexported names only it names; 4 reads are gone; 6 methods of words that only the card text called are functions of the card text; and two are exported, `Batch.Seen` and `List.HasAny`.
+5. **A sealed interface the test can't place fails it**: a generic one, of which there is none.
+6. **A file holds the one layer its name says.** A word declared in a file of the card text, and card text declared in an `_words.go` file, fail the test, which names the file the declaration goes to.
 
 A consumer that states a token in a start would write `Token` and its constructors, which the first rule refuses: none does.
 
@@ -42,8 +46,7 @@ Four methods tied words to the card text and belong to the card text from this s
 
 ## Not decided here
 
-- **The unexported names.** The card text reads 28 of the words'. Settling each (moved to the card text, exported, or removed) is the next step, which then adds the rule "the card text reads no unexported name of a word" to the test.
-- **The move.** Whether the card text becomes a package above `model` is asked of the user once that count is known. The sealed interfaces of the definition and rule 3 are what the move needs of the words; the unexported names are what it still lacks.
+- **The move.** Whether the card text becomes a package above `model` is asked of the user, now that the count of exports it costs is known: two methods. The sealed interfaces of the definition and rules 3 and 4 are what the move needs of the words.
 - **The packages under `engine`.** They read the card text as they read `model` today (ADR 0002 is unchanged), and the test holds none of them to the words: `players` names three types of the card text (`ManaTerms`, `ManaRider`, `ManaGrant`).
 
 ## Rejected
@@ -63,5 +66,6 @@ Four methods tied words to the card text and belong to the card text from this s
 - A name a consumer reads can't gain a method that reads the game, or one that returns an ability, a modification or a rule: such a read is a function of the card text. The failure names the path, `KeywordSet -> Keyword -> method Attack -> ScopedRulesMod -> …`, as one method turns a dozen names red.
 - A type that gains a method taking a `View` takes its sealed interface and every other implementer with it: an event that did would make every event card text.
 - The boundary is a property of the code, not of what is printed: `OptionalCost`, `Kicker` and `PartnerAbility` are printed on cards and are words, `Numbers` is a word and `Duration` card text.
+- The test does not type-check the card text as a second package, so what only such a check would find passes it, as a type constraint that writes a word's unexported method, or a read of an unexported field of an anonymous struct a word holds. The tool that will move the card text has to compile it over the words, and will hold these.
 - What the test doesn't see: a word no consumer reads becomes card text in silence, moving only the count; an exception is a hole, as `Catalog.Card(n).Abilities` reaches abilities with no name written; the test files of a consumer write cards (`sim`'s do) and are not held; a public type defined over one of `model`'s through a type that is unexported or under `internal` loses the name the test reads.
 - #247 can't show `model.Ability` on `engine.Object`: it needs a words-level shape of an ability, or a named exception.

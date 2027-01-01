@@ -9,12 +9,6 @@ type PlayerRule interface {
 	About(v View, p PlayerID) bool
 }
 
-// HandSize is a player's maximum hand size (402.2): a number of cards, or no maximum.
-type HandSize struct {
-	Cards     int
-	NoMaximum bool
-}
-
 // HandSizeRule is a rule in force about the maximum hand size of players (402.2, 613.11): [NoMaximumHandSize], [SetMaximumHandSize] or [ModifyMaximumHandSize].
 // A player's maximum hand size is seven, changed by each rule about them in timestamp order (613.11), each applying to what the earlier ones made it:
 // Reliquary Tower then Null Profusion give a maximum of two cards, Null Profusion then Reliquary Tower no maximum (Null Profusion's ruling of 2009-10-01).

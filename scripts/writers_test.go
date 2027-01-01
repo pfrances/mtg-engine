@@ -229,7 +229,7 @@ type checkedPackage struct {
 // mustCheck type-checks the files of one package.
 func mustCheck(t *testing.T, fset *token.FileSet, imp types.Importer, path string, files []*ast.File) checkedPackage {
 	t.Helper()
-	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
+	info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
 	pkg, err := (&types.Config{Importer: imp}).Check(path, fset, files, info)
 	if err != nil {
 		t.Fatal(err)

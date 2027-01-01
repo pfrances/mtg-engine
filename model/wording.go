@@ -335,13 +335,6 @@ func blockDeclarations(creatures Objects, others []Objects, sides func(BlockerDe
 	}, parts...)
 }
 
-// CombatDamage is combat damage dealt (510.2), with the controller of its source as it dealt it: "that creature's controller", "that opponent".
-type CombatDamage struct {
-	DamageDealt
-
-	Controller PlayerID
-}
-
 // DealCombatDamage is "[creatures] deal combat damage to [recipients]" (510.2).
 func DealCombatDamage(who Objects, to Recipients) TriggerCondition[List[CombatDamage]] {
 	return occurrences(func(v View, e DamageDealt) (k key, _ CombatDamage, ok bool) {

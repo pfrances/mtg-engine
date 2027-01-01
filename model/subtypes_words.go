@@ -65,3 +65,24 @@ var otherTypes = []string{ //nolint:gochecknoglobals // a read-only table
 	// spell types (205.3k)
 	"Adventure", "Arcane", "Lesson", "Omen", "Trap",
 }
+
+// SubtypeAura is the enchantment type of an enchantment that is attached to what it enchants (303.4).
+const SubtypeAura = "Aura"
+
+// SubtypeEquipment is the artifact type of an artifact that is attached to the creature it equips (301.5).
+const SubtypeEquipment = "Equipment"
+
+// SubtypeSaga is the enchantment type of a Saga (205.3h, 715).
+const SubtypeSaga = "Saga"
+
+// SubtypeAdventure is the spell type of the alternative characteristics of an adventurer card (716.2a).
+const SubtypeAdventure = "Adventure"
+
+// SubtypeBackground is the enchantment subtype of the cards a "choose a Background" commander is paired with (702.124k).
+const SubtypeBackground = "Background"
+
+// SubtypeTimeLord and SubtypeDoctor are the creature subtypes of the cards a "Doctor's companion" commander is paired with (702.124m).
+const (
+	SubtypeTimeLord = "Time Lord"
+	SubtypeDoctor   = "Doctor"
+)

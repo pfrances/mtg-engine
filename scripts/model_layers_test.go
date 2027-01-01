@@ -14,6 +14,7 @@ import (
 	"maps"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,7 +24,8 @@ import (
 const modelPath = "mtg-engine/model"
 
 // TestConsumersReadWordsOnly holds the layers of model (docs/adr/0004-model-words-and-card-text.md): a consumer of the engine writes words only,
-// the public API shows words only but for layerExceptions, and the words type-check without the card text.
+// the public API shows words only but for layerExceptions, the words type-check without the card text, and the card text reads no unexported name of a word.
+// A file of model holds the one layer its name says.
 func TestConsumersReadWordsOnly(t *testing.T) {
 	t.Parallel()
 	engine := mustLoad(t, func(path string) bool { return path == modelPath || isPublicEngine(path) })
@@ -40,11 +42,11 @@ func TestConsumersReadWordsOnly(t *testing.T) {
 		t.Fatalf("found no model, %d public packages or no consumer that writes a name of model", len(tree.api))
 	}
 	layers := layersOf(tree.model)
-	for _, fault := range layers.faults(tree) {
+	for _, fault := range append(layers.faults(tree), layers.fileFaults(tree.fset)...) {
 		t.Error(fault)
 	}
 	words, cardText := layers.exported()
-	t.Logf("%d exported words, %d of the card text, which reads %d unexported names of the words", words, cardText, len(layers.unexportedReads()))
+	t.Logf("%d exported words, %d of the card text", words, cardText)
 }
 
 // layerExceptions names the card text the public API may show, each with why.
@@ -114,6 +116,71 @@ type Zone struct{}; func (Zone) Name() string { return "" }`,
 			model: `type Filter int; func (Filter) Match(View) {}
 const ( you Filter = iota; them )`,
 			text: []string{"Filter", "you", "them"},
+		},
+		{
+			name:  "an_unexported_name_only_the_card_text_names_directly_or_through_another",
+			model: `const deep = 1; func helper() int { return deep }; func Check(View, ObjectID) { helper() }`,
+			text:  []string{"Check", "helper", "deep"},
+			words: []string{"ObjectID"},
+		},
+		{
+			name: "unexported_names_that_name_each_other_and_only_the_card_text_names_outside_them",
+			model: `func even(n int) bool { return n == 0 || odd(n-1) }; func odd(n int) bool { return even(n-1) }
+type node struct{}; func (node) child() node { return newNode() }; func newNode() node { return node{}.child() }
+func Check(View) { even(0); newNode() }`,
+			text: []string{"Check", "even", "odd", "node", "newNode"},
+		},
+		{
+			name: "an_unexported_name_a_word_names_too",
+			model: `const shared = ""; func Check(View) { _ = shared }
+type Zone struct{}; func (Zone) Name() string { return shared }`,
+			words:  []string{"shared", "Zone"},
+			faults: []string{"Check reads shared"},
+		},
+		{
+			name: "the_card_text_writes_and_reads_an_unexported_field_of_a_word",
+			model: `type Zone struct{ name string }
+func Make(View) Zone { return Zone{name: "exile"} }
+type Filter struct{ by func(View) }; func (f Filter) Of(z Zone) string { return z.name }`,
+			words:  []string{"Zone"},
+			faults: []string{"Filter.Of reads Zone.name", "Make reads Zone.name"},
+		},
+		{
+			name: "the_card_text_calls_an_unexported_method_of_a_word",
+			model: `type Zone int; func (Zone) hidden() bool { return true }
+var hides = func(_ View, z Zone) bool { return z.hidden() }`,
+			faults: []string{"hides reads Zone.hidden"},
+		},
+		{
+			name: "the_card_text_writes_a_literal_without_keys_of_a_word_with_an_unexported_field",
+			model: `type Zone struct{ name string }; type Pair struct{ A int }
+func Make(View) []*Zone { _ = Pair{1}; _ = Zone{}; return []*Zone{{"exile"}} }`,
+			faults: []string{"Make reads Zone.name"},
+		},
+		{
+			name: "the_card_text_converts_a_word_to_a_struct_of_its_own",
+			model: `type Zone struct{ name string }; type Scope interface{ isScope() }; func (Zone) isScope() {}
+func Name(_ View, z *Zone) string { _ = any(*z); _ = Zone(*z); return (*struct{ name string })(z).name }`,
+			faults: []string{"Name reads Zone.name"},
+		},
+		{
+			name: "the_card_text_converts_a_struct_of_its_own_to_a_word",
+			model: `type Zone struct{ name string }
+func Make(View) Zone { return Zone(struct{ name string }{}) }`,
+			faults: []string{"Make reads Zone.name"},
+		},
+		{
+			name: "each_layer_reads_its_own_unexported_fields",
+			model: `type Zone struct{ name string }; func (z Zone) Name() string { return z.name }
+type Filter struct{ by func(View); n int }; func (f Filter) N() int { return f.n }`,
+			words: []string{"Zone"},
+		},
+		{
+			name: "a_constraint_over_a_sealed_interface_of_words",
+			model: `type Event interface{ isEvent() }; type Drawn struct{}; func (Drawn) isEvent() {}
+type comparableEvent interface{ Event; comparable }; func Each[E comparableEvent](View) {}`,
+			text:  []string{"comparableEvent", "Each"},
+			words: []string{"Event", "Drawn"},
 		},
 		{
 			name: "a_generic_type_implementing_a_sealed_interface",
@@ -325,6 +392,70 @@ type Matching struct{ by func(View) }; func (Matching) isScope() {}`,
 	}
 }
 
+// TestModelFiles checks that a declaration in a file of the other layer is told, over stub sources.
+func TestModelFiles(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, text, words string
+		faults            []string
+	}{
+		{
+			name:  "a_subject_in_both_layers_is_a_pair_of_files",
+			text:  `type Filter func(View, Zone); func (Filter) Match() {}`,
+			words: `type Zone int; func (Zone) Name() string { return "" }`,
+		},
+		{
+			name: "a_word_in_a_file_of_the_card_text",
+			text: `type Zone int; const deck Zone = 1`,
+			faults: []string{
+				"zz.go declares Zone, which is a word: declare it in zz_words.go",
+				"zz.go declares deck, which is a word: declare it in zz_words.go",
+			},
+		},
+		{
+			name:   "card_text_in_a_file_of_the_words",
+			words:  `func Check(View) {}`,
+			faults: []string{"zz_words.go declares Check, which is card text: declare it in zz.go"},
+		},
+		{
+			name:  "a_method_that_reads_the_game_added_to_a_word",
+			words: `type Zone int; func (Zone) SeenBy(View) {}`,
+			faults: []string{
+				"zz_words.go declares Zone, which is card text",
+				"zz_words.go declares Zone.SeenBy, which is card text",
+			},
+		},
+		{
+			name:   "a_method_of_a_word_in_a_file_of_the_card_text",
+			text:   `func (Zone) Name() string { return "" }`,
+			words:  `type Zone int`,
+			faults: []string{"zz.go declares Zone.Name, which is a word"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			fset := token.NewFileSet()
+			var files []*ast.File
+			for _, src := range [][2]string{
+				{"view.go", "type View interface{ Turn() int }; type Ctx interface{ Draw() }"},
+				{"zz.go", tc.text},
+				{"zz_words.go", tc.words},
+			} {
+				f, err := parser.ParseFile(fset, src[0], "package model\n"+src[1], parser.SkipObjectResolution)
+				if err != nil {
+					t.Fatal(err)
+				}
+				files = append(files, f)
+			}
+			l := layersOf(mustCheck(t, fset, importer.Default(), modelPath, files))
+			if got := l.fileFaults(fset); !slices.EqualFunc(got, tc.faults, strings.Contains) {
+				t.Errorf("fileFaults() = %q, want %q", got, tc.faults)
+			}
+		})
+	}
+}
+
 // TestLayerPackages checks which packages of the module are held as consumers and which as the public API: a filter narrowed by mistake would go unseen on a clean tree.
 func TestLayerPackages(t *testing.T) {
 	t.Parallel()
@@ -371,12 +502,13 @@ type layerTree struct {
 // layerStep is one edge between two names of model: the name it leads to, and what of the other writes it.
 type layerStep struct{ to, via string }
 
-// modelLayers are the two layers of model (ADR 0004): the card text, every name that reaches View or Ctx, and the words, every other one.
+// modelLayers are the two layers of model (ADR 0004): the card text, every name that reaches View or Ctx and every unexported one only those name,
+// and the words, every other one.
 type modelLayers struct {
 	model checkedPackage
 	// reaches are the steps from each name to those it writes.
 	reaches map[string][]layerStep
-	// cardText holds, for each name of the card text, the step that put it there, on a shortest path to View or Ctx.
+	// cardText holds, for each name of the card text, the step that put it there, on a way to View or Ctx.
 	cardText map[string]layerStep
 	// unplaced are the sealed interfaces the definition can't place.
 	unplaced []string
@@ -392,6 +524,7 @@ func layersOf(model checkedPackage) modelLayers {
 	}
 	l.addSealed()
 	l.spread()
+	l.takeOwn()
 	return l
 }
 
@@ -507,7 +640,8 @@ func (l *modelLayers) addSealed() {
 	all := l.namedTypes()
 	for _, n := range all {
 		iface, ok := n.Underlying().(*types.Interface)
-		if !ok || !isSealed(iface) {
+		// A constraint, such as one that adds comparable, is no type of a value, and another package can declare it: it ties no types together.
+		if !ok || !iface.IsMethodSet() || !isSealed(iface) {
 			continue
 		}
 		if n.TypeParams().Len() > 0 {
@@ -577,6 +711,52 @@ func (l *modelLayers) spread() {
 	}
 }
 
+// takeOwn puts into the card text every unexported name it names and no word does, and so on through those: no other package can name one,
+// so it goes where its readers are.
+func (l *modelLayers) takeOwn() {
+	own := l.unnamedByWords()
+	for found := true; found; {
+		next := map[string]layerStep{}
+		for _, from := range slices.Sorted(maps.Keys(l.reaches)) {
+			if !l.isCardText(from) {
+				continue
+			}
+			for _, s := range l.reaches[from] {
+				if own[s.to] && !l.isCardText(s.to) {
+					next[s.to] = layerStep{to: from, via: "named by the card text alone, as by"}
+				}
+			}
+		}
+		maps.Copy(l.cardText, next)
+		found = len(next) > 0
+	}
+}
+
+// unnamedByWords returns the most unexported names outside the card text that no word outside them names, so that names which name each other stay together.
+func (l *modelLayers) unnamedByWords() map[string]bool {
+	own := map[string]bool{}
+	for _, name := range l.scope().Names() {
+		if !token.IsExported(name) && !l.isCardText(name) {
+			own[name] = true
+		}
+	}
+	for found := true; found; {
+		found = false
+		for from, steps := range l.reaches {
+			if l.isCardText(from) || own[from] {
+				continue
+			}
+			for _, s := range steps {
+				if own[s.to] {
+					delete(own, s.to)
+					found = true
+				}
+			}
+		}
+	}
+	return own
+}
+
 func (l *modelLayers) isCardText(name string) bool {
 	_, ok := l.cardText[name]
 	return ok
@@ -595,6 +775,7 @@ func (l *modelLayers) faults(tree layerTree) []string {
 		faults = append(faults, l.consumerFaults(c)...)
 	}
 	faults = append(faults, l.apiFaults(tree.api, tree.exceptions)...)
+	faults = append(faults, l.unexportedFaults()...)
 	return append(faults, l.aloneFaults(tree.fset, tree.imports)...)
 }
 
@@ -728,8 +909,9 @@ func (l *modelLayers) exported() (words, cardText int) {
 	return words, cardText
 }
 
-// unexportedReads returns the unexported names, fields and methods of the words that the card text reads.
-func (l *modelLayers) unexportedReads() []string {
+// unexportedFaults tells the unexported names, fields and methods of the words that a declaration of the card text names, or fills or converts without naming,
+// which a package of the words alone would not give it.
+func (l *modelLayers) unexportedFaults() []string {
 	fieldOf := map[*types.Var]string{}
 	for _, n := range l.namedTypes() {
 		if s, ok := n.Underlying().(*types.Struct); ok && !l.isCardText(n.Obj().Name()) {
@@ -738,9 +920,15 @@ func (l *modelLayers) unexportedReads() []string {
 			}
 		}
 	}
-	read := map[string]bool{}
-	look := func(n ast.Node) {
+	faults := map[string]bool{}
+	look := func(reader string, n ast.Node) {
+		read := func(name string) {
+			faults[fmt.Sprintf("%s reads %s, which is unexported and of a word: export it, move it to the card text, or do without (ADR 0004)", reader, name)] = true
+		}
 		ast.Inspect(n, func(n ast.Node) bool {
+			for _, name := range l.unnamedReads(n, fieldOf) {
+				read(name)
+			}
 			id, ok := n.(*ast.Ident)
 			if !ok || token.IsExported(id.Name) {
 				return true
@@ -749,17 +937,17 @@ func (l *modelLayers) unexportedReads() []string {
 			case *types.Func:
 				if recv := o.Signature().Recv(); recv != nil {
 					if t := receiverName(recv.Type()); t != "" && !l.isCardText(t) {
-						read[t+"."+o.Name()] = true
+						read(t + "." + o.Name())
 					}
 					return true
 				}
 			case *types.Var:
 				if t, ok := fieldOf[o.Origin()]; ok {
-					read[t+"."+o.Name()] = true
+					read(t + "." + o.Name())
 				}
 			}
 			if o := l.model.info.Uses[id]; o != nil && o.Parent() == l.scope() && !l.isCardText(o.Name()) {
-				read[o.Name()] = true
+				read(o.Name())
 			}
 			return true
 		})
@@ -768,19 +956,108 @@ func (l *modelLayers) unexportedReads() []string {
 		for _, d := range f.Decls {
 			switch d := d.(type) {
 			case *ast.FuncDecl:
-				if l.isCardText(l.ownerOf(d)) {
-					look(d)
+				if owner := l.ownerOf(d); l.isCardText(owner) {
+					if d.Recv != nil {
+						owner += "." + d.Name.Name
+					}
+					look(owner, d)
 				}
 			case *ast.GenDecl:
 				for _, s := range d.Specs {
 					if l.declaresCardText(s) {
-						look(s)
+						look(specName(s), s)
 					}
 				}
 			}
 		}
 	}
-	return slices.Sorted(maps.Keys(read))
+	return slices.Sorted(maps.Keys(faults))
+}
+
+// unnamedReads returns the unexported fields of words that the node reaches with no identifier: by a literal that gives its fields no keys, or by a conversion
+// between a word's struct and a struct that is no word's.
+func (l *modelLayers) unnamedReads(n ast.Node, fieldOf map[*types.Var]string) []string {
+	hidden := func(e ast.Expr) (fields []string, isStruct bool) {
+		t := l.model.info.TypeOf(e)
+		if p, ok := t.Underlying().(*types.Pointer); ok {
+			t = p.Elem()
+		}
+		s, isStruct := t.Underlying().(*types.Struct)
+		if !isStruct {
+			return nil, false
+		}
+		for f := range s.Fields() {
+			if word, ok := fieldOf[f.Origin()]; ok && !f.Exported() {
+				fields = append(fields, word+"."+f.Name())
+			}
+		}
+		return fields, true
+	}
+	switch n := n.(type) {
+	case *ast.CompositeLit:
+		if len(n.Elts) == 0 {
+			return nil
+		}
+		if _, keyed := n.Elts[0].(*ast.KeyValueExpr); keyed {
+			return nil
+		}
+		fields, _ := hidden(n)
+		return fields
+	case *ast.CallExpr:
+		if !l.model.info.Types[n.Fun].IsType() {
+			return nil
+		}
+		from, fromStruct := hidden(n.Args[0])
+		to, toStruct := hidden(n.Fun)
+		if fromStruct && toStruct && (len(from) == 0) != (len(to) == 0) {
+			return append(from, to...)
+		}
+	}
+	return nil
+}
+
+// fileFaults tells the declarations in a file of the other layer than theirs: a file named X_words.go declares words, and every other one card text.
+func (l *modelLayers) fileFaults(fset *token.FileSet) []string {
+	var faults []string
+	for _, f := range l.model.files {
+		file := filepath.Base(fset.Position(f.Pos()).Filename)
+		subject, words := strings.CutSuffix(strings.TrimSuffix(file, ".go"), "_words")
+		hold := func(name string, cardText bool) {
+			switch {
+			case cardText && words:
+				faults = append(faults, fmt.Sprintf("%s declares %s, which is card text: declare it in %s.go (ADR 0004)", file, name, subject))
+			case !cardText && !words:
+				faults = append(faults, fmt.Sprintf("%s declares %s, which is a word: declare it in %s_words.go (ADR 0004)", file, name, subject))
+			}
+		}
+		for _, d := range f.Decls {
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				name := l.ownerOf(d)
+				cardText := l.isCardText(name)
+				if d.Recv != nil {
+					name += "." + d.Name.Name
+				}
+				hold(name, cardText)
+			case *ast.GenDecl:
+				if d.Tok == token.IMPORT {
+					continue
+				}
+				for _, s := range d.Specs {
+					hold(specName(s), l.declaresCardText(s))
+				}
+			}
+		}
+	}
+	return faults
+}
+
+// specName returns the first name a spec of a type, a variable or a constant declares.
+func specName(s ast.Spec) string {
+	if t, ok := s.(*ast.TypeSpec); ok {
+		return t.Name.Name
+	}
+	return s.(*ast.ValueSpec).Names[0].Name
 }
 
 // receiverName returns the name of the type of a method's receiver, or "" for that of an interface no name declares.

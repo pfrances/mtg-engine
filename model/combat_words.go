@@ -43,3 +43,13 @@ type Block struct {
 	Blocker  ObjectID
 	Attacker ObjectID
 }
+
+// Fighters are two creatures that fight each other (701.14a).
+type Fighters struct{ One, Other ObjectID }
+
+// CombatDamage is combat damage dealt (510.2), with the controller of its source as it dealt it: "that creature's controller", "that opponent".
+type CombatDamage struct {
+	DamageDealt
+
+	Controller PlayerID
+}

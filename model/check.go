@@ -33,7 +33,7 @@ func (c *OracleCard) Check() error {
 }
 
 func (v *CopiableValues) check() error {
-	if err := v.Characteristics.check(); err != nil {
+	if err := checkCharacteristics(&v.Characteristics); err != nil {
 		return err
 	}
 	if isSpell := v.Types.Has(CardTypeInstant) || v.Types.Has(CardTypeSorcery); isSpell != v.isSpell || isSpell == v.Types.IsPermanent() {
@@ -76,6 +76,24 @@ func (v *CopiableValues) check() error {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
 	return v.checkAbilities()
+}
+
+// checkCharacteristics returns why no object can have the characteristics, if none can: a name, no empty subtype, and a mana cost with no negative number.
+func checkCharacteristics(c *Characteristics) error {
+	if c.Name == "" {
+		return errors.New("no name") // 201.1
+	}
+	for s := range c.Subtypes.All {
+		if s == "" {
+			return errors.New("an empty subtype")
+		}
+	}
+	for _, n := range append(slices.Concat(c.ManaCost.Symbols[:], c.ManaCost.Phyrexian[:]), c.ManaCost.Generic, c.ManaCost.X) {
+		if n < 0 {
+			return errors.New("a negative number in the mana cost") // 107.1b
+		}
+	}
+	return nil
 }
 
 // checkSpellCosts returns why the costs of a spell of the face aren't ones it can pay, if they aren't: each additional cost, alone and with each constant alternative cost
@@ -318,7 +336,14 @@ func rulesOfKind[T RulesMod](mods []ScopedRulesMod) []T {
 }
 
 // listed reports whether the set holds a keyword each instance of which is an ability of its own ([Keyword.Listed]).
-func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
+func listed(s KeywordSet) bool {
+	for k := range s.All() {
+		if k.Listed() {
+			return true
+		}
+	}
+	return false
+}
 
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
 // modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),
@@ -424,7 +449,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 		if m.Spells == nil {
 			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
 		}
-		if err := m.check(); err != nil {
+		if err := checkCostChange(m.CostChange); err != nil {
 			return err
 		}
 		if m.LeastMana != 0 {
@@ -432,7 +457,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 		}
 		return checkSaysWhatItCovers(r.Scope)
 	case ActivationCostEffect:
-		if err := m.check(); err != nil {
+		if err := checkCostChange(m.CostChange); err != nil {
 			return err
 		}
 		return checkPermanentScope(r.Scope)
@@ -695,9 +720,9 @@ func (p CastPermission) checkCost() error {
 		return nil
 	}
 	switch {
-	case !p.Using.keyword():
+	case !isKeywordCost(p.Using):
 		return errors.New("a permission using an alternative cost no keyword names") // 702.185a, 702.146b
-	case !p.Using.usable():
+	case !isCastableUsing(p.Using):
 		// TODO(#185): casting a card using the cost of its disturb ability, which also casts it transformed. Nor is its mayhem ability's used, which also asks that it was discarded.
 		return fmt.Errorf("a permission using a %s cost, whose ability does more than set it, which the engine can't use apart from it (#185)", p.Using) // 702.146a, 702.187b, 712.8d
 	case p.Transformed:
@@ -707,21 +732,29 @@ func (p CastPermission) checkCost() error {
 	return nil
 }
 
-func (c *Characteristics) check() error {
-	if c.Name == "" {
-		return errors.New("no name") // 201.1
+// isKeywordCost reports whether a keyword gives the cost (702), which is what "using its [keyword] ability" can name in the rules' words.
+func isKeywordCost(k AlternativeCostKind) bool {
+	switch k {
+	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback,
+		AlternativeCostKindImpending, AlternativeCostKindMorph:
+		return true
+	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
-	for s := range c.Subtypes.All {
-		if s == "" {
-			return errors.New("an empty subtype")
-		}
+	return false
+}
+
+// isCastableUsing reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
+// Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
+// Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b). Nor madness, whose cost only its triggered ability lets a card be cast for (702.35a).
+// Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a). Nor morph, which no permission names.
+func isCastableUsing(k AlternativeCostKind) bool {
+	switch k {
+	case AlternativeCostKindWarp, AlternativeCostKindBestow:
+		return true
+	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
+		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
 	}
-	for _, n := range append(slices.Concat(c.ManaCost.Symbols[:], c.ManaCost.Phyrexian[:]), c.ManaCost.Generic, c.ManaCost.X) {
-		if n < 0 {
-			return errors.New("a negative number in the mana cost") // 107.1b
-		}
-	}
-	return nil
+	return false
 }
 
 func (e Effect) check() error {
@@ -802,3 +835,9 @@ func checkZones(zones []Zone) error {
 	}
 	return nil
 }
+
+// allTypes is the set of every card type.
+const allTypes TypeSet = 1<<(CardTypeSorcery+1) - 1<<CardTypeArtifact
+
+// allSupertypes is the set of every supertype.
+const allSupertypes SupertypeSet = 1<<(SupertypeWorld+1) - 1<<SupertypeBasic
