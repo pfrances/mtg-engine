@@ -334,11 +334,13 @@ func TestRule202_2_PhyrexianManaSymbolGivesTheSpellItsColor(t *testing.T) {
 func TestRule903_4_PhyrexianManaSymbolIsInTheColorIdentity(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	if got, want := engine.ColorIdentity(g, tezzeretsGambit), model.NewColors(model.ColorBlue); got != want {
+	catalog := mustCatalog(t)
+	got, _ := catalog.ColorIdentity(tezzeretsGambit)
+	if want := model.NewColors(model.ColorBlue); got != want {
 		t.Errorf("ColorIdentity(%s) = %v, want %v", tezzeretsGambit, got, want)
 	}
-	if got, want := engine.ColorIdentity(g, "Dismember"), model.NewColors(model.ColorBlack); got != want {
+	got, _ = catalog.ColorIdentity("Dismember")
+	if want := model.NewColors(model.ColorBlack); got != want {
 		t.Errorf("ColorIdentity(Dismember) = %v, want %v", got, want)
 	}
 }
