@@ -289,11 +289,12 @@ func exhaustiveLimit(w *world.State, g Asks, p model.PlayerID, id model.ObjectID
 	}
 }
 
-// tappingCanDisqualify reports whether tapping permanents can change whether an object is one the cost may name: what its filter says beyond the object's characteristics,
-// controller and attachment can read a permanent being tapped, and a static ability that applies in a layer can change those with it (613.1, 611.3a).
+// tappingCanDisqualify reports whether tapping permanents can change whether an object is one the cost may name: its filter says "untapped", or has a condition,
+// which can read a permanent being tapped (no tapping untaps one, so "tapped" is never lost), and a static ability that applies in a layer can change those with it (613.1, 611.3a).
 // So can the end of a resolution's effect lasting "for as long as" a permanent is untapped, which the Asks' SupposeTapped ends (611.2b).
 func tappingCanDisqualify(w *world.State, cost model.Cost) bool {
-	return namedFilter(cost).Where != nil || staticsApply(w) || w.Effects.Conditional()
+	f := namedFilter(cost)
+	return f.Untapped || f.Where != nil || staticsApply(w) || w.Effects.Conditional()
 }
 
 // staticsApply reports whether a static ability applies in a layer (613.1).

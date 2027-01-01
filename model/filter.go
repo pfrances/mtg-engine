@@ -29,6 +29,8 @@ type ObjectFilter struct {
 	// Which creatures are goaded is read from the rules in force, which are read after the layers (613.11): no static ability's effect in the layers, nor the scope of a goading,
 	// can be about goaded creatures. [OracleCard.Check] rejects a filter that says so, and a card's function that reads it there is told no ([View.Goaded]).
 	Goaded bool
+	// Tapped is "tapped", and Untapped "untapped": a permanent's status. Only permanents have status (110.5d), so neither keeps anything else.
+	Tapped, Untapped bool
 	// Controller is who must control an object: "you control" is [You]. The zero value is any player.
 	Controller PlayerFilter
 	// Where is what the rest of the filter can't say, which an object must fulfill too; nil for nothing. It keeps no state of its own and is deterministic.
@@ -37,7 +39,8 @@ type ObjectFilter struct {
 
 // IsZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) IsZero() bool {
-	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
+	return !f.Tapped && !f.Untapped &&
+		f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
 		f.Colors == 0 && f.ExcludedColors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && !f.Goaded && f.Controller == playerFilterAny && f.Where == nil
 }
 
@@ -58,6 +61,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
 		f.Attacking && !v.Attacking(o.ID),
 		f.Goaded && !v.Goaded(o.ID),
+		f.Tapped && (o.Zone != ZoneBattlefield || !o.Tapped), f.Untapped && (o.Zone != ZoneBattlefield || o.Tapped), // 110.5d
 		!f.Controller.Matches(v, o.Controller):
 		return false
 	default:

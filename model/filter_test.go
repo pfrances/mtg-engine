@@ -151,3 +151,37 @@ func TestRule701_15b_AFilterOfGoadedCreaturesIsNotTheZeroValue(t *testing.T) {
 		t.Errorf("IsZero() of a filter of goaded objects = true, want false")
 	}
 }
+
+// TestRule110_5d_OnlyAPermanentIsTappedOrUntapped checks 110.5, 110.5d, 614.12: "tapped" and "untapped" each keep a permanent with that status, and no card or spell elsewhere,
+// which has none. A permanent about to enter is read as it would be on the battlefield, though it is still a card.
+func TestRule110_5d_OnlyAPermanentIsTappedOrUntapped(t *testing.T) {
+	t.Parallel()
+
+	tapped := model.Object{ID: 1, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield, Tapped: true}
+	untapped := model.Object{ID: 2, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield}
+	card := model.Object{ID: 3, Kind: model.ObjectKindCard, Zone: model.ZoneGraveyard}
+	spell := model.Object{ID: 4, Kind: model.ObjectKindSpell, Zone: model.ZoneStack}
+	entering := model.Object{ID: 5, Kind: model.ObjectKindCard, Zone: model.ZoneBattlefield}
+	tests := []struct {
+		name                                    string
+		filter                                  model.ObjectFilter
+		tapped, untapped, card, spell, entering bool
+	}{
+		{name: "tapped", filter: model.ObjectFilter{Tapped: true}, tapped: true},
+		{name: "untapped", filter: model.ObjectFilter{Untapped: true}, untapped: true, entering: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for o, want := range map[*model.Object]bool{&tapped: tc.tapped, &untapped: tc.untapped, &card: tc.card, &spell: tc.spell, &entering: tc.entering} {
+				if got := tc.filter.Matches(watching{}, *o); got != want {
+					t.Errorf("Matches(object %d) = %t, want %t", o.ID, got, want)
+				}
+			}
+			if tc.filter.IsZero() {
+				t.Error("IsZero() = true, want false")
+			}
+		})
+	}
+}

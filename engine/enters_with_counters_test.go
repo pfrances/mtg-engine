@@ -236,6 +236,32 @@ func TestRule614_12_APermanentAsItWouldExistHasWhatItsCountersGiveIt(t *testing.
 	}
 }
 
+// TestRule614_12_AnUntappedCreatureAboutToEnterIsOneAsItWouldBeThere checks 614.12, 110.5b: with "Untapped creatures are Bears in addition to their other types",
+// a Hatchling would be an untapped Bear on the battlefield, so it enters with the time counter each Bear enters with.
+func TestRule614_12_AnUntappedCreatureAboutToEnterIsOneAsItWouldBeThere(t *testing.T) {
+	t.Parallel()
+
+	den := model.Permanent(model.CopiableValues{Name: "Den", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+		model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Untapped: true}},
+			Mods:    []model.Mod{model.AddSubtypes{Subtypes: model.ListOf("Bear")}},
+		}},
+	}})
+	hatchling := model.Permanent(model.CopiableValues{Name: "Hatchling", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
+	keeper := timeKeeper(func(o model.Object) bool { return o.Subtypes.Has("Bear") })
+	cfg := engine.Config{Catalog: mustCatalog(t, hatchling, keeper, den)}
+	s := startInMainPhase(engine.Permanent{Card: "Keeper"}, engine.Permanent{Card: "Den"})
+	s.Players[0].Hand = []string{"Hatchling"}
+	g := mustStartAt(t, cfg, s)
+
+	mustCastWith(t, g, 0, "Hatchling", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if got := g.Counters(permanentNamed(g, 0, "Hatchling"), model.CounterKindTime); got != 1 {
+		t.Errorf("time counters on the Hatchling = %d, want 1", got)
+	}
+}
+
 // timeKeeper is a creature "Each other creature that applies enters with a time counter on it".
 func timeKeeper(applies func(model.Object) bool) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{Name: "Keeper", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: []model.Ability{

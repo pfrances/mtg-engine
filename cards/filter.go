@@ -297,7 +297,8 @@ func isKlingonOrWarrior(o model.Object) bool {
 
 // tapped is "tapped" and what the filter says (110.5).
 func tapped(f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.Tapped })
+	f.Tapped = true
+	return f
 }
 
 // withTheGreatestPowerAmongTheirs is what the filter says, "with the greatest power among [those] they control".
