@@ -119,10 +119,19 @@ func TestTodosCiteAnIssue(t *testing.T) {
 	})
 }
 
-// issueState asks the tracker, through gh, the state of an issue of the repository gh runs in, "open" or "closed".
-func issueState(n int) (string, error) {
+// issueStates asks the tracker, through gh, the state of issues of the repository gh runs in, "open" or "closed", each one once.
+type issueStates map[int]string
+
+func (s issueStates) state(n int) (string, error) {
+	if state, ok := s[n]; ok {
+		return state, nil
+	}
 	out, err := exec.Command("gh", "api", fmt.Sprintf("repos/{owner}/{repo}/issues/%d", n), "--jq", ".state").Output()
-	return strings.TrimSpace(string(out)), err
+	if err != nil {
+		return "", err
+	}
+	s[n] = strings.TrimSpace(string(out))
+	return s[n], nil
 }
 
 // TestTodosCiteAnOpenIssue fails on a TODO that cites an issue that has closed (#283).
@@ -132,20 +141,16 @@ func TestTodosCiteAnOpenIssue(t *testing.T) {
 	if os.Getenv("MTG_CHECK_TRACKER") == "" {
 		t.Skip("MTG_CHECK_TRACKER is not set: the check asks the tracker through gh")
 	}
-	states := map[int]string{}
+	states := issueStates{}
 	goLines(t, func(path string, number int, line string) {
 		n, ok := citedIssue(line)
 		if !ok {
 			return
 		}
-		state, seen := states[n]
-		if !seen {
-			var err error
-			if state, err = issueState(n); err != nil {
-				t.Errorf("%s:%d: the state of issue #%d: %v", path, number, n, err)
-				return
-			}
-			states[n] = state
+		state, err := states.state(n)
+		if err != nil {
+			t.Errorf("%s:%d: the state of issue #%d: %v", path, number, n, err)
+			return
 		}
 		if state != "open" {
 			t.Errorf("%s:%d: the TODO cites issue #%d, which is %s: %s", path, number, n, state, strings.TrimSpace(line))

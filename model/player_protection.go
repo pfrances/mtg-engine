@@ -23,7 +23,7 @@ func (r PlayerProtection) Protects(v View, p PlayerID, source ObjectID) bool {
 // check returns why the rule's quality isn't one, if it isn't.
 func (r PlayerProtection) check() error {
 	if !isQuality(r.Quality) {
-		return errors.New("a player's protection from what isn't a quality") // 702.16a
+		return errors.New("a player's protection from what isn't a quality (#439)") // 702.16a
 	}
 	return nil
 }
