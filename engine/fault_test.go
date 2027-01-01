@@ -67,6 +67,7 @@ func TestFaultOfWhatCantBeCreated(t *testing.T) {
 	for name, create := range map[string]func(model.Ctx) []model.ObjectID{
 		"tokens":          func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokens(token, 1) },
 		"tokens for each": func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensForEach(token, 1, ctx.You()) },
+		"tokens by name":  func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensByName(token, 1) },
 		"a replacement's token": func(ctx model.Ctx) []model.ObjectID { // as the spell is put into the graveyard
 			ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },

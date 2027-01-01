@@ -579,7 +579,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 
 	taken := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
 	engine.PutCounters(g, taken, model.CounterKindPlusOnePlusOne, 2)
-	token := engine.PutTokenOntoBattlefield(g, 1, "Grizzly Bears")
+	token := engine.PutTokenCopyOntoBattlefield(g, 1, "Grizzly Bears")
 	gone := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.ExilePermanent(g, gone)
 	inGraveyard := g.Graveyard(0)[0] // the Probe

@@ -656,7 +656,11 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	return r.createTokens(how, zonechange.NewTokens(def, p, n, how))
 }
 
-// compileToken returns the definition of the token, ok unless it isn't one the engine can play ([model.OracleCard.Check]), which the game keeps as its fault.
+func (r *resolution) CreateTokensByName(card *model.OracleCard, n int) []model.ObjectID {
+	return r.CreateTokens(card, n)
+}
+
+// compileToken returns the definition of the token, ok unless none can be created of it ([zonechange.CompileToken]), which the game keeps as its fault.
 func (r *resolution) compileToken(token *model.OracleCard) (def *cardtext.Entry, ok bool) {
 	def, err := zonechange.CompileToken(token)
 	if err != nil {

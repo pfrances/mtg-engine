@@ -357,6 +357,7 @@ type Ctx interface {
 	// CreateTokens has you create n tokens defined by the card (111.1, 111.3), all at once, and returns those that entered. The replacement effects of the creation
 	// apply first (614.16), so more than n may be created and returned. Each enters the battlefield under your control, as a permanent that is owned by you (111.2),
 	// through every replacement effect that applies to its entering (701.7b); one such an effect puts elsewhere is created there (614.6).
+	// Of an instant or sorcery card no token is created (111.5), which the game keeps as its fault.
 	CreateTokens(token *OracleCard, n int) []ObjectID
 	// CreateTokensFor is [Ctx.CreateTokens] for the player in your place: "its controller creates a token". One who has left the game creates none (800.4b).
 	CreateTokensFor(p PlayerID, token *OracleCard, n int) []ObjectID
@@ -366,6 +367,10 @@ type Ctx interface {
 	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
 	// the one [ControlOf] names, you otherwise (111.2).
 	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID
+	// CreateTokensByName has you create n tokens by name, with no other characteristic defined: "create a Gingerbrute token". Each has the characteristics
+	// of the card with that name in the Oracle card reference, which card is (111.11), and no color identity, as a token is no card (108.2b).
+	// They are created as [Ctx.CreateTokens] creates its own.
+	CreateTokensByName(card *OracleCard, n int) []ObjectID
 	// CreateTokenCopies has each of the players, or you if none is named, create a token that's a copy of the object (707.2, 111.3), all at once, and returns those
 	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
 	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).

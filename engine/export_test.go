@@ -165,9 +165,21 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller model.PlayerID, name s
 }
 
 // PutTokenOntoBattlefield puts a token that is as the named card onto the battlefield under the player's control, as an effect would create it (111.1), and returns the permanent it is.
+// TODO(#262): take the token's definition: the tests name the Treasure token here, and put it in their catalog as a card.
 func PutTokenOntoBattlefield(g *Game, p model.PlayerID, name string) model.ObjectID {
+	return putToken(g, p, mustLookupCard(g, name))
+}
+
+// PutTokenCopyOntoBattlefield puts a token that is a copy of the named card onto the battlefield under the player's control, with the card's copiable values
+// (707.2), and returns the permanent it is.
+func PutTokenCopyOntoBattlefield(g *Game, p model.PlayerID, name string) model.ObjectID {
+	return putToken(g, p, cardtext.CompileCopy(mustLookupCard(g, name).Face.CopiableValues))
+}
+
+// putToken puts a token of the definition onto the battlefield under the player's control, whose entering is recorded.
+func putToken(g *Game, p model.PlayerID, def *cardtext.Entry) model.ObjectID {
 	setUp(g)
-	c := g.world.Objects.NewCard(mustLookupCard(g, name), p, false)
+	c := g.world.Objects.NewCard(def, p, false)
 	g.world.Objects.MarkToken(c)
 	id := zonechange.PutCard(&g.world, c, model.ZoneBattlefield, p)
 	g.world.Record(model.EnteredZone{Object: id, To: model.ZoneBattlefield}, (*asks)(g))
