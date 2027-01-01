@@ -55,7 +55,7 @@ var ErrSummoningSick = errors.New("creature hasn't been under its controller's c
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
 // What they could tap is searched for with the payment ([payableNaming]); what they could sacrifice, return, discard or choose is tried in turn, another only once the payment has disqualified one.
 func canAfford(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
-	pay = offeringArtifacts(w, p, pay)
+	pay = offeringHelpers(w, p, pay)
 	cost := pay.Cost()
 	if !namesSomething(cost) {
 		return canPayNaming(w, g, p, id, pay, x, sources) == nil
@@ -198,9 +198,11 @@ func countersAmong(w *world.State, g Asks, p model.PlayerID, source model.Object
 	return slices.DeleteFunc(options, func(o choices.Option) bool { return o.Counter != cost.Kind })
 }
 
-// PaySpellCost has player p pay the total cost of the spell, as [PayCost] does, and notes on it the colors of the mana spent (601.2h).
+// PaySpellCost has player p pay the total cost of the spell, as [PayCost] does, and notes on it the colors of the mana spent (601.2h)
+// and the creatures that convoked it (702.51c).
 func PaySpellCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	w.Objects.SetColorsSpent(id, PayCost(w, g, p, id, pay, x))
+	w.Objects.SetConvoked(id, pay.Convoked())
 }
 
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
@@ -279,9 +281,9 @@ func spendMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, m mo
 	// The pool loses mana between what reads the game as it is spent, so each of those reads is told first (613.4c).
 	told := func() { w.Layers.ChangedIfRead(layers.ManaPools) }
 	w.Players.SpendMana(p, m, players.Spending{
-		Allows: func(t model.ManaTerms) bool {
+		Allows: func(t model.ManaTerms, source model.ObjectID) bool {
 			told()
-			return allows(w, p, t, use)
+			return allows(w, p, source, t, use)
 		},
 		Triggers: func(r *model.ManaRider, source model.ObjectID) bool {
 			told()

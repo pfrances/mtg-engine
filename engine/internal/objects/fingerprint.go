@@ -258,5 +258,9 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 		w.Text("spent")
 		w.Num(int(r.ColorsSpent))
 	}
+	if len(r.Convoked) != 0 { // only for a spell creatures convoked
+		w.Text("convoked")
+		w.ObjectIDs(r.Convoked)
+	}
 	w.ZoneChangeReplacements(r.Replacements)
 }

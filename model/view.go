@@ -123,13 +123,17 @@ type Fighters struct{ One, Other ObjectID }
 
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
 // Every choice made during the resolution is made through it.
-// Once the resolution is over, a Ctx a card kept acts on nothing and sees nothing of the game: it answers only what is the resolution's own, You, Source, SourceBecame, X and Paid.
+// Once the resolution is over, a Ctx a card kept acts on nothing and sees nothing of the game: it answers only what is the resolution's own, You, Source, SourceBecame, X, Paid and Convoked.
 type Ctx interface {
 	View
 
 	// Blockers returns the creatures still blocking the attacking creature, in the order they were declared (509.1a, 506.4): none for a creature that isn't attacking.
 	// It is not on [View], which what the layers make of the objects is read through: combat changes without them.
 	Blockers(attacker ObjectID) []ObjectID
+
+	// Convoked returns the creatures tapped to pay mana of the spell with convoke that resolves (702.51c), in the order its caster chose them: those of the original for a copy of it
+	// (707.10), and none for an ability.
+	Convoked() []ObjectID
 
 	// ParameterizedKeywords returns the static keyword abilities with a parameter the object has (702.1), each instance, for "the same is true for landwalk, protection".
 	ParameterizedKeywords(id ObjectID) []ParameterizedKeyword

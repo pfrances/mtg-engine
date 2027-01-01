@@ -395,6 +395,11 @@ func (t *Table) SetTriggered(id model.ObjectID, triggering *model.Triggering, at
 // SetColorsSpent notes the colors of the mana spent to cast the spell (601.2h).
 func (t *Table) SetColorsSpent(id model.ObjectID, c model.Colors) { t.byID[id].cast.ColorsSpent = c }
 
+// SetConvoked notes the creatures that convoked the spell (702.51c).
+func (t *Table) SetConvoked(id model.ObjectID, creatures []model.ObjectID) {
+	t.byID[id].cast.Convoked = creatures
+}
+
 // SetSourceTurnedOver sets the number of transformations the ability on the stack counts its source's from (701.27g).
 func (t *Table) SetSourceTurnedOver(id model.ObjectID, n int) { t.byID[id].sourceTurnedOver = n }
 

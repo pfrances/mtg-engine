@@ -178,6 +178,7 @@ func generatedNames() []string {
 		"Cinder Glade",
 		"Class-4 Tactical Cube",
 		"Cleansing Nova",
+		"Clever Concealment",
 		"Clifftop Lookout",
 		"Clifftop Retreat",
 		"Close Encounter",
@@ -554,6 +555,7 @@ func generatedNames() []string {
 		"Lathliss, Dragon Queen",
 		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
+		"Lethal Scheme",
 		"Leyline Tyrant",
 		"Leyline of Sanctity",
 		"Library of Leng",
@@ -828,6 +830,7 @@ func generatedNames() []string {
 		"Search the Premises",
 		"Seaside Citadel",
 		"Seat of the Synod",
+		"Secluded Courtyard",
 		"Secluded Steppe",
 		"Secret Rendezvous",
 		"Secure the Wastes",
@@ -1062,6 +1065,7 @@ func generatedNames() []string {
 		"Ultron, Unlimited",
 		"Umbral Expanse",
 		"Uncharted Haven",
+		"Unclaimed Territory",
 		"Undead Augur",
 		"Undead Butler",
 		"Undead Warchief",
@@ -2457,6 +2461,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments."}, true
+	case "Clever Concealment":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Clever Concealment",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nAny number of target nonland permanents you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)"}, true
 	case "Clifftop Lookout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Clifftop Lookout",
@@ -5335,6 +5345,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Lethal Scheme":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lethal Scheme",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nDestroy target creature or planeswalker. Each creature that convoked this spell connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)"}, true
 	case "Leyline Tyrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Leyline Tyrant",
@@ -7441,6 +7457,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Seat of the Synod",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "{T}: Add {U}."}, true
+	case "Secluded Courtyard":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Secluded Courtyard",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type."}, true
 	case "Secluded Steppe":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Secluded Steppe",
@@ -9217,6 +9238,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Uncharted Haven",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color."}, true
+	case "Unclaimed Territory":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Unclaimed Territory",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type."}, true
 	case "Undead Augur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Undead Augur",
@@ -11049,6 +11075,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Cleansing Nova"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Clever Concealment":
+		return printed{
+			Name: "Clever Concealment", Layout: "normal",
+			Faces:         []string{"Clever Concealment"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Convoke"},
 		}, true
 	case "Clifftop Lookout":
 		return printed{
@@ -13752,6 +13786,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Lethal Scheme":
+		return printed{
+			Name: "Lethal Scheme", Layout: "normal",
+			Faces:         []string{"Lethal Scheme"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Connive", "Convoke"},
+		}, true
 	case "Leyline Tyrant":
 		return printed{
 			Name: "Leyline Tyrant", Layout: "normal",
@@ -15719,6 +15761,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Seat of the Synod"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Secluded Courtyard":
+		return printed{
+			Name: "Secluded Courtyard", Layout: "normal",
+			Faces: []string{"Secluded Courtyard"},
+		}, true
 	case "Secluded Steppe":
 		return printed{
 			Name: "Secluded Steppe", Layout: "normal",
@@ -17414,6 +17461,11 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Uncharted Haven", Layout: "normal",
 			Faces: []string{"Uncharted Haven"},
+		}, true
+	case "Unclaimed Territory":
+		return printed{
+			Name: "Unclaimed Territory", Layout: "normal",
+			Faces: []string{"Unclaimed Territory"},
 		}, true
 	case "Undead Augur":
 		return printed{

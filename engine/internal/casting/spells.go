@@ -415,8 +415,8 @@ func (c *Casting) valuesOfX(w *world.State, g Asks, cc *castCtx, proposal spellc
 			affords, mana = g.AffordingUpTo(cc.p)
 		}
 		most := mana
-		if spell.Keywords.Has(model.KeywordImprovise) {
-			most += len(g.ImprovisableArtifacts(cc.p)) // 702.126a: each pays a generic mana too
+		if tapping := payment.TappingOf(spell.Keywords); tapping != (payment.Tapping{}) {
+			most += len(g.Helpers(cc.p, tapping)) // 702.51a, 702.126a: each pays a generic mana too
 		}
 		ceiling := pricing.XCeiling(total, most, c.reductions(w, cc, cand), rules.PayableLife(w, w.Players, cc.p))
 		values = append(values, pricing.PayableValues(cand.xs, ceiling, func(x int) bool {
@@ -572,8 +572,8 @@ func (c *Casting) casting(w *world.State, cc *castCtx, cand candidate) model.Ann
 // The cost is that of the spell ([Casting.costToCast]), which restrictions on spending mana read (106.6).
 func (c *Casting) payable(w *world.State, cc *castCtx, cost model.Cost, spell *model.Object, cand candidate) payment.Payment {
 	pay := payment.Of(cost, cand.permission.Mod.Spend.Or(rules.Spending(c.rules(w, cc).spends, cc.p))).For(model.ManaUse{Spell: spell})
-	if spell.Keywords.Has(model.KeywordImprovise) {
-		return pay.Improvising() // 702.126a-b
+	if tapping := payment.TappingOf(spell.Keywords); tapping != (payment.Tapping{}) {
+		return pay.Tapping(tapping) // 702.51a-b, 702.126a-b
 	}
 	return pay
 }

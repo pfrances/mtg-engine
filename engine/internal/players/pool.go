@@ -20,7 +20,7 @@ type termedMana struct {
 
 // Spending is what says how mana with terms is spent on a cost.
 type Spending struct {
-	Allows   func(model.ManaTerms) bool                               // whether it may be spent on it (106.6)
+	Allows   func(model.ManaTerms, model.ObjectID) bool               // whether it may be spent on it (106.6)
 	Triggers func(rider *model.ManaRider, source model.ObjectID) bool // whether spending it on it triggers its rider
 	Fire     func(rider *model.ManaRider, source model.ObjectID)      // triggers the rider, as its mana is spent
 	Grants   func(grant *model.ManaGrant, source model.ObjectID) bool // whether spending it on it grants something (106.6)
@@ -52,11 +52,11 @@ func (mp *pool) add(mana model.Mana, terms model.ManaTerms, source model.ObjectI
 	mp.termed = append(mp.termed, termedMana{mana: mana, terms: terms, source: source})
 }
 
-// spendable returns the mana in the pool that may be spent: that with no terms, and that with terms spends accepts.
-func (mp *pool) spendable(spends func(model.ManaTerms) bool) model.Mana {
+// spendable returns the mana in the pool that may be spent: that with no terms, and that with terms spends accepts, which is told its source.
+func (mp *pool) spendable(spends func(model.ManaTerms, model.ObjectID) bool) model.Mana {
 	mana := mp.plain
 	for _, t := range mp.termed {
-		if spends(t.terms) {
+		if spends(t.terms, t.source) {
 			mana.Add(t.mana)
 		}
 	}
@@ -68,7 +68,7 @@ func (mp *pool) spendable(spends func(model.ManaTerms) bool) model.Mana {
 func (mp *pool) spend(mana model.Mana, spending Spending) {
 	does := func(t *termedMana) bool { return spending.triggers(t) || spending.grants(t) }
 	for color, n := range mana {
-		n = mp.takeTermed(color, n, spending, func(t *termedMana) bool { return t.terms.Only != nil && spending.Allows(t.terms) })
+		n = mp.takeTermed(color, n, spending, func(t *termedMana) bool { return t.terms.Only != nil && spending.Allows(t.terms, t.source) })
 		n = mp.takeTermed(color, n, spending, does)
 		plain := min(n, mp.plain[color])
 		mp.plain[color] -= plain

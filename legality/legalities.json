@@ -1699,6 +1699,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Clever Concealment": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Clifftop Lookout": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5459,6 +5469,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lethal Scheme": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Leyline Tyrant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8199,6 +8219,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Secluded Courtyard": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Secluded Steppe": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10537,6 +10567,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Unclaimed Territory": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Undead Augur": {

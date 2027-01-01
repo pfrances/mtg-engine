@@ -186,8 +186,8 @@ func (ps Players) AddMana(p model.PlayerID, mana model.Mana, terms model.ManaTer
 	ps[p].pool.add(mana, terms, source)
 }
 
-// SpendablePool returns the mana in the player's mana pool that they may spend on a cost: spends says whether mana with those terms may be (106.6).
-func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms) bool) model.Mana {
+// SpendablePool returns the mana in the player's mana pool that they may spend on a cost: spends says whether mana with those terms, from that source, may be (106.6).
+func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms, model.ObjectID) bool) model.Mana {
 	return ps[p].pool.spendable(spends)
 }
 

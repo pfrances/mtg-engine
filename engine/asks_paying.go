@@ -54,6 +54,6 @@ func (g *asks) CommanderIdentity(p model.PlayerID) (colors model.Colors, defined
 	return paying.CommanderIdentity(&g.world, p)
 }
 
-func (g *asks) ImprovisableArtifacts(p model.PlayerID) []model.ObjectID {
-	return paying.ImprovisableArtifacts(&g.world, p)
+func (g *asks) Helpers(p model.PlayerID, t payment.Tapping) []payment.Helper {
+	return paying.Helpers(&g.world, p, t)
 }

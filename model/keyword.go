@@ -99,6 +99,8 @@ const (
 	KeywordDethrone
 	// KeywordImprovise is improvise (702.126a): a static ability of a spell, whose caster may tap artifacts to pay its generic mana. A second instance adds nothing (702.126c).
 	KeywordImprovise
+	// KeywordConvoke is convoke (702.51a): a static ability of a spell, whose caster may tap creatures to pay its mana. A second instance adds nothing (702.51d).
+	KeywordConvoke
 	// KeywordMorph is "Morph [cost]" (702.37a), a static ability with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
 	KeywordMorph
 )
@@ -203,7 +205,7 @@ func RulesOfKeyword(k Keyword) []ScopedRulesMod {
 	case KeywordFear:
 		return fearRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise, KeywordMorph:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise, KeywordConvoke, KeywordMorph:
 	}
 	return nil
 }

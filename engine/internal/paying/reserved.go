@@ -72,7 +72,7 @@ func markReserved(w *world.State, p model.PlayerID, sources []manaSource) {
 		}
 		options := slices.Clone(sources[i].options)
 		for j, o := range options {
-			allows := func(use model.ManaUse) bool { return allows(w, p, *o.terms, use) }
+			allows := func(use model.ManaUse) bool { return allows(w, p, sources[i].id, *o.terms, use) }
 			options[j].reserved = o.terms != nil && o.life == 0 && !slices.ContainsFunc(asking, allows)
 		}
 		sources[i].options = options

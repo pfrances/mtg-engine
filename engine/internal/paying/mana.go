@@ -183,7 +183,7 @@ func usableSources(w *world.State, p model.PlayerID, sources []manaSource, id mo
 			continue
 		}
 		leaves := slices.Contains(sacrificed, s.id) || slices.Contains(returned, s.id)
-		refused := func(o manaOption) bool { return o.terms != nil && !allows(w, p, *o.terms, pay.Use()) }
+		refused := func(o manaOption) bool { return o.terms != nil && !allows(w, p, s.id, *o.terms, pay.Use()) }
 		changed := func(o manaOption) bool { return leaves && o.sacrifice || refused(o) }
 		if slices.ContainsFunc(s.options, changed) {
 			var options []manaOption // a new list: the source's is the caller's
@@ -205,14 +205,14 @@ func usableSources(w *world.State, p model.PlayerID, sources []manaSource, id mo
 	return usable
 }
 
-// allows reports whether player p may spend mana with those terms on the use (106.6).
-func allows(w *world.State, p model.PlayerID, terms model.ManaTerms, use model.ManaUse) bool {
-	return terms.Allows(w.View(0, p), use)
+// allows reports whether player p may spend mana with those terms, from that source, on the use (106.6).
+func allows(w *world.State, p model.PlayerID, source model.ObjectID, terms model.ManaTerms, use model.ManaUse) bool {
+	return terms.Allows(w.View(source, p), use)
 }
 
 // spendablePool returns the mana in player p's pool that they may spend on the use (106.6).
 func spendablePool(w *world.State, p model.PlayerID, use model.ManaUse) model.Mana {
-	return w.Players.SpendablePool(p, func(t model.ManaTerms) bool { return allows(w, p, t, use) })
+	return w.Players.SpendablePool(p, func(t model.ManaTerms, source model.ObjectID) bool { return allows(w, p, source, t, use) })
 }
 
 // sacrificedForMana returns 1 if one of the sources is the permanent and a mana ability of it sacrifices it, and 0 otherwise.
@@ -416,7 +416,7 @@ func canPayAnyWay(pool funds, pay payment.Payment, x int, allows allowance, sour
 		}
 	}
 	due := pay.Life(x)
-	return (due <= 0 || allows.life >= due) && canPayImprovising(pool, pay.Mana(x), allows.keeping(due), sources, limit, pay.Improvisable())
+	return (due <= 0 || allows.life >= due) && canPayTapping(pool, pay, x, allows.keeping(due), sources, limit)
 }
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).

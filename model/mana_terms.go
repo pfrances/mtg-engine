@@ -4,7 +4,7 @@ package model
 type ManaTerms struct {
 	// UntilEndOfTurn is "until end of turn, you don't lose this mana as steps and phases end": it stays until the cleanup step ends it (514.2).
 	UntilEndOfTurn bool
-	// Only is "spend this mana only to ...": it reports whether the mana may be spent on the use, the view being that of the player whose pool holds it; nil lets it be spent on anything.
+	// Only is "spend this mana only to ...": it reports whether the mana may be spent on the use, the view being that of the player whose pool holds it and of the mana's source, whose choices it may read (607.2d); nil lets it be spent on anything.
 	Only func(v View, use ManaUse) bool
 	// Spent is "when that mana is spent to ...": nil for none.
 	Spent *ManaRider
@@ -12,7 +12,7 @@ type ManaTerms struct {
 	Grant *ManaGrant
 }
 
-// Allows reports whether the mana may be spent on the use, the view being that of the player whose pool holds it (106.6).
+// Allows reports whether the mana may be spent on the use (106.6), the view being the one [ManaTerms.Only] asks for.
 func (t ManaTerms) Allows(v View, use ManaUse) bool { return t.Only == nil || t.Only(v, use) }
 
 // IsZero reports whether there are none.
