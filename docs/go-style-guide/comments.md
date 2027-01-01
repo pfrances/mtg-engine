@@ -60,6 +60,8 @@ Some breaks are [godoc grammar](https://go.dev/doc/comment#syntax), so they hold
 
 **A TODO carries the issue that tracks it:** `// TODO(#123): drop the fallback once the parser lands.` A TODO marks either work deferred because its scope is too big for here, or something unrelated spotted in passing. Both want an issue (or a PR), so both get one. A bare `// TODO:` with no reference rots and is not used; `TestTodosCiteAnIssue` in `scripts` fails on one, but does not see an issue that has since closed (#283). (The `MARKER(uid)` note form is godoc's; here the `uid` is the issue number.)
 
+**So does a rejection of an engine limit.** An error of `model` or of `engine/catalog.go` that refuses what the rules allow, because the engine can't play it yet, ends its message with the open issue that would lift it, `... (#123)`; one that refuses what the rules forbid cites none. `TestLimitsCiteAnOpenIssue` in `scripts` fails daily on a cited issue that has closed (#114); it can't tell a limit that cites none, which review does.
+
 ## Deprecated
 
 **Change the symbol and fix every call site in the same change, instead of marking it `Deprecated:`.** Deprecation is a library mechanism that gives consumers you don't control a grace period. This repo controls every caller, and the compiler and tests list them all. The one exception is an internal migration too large for a single PR: the old symbol is marked while call sites move across several PRs, so no new caller appears. When used, the marker names the replacement (a doc link if accessible) and the issue tracking the migration.

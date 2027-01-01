@@ -95,14 +95,14 @@ func (c Cost) Plus(d Cost) (Cost, error) {
 	for _, part := range [...]Cost{c, d} {
 		if part.actsAsAnAbility() {
 			return Cost{}, errors.New("a cost of a spell that discards the card, or taps, sacrifices or puts counters on or removes them from the permanent whose ability it would be," +
-				" or that removes counters from among permanents, taps them for their total power or counts the life to pay, which the engine doesn't have a spell pay") // 602.1b, 118.8
+				" or that removes counters from among permanents, taps them for their total power or counts the life to pay, which the engine doesn't have a spell pay (#158)") // 602.1b, 118.8
 		}
 		if err := part.checkNamed(); err != nil {
 			return Cost{}, err
 		}
 	}
 	if c.partsToName() > 0 && d.partsToName() > 0 {
-		return Cost{}, errors.New("two costs of a spell that each have objects to name") // 601.2b, 601.2f
+		return Cost{}, errors.New("two costs of a spell that each have objects to name (#158)") // 601.2b, 601.2f
 	}
 	sum := c
 	sum.Mana = c.Mana.Plus(d.Mana)
@@ -139,7 +139,7 @@ func (c Cost) checkNamed() error {
 		return errors.New("a cost that taps permanents for their power without saying which, or how much")
 	}
 	if c.partsToName() > 1 {
-		return errors.New("a cost with two parts to name, of those that tap, sacrifice, return, discard or choose an object")
+		return errors.New("a cost with two parts to name, of those that tap, sacrifice, return, discard or choose an object (#158)")
 	}
 	return nil
 }

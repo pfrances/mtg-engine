@@ -1,7 +1,8 @@
 name: TODOs
 
-# Fails when a TODO in a Go file cites an issue that has closed (TestTodosCiteAnOpenIssue in scripts/todo_test.go, #283).
-# The test asks the tracker through gh, so `task test` skips it and this daily run does it.
+# Fails when a TODO in a Go file cites an issue that has closed (TestTodosCiteAnOpenIssue in scripts/todo_test.go, #283),
+# or a rejection of an engine limit does (TestLimitsCiteAnOpenIssue in scripts/limit_test.go, #114).
+# The tests ask the tracker through gh, so `task test` skips them and this daily run does them.
 
 on:
   schedule:
@@ -25,5 +26,5 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Check the issues the TODOs cite
-        run: go test -run '^TestTodosCiteAnOpenIssue$' ./scripts
+      - name: Check the issues the TODOs and the rejections cite
+        run: go test -run '^Test(Todos|Limits)CiteAnOpenIssue$' ./scripts

@@ -144,7 +144,7 @@ func (r CantGetCounters) About(v View, p PlayerID) bool { return r.Players.Match
 
 func (r CantGetCounters) check() error {
 	if r.Kind == 0 {
-		return errors.New("a rule about counters a player can't get without their kind") // 122.1
+		return errors.New("a rule about counters a player can't get without their kind (#713)") // 122.1
 	}
 	return nil
 }

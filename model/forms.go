@@ -109,7 +109,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 		c.forms = append(c.forms, CastForm{Form: FormFused, Values: both})
 	}
 	if !l.fits(FormLeftHalf) || !r.fits(FormRightHalf) {
-		c.err = errors.New("a split card with a half that isn't an instant or sorcery")
+		c.err = errors.New("a split card with a half that isn't an instant or sorcery (#209)")
 	}
 	return c
 }

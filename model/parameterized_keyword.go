@@ -59,7 +59,7 @@ func (k ParameterizedKeyword) check() error {
 		k.Keyword == KeywordLandwalk && k.N == 0 && k.From == 0 && k.Quality != nil && isQuality(*k.Quality) && k.Quality.Types == NewTypeSet(CardTypeLand): // another card type is said through Where
 		return nil
 	default:
-		return errors.New("a keyword with a parameter that isn't toxic N, hexproof from colors, landwalk for a land, protection from a quality, suspend N—cost or morph cost") // 702.1
+		return errors.New("a keyword with a parameter that isn't toxic N, hexproof from colors, landwalk for a land, protection from a quality, suspend N—cost or morph cost (#439)") // 702.1
 	}
 }
 

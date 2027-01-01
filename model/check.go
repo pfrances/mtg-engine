@@ -40,7 +40,7 @@ func (v *CopiableValues) check() error {
 		return errors.New("the card types don't fit: an instant or sorcery can't be a permanent, and any other card is one") // 110.4, 308.1
 	}
 	if v.Types.Has(CardTypeInstant) && v.Types.Has(CardTypeSorcery) {
-		return errors.New("both an instant and a sorcery")
+		return errors.New("both an instant and a sorcery (#704)")
 	}
 	if v.isSpell && v.MayBeginOnBattlefield {
 		return errors.New("an instant or sorcery that begins the game on the battlefield") // 103.6a, 110.4
@@ -138,7 +138,7 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 	slices.Sort(kinds)
 	if len(slices.Compact(kinds)) != len(kinds) {
 		// TODO(#185): castState finds what the spell becomes by the kind of the cost its way names; lifting this limit means naming the cost by more than its kind.
-		return errors.New("two alternative costs of one kind on a face, which the engine tells apart by kind")
+		return errors.New("two alternative costs of one kind on a face, which the engine tells apart by kind (#185)")
 	}
 	return nil
 }
@@ -164,7 +164,7 @@ func (v *CopiableValues) checkAbilities() error {
 			}
 		case ParameterizedKeyword:
 			if a.Keyword == KeywordSuspend && v.Types.Has(CardTypeCreature) {
-				return errors.New("a creature with suspend, whose spell would have haste, which isn't built") // 702.62a
+				return errors.New("a creature with suspend, whose spell would have haste, which isn't built (#705)") // 702.62a
 			}
 			if err := v.checkMorph(a); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
@@ -191,9 +191,9 @@ func (v *CopiableValues) checkMorph(k ParameterizedKeyword) error {
 	case k.Keyword != KeywordMorph:
 		return nil
 	case !v.Types.Has(CardTypeCreature) || v.Types.Has(CardTypeLand):
-		return errors.New("morph on a face that isn't a nonland creature's, which isn't built") // 702.37a
+		return errors.New("morph on a face that isn't a nonland creature's, which isn't built (#706)") // 702.37a
 	case len(v.Own.Permissions)+len(v.Own.Prohibitions)+len(v.Own.AsThoughFlash)+len(v.Own.PlayLands) > 0:
-		return errors.New("morph on a face with casting rules of its own, which isn't built")
+		return errors.New("morph on a face with casting rules of its own, which isn't built (#706)")
 	}
 	return nil
 }
@@ -267,7 +267,7 @@ func (a ManaAbility) check() error {
 	rest.Tap, rest.SacrificeSelf, rest.Life = false, false, 0
 	rest.Mana.Generic, rest.Mana.Symbols, rest.Mana.Hybrid = 0, Mana{}, HybridMana{}
 	if rest != (Cost{}) || !a.Cost.Tap && !a.Cost.SacrificeSelf {
-		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both, with mana, but no {X} or Phyrexian mana, and life at most besides")
+		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both, with mana, but no {X} or Phyrexian mana, and life at most besides (#158)")
 	}
 	return nil
 }
@@ -322,7 +322,7 @@ func (c *Continuous) checkStatic() error {
 		return errors.New("a scope that is its source with zones, which it is in whatever zone the ability functions") // 113.6
 	}
 	if m.Filter.Goaded {
-		return errors.New("a modification in the layers of goaded creatures, which the layers can't tell") // 613.11
+		return errors.New("a modification in the layers of goaded creatures, which the layers can't tell (#707)") // 613.11
 	}
 	for _, m := range c.Mods {
 		if err := checkMod(m); err != nil {
@@ -332,7 +332,7 @@ func (c *Continuous) checkStatic() error {
 	for _, r := range c.Rules {
 		if _, goads := r.Mod.(Goaded); goads {
 			if m, ok := r.Scope.(Matching); ok && m.Filter.Goaded {
-				return errors.New("a goading of the goaded creatures, which would tell which creatures are goaded by itself")
+				return errors.New("a goading of the goaded creatures, which would tell which creatures are goaded by itself (#707)")
 			}
 		}
 		if err := checkStaticRule(r); err != nil {
@@ -355,7 +355,8 @@ func (c *Continuous) checkStatic() error {
 
 // checkDefining returns why the static ability can't be a characteristic-defining ability, if it can't (604.3a): it defines its own object's characteristics alone,
 // unconditionally, so its scope is This with no condition; it defines colors, subtypes, power or toughness only, so its modifications are [SetColors], [SetCreatureTypes] or [SetPT];
-// it functions everywhere (113.6a), so it says no zones. No card here has one that adds a color ([AddColors]), which is refused, nor does any engine part read a characteristic-defining ability's rules or replacement effects.
+// it functions everywhere (113.6a), so it says no zones. One that adds subtypes or colors ([AddSubtypes], [AddColors]) is refused: a card such as Planar Nexus is written with its land types on its type line,
+// which gives the same characteristics in every zone (604.3). Nor does any engine part read a characteristic-defining ability's rules or replacement effects.
 func (s Static) checkDefining() error {
 	m, _ := s.Effect.Objects.(Matching) // a scope that isn't one is rejected by [Continuous.checkStatic]
 	only := m.Filter
@@ -388,11 +389,11 @@ func (s Static) checkZones(usual ZoneSet) error {
 		return nil
 	}
 	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) && zones&^NewZoneSet(ZoneBattlefield, ZoneGraveyard) != 0 {
-		return errors.New("a static ability that functions in a zone other than the battlefield and graveyards and modifies other objects than its own") // 113.6b
+		return errors.New("a static ability that functions in a zone other than the battlefield and graveyards and modifies other objects than its own (#708)") // 113.6b
 	}
 	rulesElsewhere := len(s.Effect.Rules) > 0 && zones&^NewZoneSet(ZoneBattlefield, ZoneCommand) != 0
 	if rulesElsewhere || slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesOthers(r.Effect) }) {
-		return errors.New("a static ability that functions off the battlefield and the command zone with rules modifications, or off the battlefield with replacement effects that watch other objects than its own") // 113.6b
+		return errors.New("a static ability that functions off the battlefield and the command zone with rules modifications, or off the battlefield with replacement effects that watch other objects than its own (#708)") // 113.6b
 	}
 	return nil
 }
@@ -416,7 +417,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return err
 		}
 		if m.LeastMana != 0 {
-			return errors.New("a static ability that changes what spells cost with a least mana, which no spell card has yet") // 601.2f
+			return errors.New("a static ability that changes what spells cost with a least mana, which no spell card has yet (#709)") // 601.2f
 		}
 		return checkSaysWhatItCovers(r.Scope)
 	case ActivationCostEffect:
@@ -428,7 +429,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkPermanentScope(r.Scope)
 	case CantHaveCountersPut:
 		if m.Kind == 0 {
-			return errors.New("a rule about counters put without their kind") // 122.6
+			return errors.New("a rule about counters put without their kind (#713)") // 122.6
 		}
 		return checkPermanentScope(r.Scope)
 	case CantBeCountered:
@@ -459,7 +460,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return errors.New("a static ability's requirement to attack that names a player, which a card can't know") // 508.1d, 611.3a
 	case DamageCantBePrevented:
 		if r.Scope != nil {
-			return errors.New("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only") // 615.12, 609.7c
+			return errors.New("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only (#710)") // 615.12, 609.7c
 		}
 	case MinimumBlockers:
 		if m.N < 2 {
@@ -503,7 +504,7 @@ func checkPermanentScope(scope Scope) error {
 			return errors.New("a rule about permanents whose scope is its source with zones, which it is in whatever zone the ability functions") // 113.6
 		}
 		if s.Zones != 0 && s.Zones != NewZoneSet(ZoneBattlefield) {
-			return errors.New("a rule about permanents whose scope is in a zone other than the battlefield, which a static ability's scope is about") // 611.3a, 113.6
+			return errors.New("a rule about permanents whose scope is in a zone other than the battlefield, which a static ability's scope is about (#434)") // 611.3a, 113.6
 		}
 	case TheseObjects:
 		return errors.New("a static ability's rule about permanents with a set of objects, which only a resolution names (611.2c, 611.3a)")
@@ -546,7 +547,7 @@ func checkReplacementEffect(r ReplacementEffect) error {
 // which the key of an instance can't name (607.5), nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only, nor function off the battlefield and
 // modify other objects than its own, as the engine reads such an ability on the card alone too (113.6b).
 // Control of a named player ([PlayerGainsControl]) is a resolution's to give alone, as a static ability names no player (611.3a).
-// TODO(#131): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
+// TODO(#186): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
 func checkMod(m Mod) error {
 	switch m := m.(type) {
 	case AddKeywords:
@@ -563,7 +564,7 @@ func checkMod(m Mod) error {
 			}
 		case TriggeredAbility:
 			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) && z != NewZoneSet(ZoneStack) {
-				return errors.New("a grant of a triggered ability that functions elsewhere than on the battlefield or the stack, where the engine doesn't look for those granted") // 113.6
+				return errors.New("a grant of a triggered ability that functions elsewhere than on the battlefield or the stack, where the engine doesn't look for those granted (#708)") // 113.6
 			}
 		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
@@ -581,26 +582,26 @@ func checkGrantedStatic(s Static) error {
 		return errors.New("a grant of a characteristic-defining ability, which only one printed on the card is") // 604.3a(2), 604.3a(4)
 	}
 	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) && s.Zones&^NewZoneSet(ZoneBattlefield) != 0 {
-		return errors.New("a grant of a static ability that functions off the battlefield and modifies other objects than its own, which the engine reads on the card only") // 113.6b
+		return errors.New("a grant of a static ability that functions off the battlefield and modifies other objects than its own, which the engine reads on the card only (#708)") // 113.6b
 	}
 	for _, m := range s.Effect.Mods {
 		switch m.(type) {
 		case SetTypes, SetCreatureTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl:
-			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
+			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained (#186)") // 613.1b, 613.1d, 613.1f
 		case SetColors, AddColors:
-			return errors.New("a grant of a static ability that changes colors, which the layers apply before the ability is gained") // 613.1e, 613.1f
+			return errors.New("a grant of a static ability that changes colors, which the layers apply before the ability is gained (#186)") // 613.1e, 613.1f
 		case GrantAbility, ProtectionFromChosenCardType:
-			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5
+			return errors.New("a grant of a static ability that grants an ability in turn (#186)") // 607.5
 		case SetPT:
 			// TODO(#186): the layers generate a granted static ability's effect in layer 6 and append it, so its parts after layer 6 apply where it was appended;
 			// lifting this needs the effects sorted again by timestamp once layer 6 has applied (613.7a), for its parts in layers 7a, 7b and 7d.
-			return errors.New("a grant of a static ability that sets power and toughness, which the layers don't put in its timestamp order yet") // 613.4b, 613.7a
+			return errors.New("a grant of a static ability that sets power and toughness, which the layers don't put in its timestamp order yet (#186)") // 613.4b, 613.7a
 		case LoseAll, AddKeywords, LoseKeywords, AddEnchant, ModifyPT:
 		}
 	}
 	if slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesItself(r.Effect) }) {
 		// TODO(#154): the engine's summary of each generation would count a granted replacement that watches its own object, so that it finds one without reading the object's characteristics on every zone change.
-		return errors.New("a grant of a replacement effect that watches its own object's zone changes, which the engine looks for among its card's abilities only") // 113.6h, 614.12
+		return errors.New("a grant of a replacement effect that watches its own object's zone changes, which the engine looks for among its card's abilities only (#154)") // 113.6h, 614.12
 	}
 	return s.checkCasting()
 }
@@ -687,10 +688,10 @@ func (p CastPermission) checkCost() error {
 		return errors.New("a permission using an alternative cost no keyword names") // 702.185a, 702.146b
 	case !p.Using.usable():
 		// TODO(#185): casting a card using the cost of its disturb ability, which also casts it transformed. Nor is its mayhem ability's used, which also asks that it was discarded.
-		return fmt.Errorf("a permission using a %s cost, whose ability does more than set it, which the engine can't use apart from it", p.Using) // 702.146a, 702.187b, 712.8d
+		return fmt.Errorf("a permission using a %s cost, whose ability does more than set it, which the engine can't use apart from it (#185)", p.Using) // 702.146a, 702.187b, 712.8d
 	case p.Transformed:
 		// TODO(#185): casting a card transformed using an alternative cost it names.
-		return errors.New("a permission to cast the card transformed using an alternative cost, which the engine can't") // 712.8a, 712.8d
+		return errors.New("a permission to cast the card transformed using an alternative cost, which the engine can't (#185)") // 712.8a, 712.8d
 	}
 	return nil
 }
@@ -717,7 +718,7 @@ func (e Effect) check() error {
 		return errors.New("\"Do this only once each turn\" on what isn't a triggered ability of an object") // 603.2h
 	}
 	if e.remembersThisTurn() {
-		return errors.New("an effect that remembers what it did this turn on what isn't a triggered ability of an object")
+		return errors.New("an effect that remembers what it did this turn on what isn't a triggered ability of an object (#711)")
 	}
 	return e.checkTriggered()
 }
@@ -728,7 +729,7 @@ func (e Effect) checkTriggered() error {
 		return e.err
 	}
 	if e.once != nil && e.counting != nil {
-		return errors.New("an action done once each turn and resolutions counted, which the engine doesn't do together")
+		return errors.New("an action done once each turn and resolutions counted, which the engine doesn't do together (#711)")
 	}
 	if len(e.resolve) == 0 {
 		return errNoInstructions // 113.3a, 603.1
@@ -764,16 +765,16 @@ func (a TriggeredAbility) check() error {
 	}
 	if a.IsStateTrigger() && a.sample.announcement.choosesAsPut() {
 		// It would be removed from the stack and trigger again, for ever, with nothing to choose (603.3c-d, 603.8), a loop the engine doesn't end in a draw (104.4b).
-		return errors.New("a state trigger with targets or modes")
+		return errors.New("a state trigger with targets or modes (#712)")
 	}
 	if a.IsStateTrigger() && a.onceEachTurn {
-		return errors.New("a state trigger that triggers only once each turn, which the engine doesn't limit") // 603.8
+		return errors.New("a state trigger that triggers only once each turn, which the engine doesn't limit (#712)") // 603.8
 	}
 	if a.IsStateTrigger() && a.IsDoneOnceEachTurn() {
-		return errors.New("a state trigger done once each turn, which the engine doesn't limit") // 603.8
+		return errors.New("a state trigger done once each turn, which the engine doesn't limit (#712)") // 603.8
 	}
 	if a.IsStateTrigger() && a.CountsResolutions() {
-		return errors.New("a state trigger that counts its resolutions, which the engine doesn't") // 603.8
+		return errors.New("a state trigger that counts its resolutions, which the engine doesn't (#712)") // 603.8
 	}
 	return a.sample.checkTriggered()
 }
