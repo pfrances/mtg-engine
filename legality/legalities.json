@@ -79,6 +79,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Age of Ultron": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Aggravated Assault": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -115,6 +125,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Alicia Masters, Skilled Sculptor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -335,6 +355,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Arcane Denial": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -569,6 +599,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Avengers Quinjet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Avengers Tower": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -637,6 +677,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Baron Strucker, HYDRA Overlord": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Barren Moor": {
@@ -1257,6 +1307,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Captain Mar-Vell, Space-Born": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Careful Study": {
@@ -1929,6 +1989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Containment Construct": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Contaminant Grafter": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1973,6 +2043,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Cosmic Crucible": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -3069,6 +3149,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Expressive Iteration": {
+		"commander": "legal",
+		"legacy": "banned",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "banned",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Exquisite Blood": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3529,6 +3619,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Franklin Richards, Ascendant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Frantic Search": {
 		"commander": "legal",
 		"legacy": "banned",
@@ -3715,6 +3815,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Genesis Ultimatum": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4189,6 +4299,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hammer of Nazahn": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hardened Berserker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4315,6 +4435,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Helm of the Host": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4529,6 +4659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Human Torch": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Humility": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4670,6 +4810,16 @@
 		"vintage": "legal"
 	},
 	"Invisible Force Field": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Invisible Woman": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -5059,6 +5209,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Killmonger, Ruthless Usurper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kindred Discovery": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kindred Dominance": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5353,6 +5523,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Lockjaw, Slobbering Teleporter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -6077,6 +6257,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Moonstone, Harsh Mistress": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Morphic Pool": {
@@ -7079,6 +7269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Quicksilver, Speedster": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Radiant Fountain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7579,6 +7779,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Royal Talon Fighter Jet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Royal Trooper": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7883,6 +8093,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Seize the Day": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -8469,6 +8689,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Speed, Young Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Spinerock Knoll": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8617,6 +8847,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Storm, Queen of Wakanda": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Stratagem Emulator": {
@@ -8949,6 +9189,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"T'Chaka, Venerable King": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"T'Challa, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9060,6 +9310,16 @@
 		"vintage": "legal"
 	},
 	"Tangleweave Armor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Taunt from the Rampart": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -9429,6 +9689,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Thing": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Ur-Sphinx": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9485,6 +9755,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thor, Asgard's Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9645,6 +9925,26 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Titan of Littjara": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Titania, Proud Pummeler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -10009,6 +10309,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ultimate Nullification": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ultron, Unlimited": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10349,6 +10659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Vision, Synthezoid Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Void Winnower": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10439,6 +10759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Wakanda Forever!": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Walking Ballista": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10515,6 +10845,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"West Coast Expansion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

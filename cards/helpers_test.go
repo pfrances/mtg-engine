@@ -383,12 +383,19 @@ func mustAnimatedArtifactsGame(t *testing.T, start engine.Start) *engine.Game {
 func mustGameWith(t *testing.T, start engine.Start, extra ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
+	return mustGameChoosingWith(t, nil, start, extra...)
+}
+
+// mustGameChoosingWith is [mustGameWith] for a game whose players choose with the chooser, nil being [engine.DefaultChooser].
+func mustGameChoosingWith(t *testing.T, chooser engine.Chooser, start engine.Start, extra ...*model.OracleCard) *engine.Game {
+	t.Helper()
+
 	catalog, err := engine.NewCatalog(append(cards.All(), extra...)...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
 	g, err := engine.NewGameAt(engine.Config{
-		Format: model.FormatNoCommander, Catalog: catalog,
+		Format: model.FormatNoCommander, Catalog: catalog, Chooser: chooser,
 		Checks: engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
 	}, start)
 	if err != nil {

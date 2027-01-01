@@ -261,6 +261,9 @@ func creatureSpellYouCast(color model.Color) func(model.View, model.Casting) boo
 	}
 }
 
+// always says an action can be taken whatever the game, for a "Do this only once each turn" (603.2h).
+func always(model.View) bool { return true }
+
 // noncreatureSpell is "noncreature spells".
 func noncreatureSpell(_ model.View, c model.Casting) bool {
 	return !c.Spell.Types.Has(model.CardTypeCreature)

@@ -6,10 +6,12 @@ Adaptive Omnitool
 Adept Watershaper
 Aether Spellbomb
 Aetherize
+Age of Ultron
 Aggravated Assault
 Akroma, Angel of Fury
 Alexander, Ship's Fool
 Alhammarret's Archive
+Alicia Masters, Skilled Sculptor
 All Is Dust
 Always Watching
 Amanda Grayson, Logic's Link
@@ -32,6 +34,7 @@ Ant-Man, Elusive Avenger
 Anticipate
 Arachnogenesis
 Arasta of the Endless Web
+Arcane Denial
 Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
@@ -55,6 +58,7 @@ Austere Command
 Avacyn, Angel of Hope
 Avacyn, Angel of Horror
 Avenge
+Avengers Quinjet
 Avengers Tower
 Ayara, First of Locthwain
 Azorius Signet
@@ -62,6 +66,7 @@ Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
+Baron Strucker, HYDRA Overlord
 Barren Moor
 Basilisk Collar
 Bast, Panther Goddess
@@ -124,6 +129,7 @@ Captain America, Living Legend
 Captain America, Team Leader
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
+Captain Mar-Vell, Space-Born
 Careful Study
 Carnage Tyrant
 Carnelian Orb of Dragonkind
@@ -191,11 +197,13 @@ Consider
 Consumed by Greed
 Consuming Corruption
 Contagion Engine
+Containment Construct
 Contaminant Grafter
 Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
+Cosmic Crucible
 Count on Luck
 Counterspell
 Court of Grace
@@ -305,6 +313,7 @@ Exotic Orchard
 Experimental Augury
 Exploration
 Explore
+Expressive Iteration
 Exquisite Blood
 Exsanguinate
 Extraction Integrant
@@ -351,6 +360,7 @@ Fortified Village
 Foundry Inspector
 Foundry of the Consuls
 Fractured Identity
+Franklin Richards, Ascendant
 Frantic Search
 Freyalise, Llanowar's Fury
 Frost Breath
@@ -370,6 +380,7 @@ Garruk's Packleader
 Garruk's Uprising
 Geier Reach Sanitarium
 Generous Gift
+Genesis Ultimatum
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
@@ -417,6 +428,7 @@ Growth Spiral
 Guardian Project
 Guinan, Ancient Advisor
 H.E.R.B.I.E., Lovable Robot
+Hammer of Nazahn
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
@@ -430,6 +442,7 @@ Heart-Shaped Herb
 Heartless Act
 Hedron Archive
 Hellkite Charger
+Helm of the Host
 Herald of Eternal Dawn
 Herald of War
 Herald's Horn
@@ -451,6 +464,7 @@ Hugh, First of Many
 Hulking Raptor
 Hull Breach
 Hullbreaker Horror
+Human Torch
 Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
@@ -466,6 +480,7 @@ Infinity Formula
 Ingenious Smith
 Inspiring Overseer
 Invisible Force Field
+Invisible Woman
 Invoke the Divine
 Iron Man, Armored Avenger
 Iron Monger, Sadistic Tycoon
@@ -504,6 +519,8 @@ Kess, Dissident Mage
 Khenra Eternal
 Kher Keep
 Khorvath Brightflame
+Killmonger, Ruthless Usurper
+Kindred Discovery
 Kindred Dominance
 Knight Luminary
 Kodama's Reach
@@ -534,6 +551,7 @@ Linvala, Keeper of Silence
 Linvala, the Preserver
 Llanowar Elves
 Llanowar Tribe
+Lockjaw, Slobbering Teleporter
 Locutus of Borg
 Locutus, the One Who Speaks
 Lonely Sandbar
@@ -606,6 +624,7 @@ Mister Fantastic, Reed Richards
 Moan of the Unhallowed
 Monologue Tax
 Monstrous Onslaught
+Moonstone, Harsh Mistress
 Morphic Pool
 Mosswort Bridge
 Mother of Runes
@@ -706,6 +725,7 @@ Qo'noS Quartermaster
 Quantum Misalignment
 Queen Mother Ramonda
 Queen's Diamond
+Quicksilver, Speedster
 Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
@@ -756,6 +776,7 @@ Rogue's Passage
 Rom and Leeta, Unlikely Pair
 Rootbound Crag
 Rout
+Royal Talon Fighter Jet
 Royal Trooper
 Rugged Prairie
 Ruinous Ultimatum
@@ -787,6 +808,7 @@ Secure the Wastes
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
+Seize the Day
 Sephara, Sky's Blade
 Seraph Sanctuary
 Seraph of the Sword
@@ -845,6 +867,7 @@ Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
 Spectator Seating
+Speed, Young Avenger
 Spinerock Knoll
 Spire Golem
 Spire of Industry
@@ -860,6 +883,7 @@ Steel Leaf Champion
 Steel Overseer
 Stonespeaker Crystal
 Stop Cold
+Storm, Queen of Wakanda
 Stratagem Emulator
 Stroke of Genius
 Stroke of Midnight
@@ -893,6 +917,7 @@ Syndicate Liquidators
 Synthetic Destiny
 Syphon Flesh
 Syphon Mind
+T'Chaka, Venerable King
 T'Challa, the Black Panther
 T'Pring, Never Parted
 Talisman of Conviction
@@ -905,6 +930,7 @@ Tamiyo's Logbook
 Tamiyo's Safekeeping
 Tamiyo, Upriser Crowned
 Tangleweave Armor
+Taunt from the Rampart
 Taurean Mauler
 Teferi's Protection
 Teferi's Reproach
@@ -941,12 +967,14 @@ The Promise of Kahless
 The Spear of Bashenga
 The Squadron Sinister
 The Sword of Kahless
+The Thing
 The Ur-Sphinx
 The Wasp, Winsome Avenger
 Thickest in the Thicket
 Thirst for Knowledge
 Thopter Fabricator
 Thopter Spy Network
+Thor, Asgard's Avenger
 Thought Monitor
 Thought Vessel
 Thoughtcast
@@ -963,6 +991,8 @@ Thundermane Dragon
 Time Warp
 Timeline Culler
 Tireless Tracker
+Titan of Littjara
+Titania, Proud Pummeler
 Tobias Andrion
 Tom Paris, Risk-Taker
 Tombstone, Career Criminal
@@ -999,6 +1029,7 @@ U.S.S. Enterprise-E, Sovereign
 U.S.S. Farragut, Bold Explorer
 U.S.S. Prometheus, Prototype
 U.S.S. Stargazer, Here and There
+Ultimate Nullification
 Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
@@ -1033,6 +1064,7 @@ Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
 Vineglimmer Snarl
+Vision, Synthezoid Avenger
 Void Winnower
 Voidwing Hybrid
 Voq, Torchbearer
@@ -1042,6 +1074,7 @@ Vraska, Betrayal's Sting
 Vulcan
 Võx, Child of the Collective
 W'Kabi, Shield of the Nation
+Wakanda Forever!
 Walking Ballista
 Wall of Omens
 War Machine, Avenging Arsenal
@@ -1050,6 +1083,7 @@ Warleader's Call
 Warstorm Surge
 Wayfarer's Bauble
 Welcoming Vampire
+West Coast Expansion
 Whiptongue Hydra
 Whirler Rogue
 Whirlwind of Thought
