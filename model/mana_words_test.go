@@ -58,3 +58,33 @@ func TestRule601_2f_AddingCostsKeepsTheManaOfBoth(t *testing.T) {
 		t.Errorf("Plus() left the costs added as %+v and %+v, want %+v and %+v", first, second, firstBefore, secondBefore)
 	}
 }
+
+// TestRule609_4b_ManaSpentAsThoughPaysOtherSymbols checks 609.4b, 107.4c: mana of any color pays a colored symbol but not {C}, mana of any type pays both,
+// and a player with no such effect pays neither with any mana.
+func TestRule609_4b_ManaSpentAsThoughPaysOtherSymbols(t *testing.T) {
+	t.Parallel()
+
+	const none, anyColor, anyType = model.SpendAsThough(0), model.SpendAsThoughAnyColor, model.SpendAsThoughAnyType
+	tests := []struct {
+		name   string
+		spend  model.SpendAsThough
+		symbol model.Color
+		want   bool
+	}{
+		{name: "as_it_is_colored", spend: none, symbol: model.ColorWhite},
+		{name: "as_it_is_colorless", spend: none, symbol: model.ColorColorless},
+		{name: "any_color_colored", spend: anyColor, symbol: model.ColorWhite, want: true},
+		{name: "any_color_colorless", spend: anyColor, symbol: model.ColorColorless},
+		{name: "any_type_colored", spend: anyType, symbol: model.ColorWhite, want: true},
+		{name: "any_type_colorless", spend: anyType, symbol: model.ColorColorless, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.spend.AnyManaPays(tc.symbol); got != tc.want {
+				t.Errorf("SpendAsThough(%d).AnyManaPays(%v) = %t, want %t", tc.spend, tc.symbol, got, tc.want)
+			}
+		})
+	}
+}
