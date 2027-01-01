@@ -143,7 +143,7 @@ func compileCard(card *model.OracleCard) *Entry {
 	return e
 }
 
-// CompileToken returns the entry of a token an effect creates, as it defines it (111.3). It doesn't check the token: [model.Token.Check] does.
+// CompileToken returns the entry of a token an effect creates or a start states, as it is defined (111.3). It doesn't check the token: [model.Token.Check] does.
 func CompileToken(token model.Token) *Entry {
 	e := &Entry{Layout: model.LayoutNormal}
 	front := token.Values()

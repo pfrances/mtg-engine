@@ -44,7 +44,7 @@ func routStart(permanents ...engine.Permanent) engine.Start {
 
 // severedLegionToken is a token of player 0's, a Zombie.
 func severedLegionToken() engine.Permanent {
-	return engine.Permanent{Card: "Severed Legion", Token: true}
+	return engine.Permanent{TokenCopyOf: "Severed Legion"}
 }
 
 // assimilated is a game in which player 0 has just assimilated the creature card from the top of the opponent's library with Gift of Perfection: theirs no more,

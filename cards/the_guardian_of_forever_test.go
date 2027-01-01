@@ -110,7 +110,7 @@ func TestTheGuardianOfForeverReturnsOnlyTheObjectItsCostMadeOfTheCreature(t *tes
 func TestTheGuardianOfForeverSacrificesAnotherNontokenCreature(t *testing.T) {
 	t.Parallel()
 
-	g := mustGameAt(t, guardianStart(engine.Permanent{Card: "Grizzly Bears", Token: true}))
+	g := mustGameAt(t, guardianStart(engine.Permanent{TokenCopyOf: "Grizzly Bears"}))
 
 	for _, name := range []string{"The Guardian of Forever", "Grizzly Bears"} {
 		if err := activateGuardian(t, g, name); err == nil {

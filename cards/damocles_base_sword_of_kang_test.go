@@ -46,7 +46,7 @@ func TestDamoclesBaseHasTheDamagedPlayerFaceAVillainousChoice(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			token := engine.Permanent{Card: "Grizzly Bears", Token: true, Owner: 1, EnteredUnder: 1}
+			token := engine.Permanent{TokenCopyOf: "Grizzly Bears", Owner: 1, EnteredUnder: 1}
 			battlefield := with([]engine.Permanent{token}, damoclesBase, "Hill Giant")
 			if test.nontoken {
 				battlefield = append(battlefield, opponents("Mother of Runes")...)

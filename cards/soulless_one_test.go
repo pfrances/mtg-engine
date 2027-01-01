@@ -63,7 +63,7 @@ func TestSoullessOneCountsNoTokenInAGraveyard(t *testing.T) {
 	g := mustGameWith(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Swamp"), Hand: []string{"Probe"}}, {Life: 20}},
-		Battlefield: []engine.Permanent{{Card: "Soulless One"}, {Card: "Severed Legion", Token: true}},
+		Battlefield: []engine.Permanent{{Card: "Soulless One"}, {TokenCopyOf: "Severed Legion"}},
 	}, probe)
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {

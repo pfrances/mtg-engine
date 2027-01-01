@@ -53,6 +53,7 @@ func layerExceptions() map[string]string {
 		"CopiableValues": "Catalog.Card returns it",
 		"Cost":           "Action.Cost and TotalCost.Cost: a cost is model.Cost in the public API (docs/engine.md, Packages)",
 		"OracleCard":     "NewCatalog is given the cards' text",
+		"Token":          "engine.Permanent.Token: a start states what an effect would create (111.3)",
 	}
 }
 

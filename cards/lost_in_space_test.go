@@ -88,7 +88,7 @@ func TestLostInSpaceSurveilsTheCardUnderATokenPutOnTop(t *testing.T) {
 			{Life: 20, Hand: []string{"Lost in Space"}, Library: engine.NewLibrary("Island", "Mountain")},
 			{Life: 20},
 		},
-		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 4), engine.Permanent{Card: "Grizzly Bears", Token: true}),
+		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 4), engine.Permanent{TokenCopyOf: "Grizzly Bears"}),
 	})
 	bears := g.Permanents(0)[4]
 

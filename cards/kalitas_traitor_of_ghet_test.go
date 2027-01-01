@@ -21,7 +21,7 @@ func TestKalitasExilesTheNontokenCreaturesAnOpponentControlsThatWouldDie(t *test
 		{others: []string{"Anointed Procession"}, zombies: 4},
 	} {
 		board := with(theirs("Grizzly Bears", "Hill Giant", "Grizzly Bears"), "Plains", "Plains", "Plains", "Plains", "Kalitas, Traitor of Ghet", "Grizzly Bears")
-		board[len(board)-1].Token = true // their second Bears
+		board[len(board)-1].Card, board[len(board)-1].TokenCopyOf = "", board[len(board)-1].Card // their second Bears
 		g := mustGameAt(t, mainPhase([]string{"Wrath of God"}, append(board, permanentsNamed(tc.others...)...)...))
 
 		mustCastAndResolve(t, g, "Wrath of God")

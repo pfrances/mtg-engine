@@ -13,7 +13,7 @@ func TestSunfallExilesAllCreaturesAndIncubatesThatMany(t *testing.T) {
 	t.Parallel()
 
 	battlefield := append(lands("Plains", 7), permanentsNamed("Grizzly Bears")...)
-	battlefield = append(battlefield, engine.Permanent{Card: "Llanowar Elves", Token: true}, engine.Permanent{Card: "Hill Giant", Owner: 1, EnteredUnder: 1})
+	battlefield = append(battlefield, engine.Permanent{TokenCopyOf: "Llanowar Elves"}, engine.Permanent{Card: "Hill Giant", Owner: 1, EnteredUnder: 1})
 	g := mustGameAt(t, mainPhase([]string{"Sunfall"}, battlefield...))
 
 	mustCastAndResolve(t, g, "Sunfall")

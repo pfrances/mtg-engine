@@ -359,7 +359,7 @@ func TestRule111_2_AStartsTokenCeasesToExistOffTheBattlefield(t *testing.T) {
 	t.Parallel()
 
 	start := startAt(model.StepPrecombatMain,
-		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true},
+		engine.Permanent{TokenCopyOf: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Plains", Owner: 0, EnteredUnder: 0},
 	)
 	start.Players[0].Hand = []string{"Swords to Plowshares"}
@@ -418,7 +418,7 @@ func TestNewGameAtRefusesAPermanentThatCantBe(t *testing.T) {
 	}{
 		{name: "owner_unknown", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Owner = 2 }))},
 		{name: "entered_under_unknown", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.EnteredUnder = -1 }))},
-		{name: "token_entered_under_another", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Token, p.EnteredUnder = true, 1 }))},
+		{name: "token_entered_under_another", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Card, p.TokenCopyOf, p.EnteredUnder = "", "Grizzly Bears", 1 }))},
 		{name: "instant", start: startAt(model.StepPrecombatMain, engine.Permanent{Card: "Brainstorm", Owner: 0, EnteredUnder: 0})},
 		{name: "sorcery_face_up", start: startAt(model.StepPrecombatMain, engine.Permanent{Card: "Shatterskull Smashing", Owner: 0, EnteredUnder: 0})},
 		{name: "no_back_face", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.BackFaceUp = true }))},

@@ -1,10 +1,12 @@
 package engine
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/doublefaced"
@@ -72,17 +74,19 @@ type Commander struct {
 
 // Permanent is a permanent of a [Start] (110.1): a card or a token on the battlefield, with its status (110.5) and what is marked on it.
 type Permanent struct {
-	// Card names the card it is or, for a token, the card it is a copy of (111.1, 707.2).
-	// TODO(#262): a token a card creates, such as a Treasure, can't be stated until the catalog names its tokens.
+	// Card names the card it is. Exactly one of Card, Token and TokenCopyOf is set.
 	Card string
+	// Token is what the effect that created it said it is (111.3), for a token: a predefined one, such as [model.TreasureToken] (111.10),
+	// or one built with [model.CreatureToken] or [model.NewToken], as it is on the battlefield, an X it was created with included. [model.Token.Check] must accept it.
+	Token model.Token
+	// TokenCopyOf names the card a token is a copy of (707.2), or by whose name alone it was created (111.11): it has that card's characteristics, mana cost included.
+	TokenCopyOf string
 	// Owner is the player who owns it (108.3). A token is owned by the player it entered the battlefield under (111.2).
 	Owner model.PlayerID
 	// EnteredUnder is the player it entered the battlefield under. That player controls it, unless a control-changing effect of a static ability in the start,
 	// such as Control Magic's, gives it to another (110.2, 613.1b). A permanent an effect gave a player for the rest of the game, such as Aura Graft's, is stated as entered under that player.
 	// Layer 2 then gives the same result, except for that effect's timestamp against a static one. A token can't be: it entered under its owner (111.2).
 	EnteredUnder model.PlayerID
-	// Token reports whether it is a token (111.1).
-	Token bool
 	// BackFaceUp reports whether it is a double-faced permanent with its back face up (712.6d, 712.6e): transformed, or put onto the battlefield that way, with the timestamp it took
 	// as it turned that face up (613.7g). The face up can't be an instant or sorcery face (110.4).
 	BackFaceUp bool
@@ -107,6 +111,54 @@ type Permanent struct {
 	// a phased-out permanent of the active player at their upkeep is one their untap step left so, as it has phasing (502.1) or the step was skipped.
 	// What is attached to a phased-out permanent is phased out with it, indirectly (702.26g). An Aura that phased out directly before its host phased out can't be stated (702.26i).
 	PhasedOut bool
+}
+
+// checkStated returns why the permanent doesn't say what it is in one way, if it doesn't: exactly one of Card, Token and TokenCopyOf is set.
+func (p Permanent) checkStated() error {
+	var set []string
+	if p.Card != "" {
+		set = append(set, fmt.Sprintf("Card %q", p.Card))
+	}
+	if !p.Token.IsZero() {
+		set = append(set, fmt.Sprintf("Token %q", p.Token.Values().Name))
+	}
+	if p.TokenCopyOf != "" {
+		set = append(set, fmt.Sprintf("TokenCopyOf %q", p.TokenCopyOf))
+	}
+	switch len(set) {
+	case 1:
+		return nil
+	case 0:
+		return errors.New("sets none of Card, Token and TokenCopyOf")
+	}
+	return fmt.Errorf("sets %s: one of Card, Token and TokenCopyOf alone says what it is", strings.Join(set, " and "))
+}
+
+// isToken reports whether it is a token (111.1).
+func (p Permanent) isToken() bool { return !p.Token.IsZero() || p.TokenCopyOf != "" }
+
+// label returns how the errors of a start name the permanent, by the one of [Permanent.Card], [Permanent.Token] and [Permanent.TokenCopyOf] that is set.
+func (p Permanent) label() string {
+	switch {
+	case !p.Token.IsZero():
+		return p.Token.Values().Name
+	case p.TokenCopyOf != "":
+		return "token copy of " + p.TokenCopyOf
+	}
+	return p.Card
+}
+
+// entry returns the definition of what the permanent is: what its token says, which [Start.check] has checked, or the card of the catalog it is or is a copy of.
+func (p Permanent) entry(catalog *Catalog) (*cardtext.Entry, error) {
+	if !p.Token.IsZero() {
+		return cardtext.CompileToken(p.Token), nil
+	}
+	name := cmp.Or(p.Card, p.TokenCopyOf)
+	def, ok := catalog.lookup(name)
+	if !ok {
+		return nil, fmt.Errorf("card %s: %w", name, ErrUnknownCard)
+	}
+	return def, nil
 }
 
 // NewGameAt starts a game at the start, as configured.
@@ -169,11 +221,19 @@ func (s Start) check() error {
 		return fmt.Errorf("step %v: a combat with no attacker declared skips it (508.8)", s.Step)
 	}
 	for i, permanent := range s.Battlefield {
+		if err := permanent.checkStated(); err != nil {
+			return fmt.Errorf("battlefield %d: %w", i, err)
+		}
+		if !permanent.Token.IsZero() {
+			if err := permanent.Token.Check(); err != nil {
+				return fmt.Errorf("battlefield %d: %w", i, err) // which names the token
+			}
+		}
 		if err := s.checkPermanent(permanent); err != nil {
-			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.Card, err)
+			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.label(), err)
 		}
 		if err := s.checkHost(i, permanent); err != nil {
-			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.Card, err)
+			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.label(), err)
 		}
 	}
 	for p, ps := range s.Players {
@@ -220,7 +280,7 @@ func (s Start) checkPermanent(permanent Permanent) error {
 		return fmt.Errorf("owner %d: no such player", permanent.Owner)
 	case !s.isPlayer(permanent.EnteredUnder):
 		return fmt.Errorf("entered under player %d: no such player", permanent.EnteredUnder)
-	case permanent.Token && permanent.Owner != permanent.EnteredUnder:
+	case permanent.isToken() && permanent.Owner != permanent.EnteredUnder:
 		return fmt.Errorf("a token owned by player %d entered under player %d: a token is owned by the player it entered under (111.2)", permanent.Owner, permanent.EnteredUnder)
 	case permanent.Damage < 0:
 		return fmt.Errorf("damage %d: damage is marked, or not (120.6)", permanent.Damage)
@@ -254,7 +314,7 @@ func (s Start) permanent(id model.ObjectID) Permanent { return s.Battlefield[id-
 func putStart(g *Game, s Start) error {
 	for i, permanent := range s.Battlefield {
 		if err := putPermanent(g, permanent); err != nil {
-			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.Card, err)
+			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.label(), err)
 		}
 	}
 	for p, ps := range s.Players {
@@ -321,12 +381,12 @@ func listedObject(g *Game, p model.PlayerID, def *cardtext.Entry) (model.ObjectI
 // putPermanent puts the permanent onto the battlefield, as a new object under the control of the player it entered under (110.2), then turns its back face up (613.7g)
 // and puts its counters on it (613.7c), each taking its timestamp: what the layers read goes through the paths a game takes. Its status and its damage are marks, which the layers don't read.
 func putPermanent(g *Game, permanent Permanent) error {
-	def, ok := g.catalog.lookup(permanent.Card)
-	if !ok {
-		return fmt.Errorf("card %s: %w", permanent.Card, ErrUnknownCard)
+	def, err := permanent.entry(g.catalog)
+	if err != nil {
+		return err
 	}
 	c := g.world.Objects.NewCard(def, permanent.Owner, false)
-	if permanent.Token {
+	if permanent.isToken() {
 		g.world.Objects.MarkToken(c)
 	}
 	face := model.FormNormal
@@ -365,9 +425,9 @@ func noteSummoningSickness(g *Game, s Start) error {
 		o, _ := g.Object(id)
 		switch {
 		case permanent.SummoningSick && o.Controller == s.Active && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
-			return fmt.Errorf("battlefield %d (%s): summoning sick under the active player at the %v step, whose turn began with nothing new under their control (502.4)", i, permanent.Card, s.Step)
+			return fmt.Errorf("battlefield %d (%s): summoning sick under the active player at the %v step, whose turn began with nothing new under their control (502.4)", i, permanent.label(), s.Step)
 		case !permanent.SummoningSick && o.Controller != s.Active && s.Turn == 1:
-			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, permanent.Card, o.Controller)
+			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, permanent.label(), o.Controller)
 		}
 		g.world.Objects.SetControlledSinceTurn(id, 0)
 		if permanent.SummoningSick {
