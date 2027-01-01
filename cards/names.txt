@@ -71,6 +71,7 @@ Barren Moor
 Basilisk Collar
 Bast, Panther Goddess
 Bastion Protector
+Batroc the Leaper
 Battle of Wolf 359
 Battlefield Forge
 Baxter Building
@@ -130,6 +131,7 @@ Captain America, Team Leader
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Captain Mar-Vell, Space-Born
+Captain Marvel, Apex Avenger
 Careful Study
 Carnage Tyrant
 Carnelian Orb of Dragonkind
@@ -207,6 +209,7 @@ Cosmic Crucible
 Count on Luck
 Counterspell
 Court of Grace
+Coveted Jewel
 Crashing Tide
 Craw Giant
 Crucible of Fire
@@ -223,6 +226,7 @@ Cursed Mirror
 Curzon Dax, Bound by Blood
 Cut a Deal
 Dack Fayden, Helping Hand
+Damocles Base, Sword of Kang
 Darksteel Angel
 Darksteel Citadel
 Darksteel Juggernaut
@@ -346,12 +350,14 @@ Firebird, Blazing Ranger
 Fireblast
 Firemane Commando
 Firespitter Whelp
+First Family
 Flame On!
 Flawless Maneuver
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flooded Grove
 Flux Channeler
+Folk Hero
 Foreboding Ruins
 Forest
 Forgotten Cave
@@ -373,6 +379,7 @@ Gaddock Teeg
 Gagh Slinger
 Galactic Wayfarer
 Galerider Sliver
+Galvanic Iteration
 Galvanizing Tenor
 Garna, Bloodfist of Keld
 Garruk's Horde
@@ -479,6 +486,7 @@ Infernal Idol
 Infinity Formula
 Ingenious Smith
 Inspiring Overseer
+Into the Time Vortex
 Invisible Force Field
 Invisible Woman
 Invoke the Divine
@@ -499,6 +507,7 @@ Jean-Luc Picard, Luminary
 Jefferies Tube
 Jhoira, Weatherlight Corsair
 Jin-Gitaxias, Core Augur
+Jocasta, Automaton Avenger
 Join the Collective
 Josu Vess, Lich Knight
 Julian Bashir, Frontier Doctor
@@ -530,6 +539,7 @@ Korok, Liberated Rage
 Krosan Drover
 Kudo, King Among Bears
 Kurn, Son of Mogh
+Lady Loki, Agent of Chaos
 Lashwhip Predator
 Lathliss, Dragon Queen
 Launch Mishap
@@ -554,6 +564,7 @@ Llanowar Tribe
 Lockjaw, Slobbering Teleporter
 Locutus of Borg
 Locutus, the One Who Speaks
+Loki's Scepter
 Lonely Sandbar
 Loot, Exuberant Explorer
 Loran of the Third Path
@@ -616,8 +627,10 @@ Midnight Angel Armor
 Midnight Reaper
 Mind Rot
 Mind Stone
+Mind's Dilation
 Mind's Eye
 Minion of the Mighty
+Mirage Mirror
 Mire Triton
 Misleading Signpost
 Mister Fantastic, Reed Richards
@@ -638,6 +651,7 @@ Myr Galvanizer
 Myr Retriever
 Mystic Gate
 Mystic Monastery
+N'Yami-Class Mother Ship
 Nakia, Wakandan Operative
 Namor, Atlantean King
 Nature's Lore
@@ -697,6 +711,7 @@ Pavel Chekov, First Posting
 Perilous Landscape
 Pest Control
 Pestilent Syphoner
+Photon, Mighty Marvel
 Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
@@ -721,6 +736,7 @@ Prowler, Clawed Thief
 Psychosis Crawler
 Pugnacious Hammerskull
 Pull from Tomorrow
+Puppet Master, String Puller
 Qo'noS Quartermaster
 Quantum Misalignment
 Queen Mother Ramonda
@@ -898,6 +914,7 @@ Sungrass Prairie
 Sunken Hollow
 Sunken Ruins
 Sunpetal Grove
+Superior Foes of Spider-Man
 Supernatural Stamina
 Supplementation Node
 Suppression Field
@@ -958,6 +975,7 @@ The Best of Both Worlds
 The Borg Queen
 The Elder Dragon War
 The Eldest Reborn
+The Fantasticar
 The Frightful Four
 The Great Mound
 The Guardian of Forever
@@ -999,6 +1017,7 @@ Tombstone, Career Criminal
 Tome of Legends
 Toxic Deluge
 Trading Post
+Tragic Arrogance
 Training Center
 Training Grounds
 Tranquil Landscape

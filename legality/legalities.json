@@ -729,6 +729,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Batroc the Leaper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Battle of Wolf 359": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1317,6 +1327,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Captain Marvel, Apex Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Careful Study": {
@@ -2089,6 +2109,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Coveted Jewel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Crashing Tide": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2240,6 +2270,16 @@
 		"vintage": "legal"
 	},
 	"Dack Fayden, Helping Hand": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Damocles Base, Sword of Kang": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3479,6 +3519,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"First Family": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Flame On!": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3535,6 +3585,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Folk Hero": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3740,6 +3800,16 @@
 		"vintage": "legal"
 	},
 	"Galerider Sliver": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Galvanic Iteration": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4809,6 +4879,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Into the Time Vortex": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Invisible Force Field": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5003,6 +5083,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Jocasta, Automaton Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -5319,6 +5409,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lady Loki, Agent of Chaos": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lashwhip Predator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5557,6 +5657,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Loki's Scepter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Lonely Sandbar": {
@@ -6179,6 +6289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mind's Dilation": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mind's Eye": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6190,6 +6310,16 @@
 		"vintage": "legal"
 	},
 	"Minion of the Mighty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Mirage Mirror": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6397,6 +6527,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"N'Yami-Class Mother Ship": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Nakia, Wakandan Operative": {
@@ -6989,6 +7129,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Photon, Mighty Marvel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Phyresis Outbreak": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7225,6 +7375,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Puppet Master, String Puller": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -8999,6 +9159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Superior Foes of Spider-Man": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Supernatural Stamina": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9599,6 +9769,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Fantasticar": {
+		"commander": "legal",
+		"legacy": "banned",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "restricted"
+	},
 	"The Frightful Four": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10000,6 +10180,16 @@
 		"vintage": "legal"
 	},
 	"Trading Post": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tragic Arrogance": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
