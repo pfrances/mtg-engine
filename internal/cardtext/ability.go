@@ -91,6 +91,8 @@ type StaticDef struct {
 	Landwalk *model.ObjectFilter
 	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3): its effect applies first in its layer (613.3), and depends on no other effect but such a one's (613.8a(c)).
 	CharacteristicDefining bool
+	// Condition is the ability's [model.Static].Condition, nil for none: its Rules are in force only while it holds (611.3a), as Effect's Objects reports nothing otherwise.
+	Condition func(model.View) bool
 }
 
 // SpellDef is the spell ability of an instant or sorcery (113.3a).
@@ -234,7 +236,7 @@ func landwalk(land model.ObjectFilter, usual model.ZoneSet) *StaticDef {
 // compileStaticAbility returns the static ability, which functions in the zones it says, or the usual ones (113.6), or everywhere if it is characteristic-defining (113.6a).
 func compileStaticAbility(a model.Static, usual model.ZoneSet) *StaticDef {
 	c := a.Effect
-	s := &StaticDef{Rules: c.Rules, Zones: cmp.Or(a.Zones, usual), CharacteristicDefining: a.CharacteristicDefining}
+	s := &StaticDef{Rules: c.Rules, Zones: cmp.Or(a.Zones, usual), CharacteristicDefining: a.CharacteristicDefining, Condition: a.Condition}
 	for _, r := range c.Replacements {
 		s.Replacements = append(s.Replacements, r.Effect)
 	}

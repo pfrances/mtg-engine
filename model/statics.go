@@ -19,7 +19,7 @@ type Continuous struct {
 	// and gives control to its permanent's controller with a [GainControl]. Its Rules are not read through Objects: each has the scope of its own.
 	Objects Scope
 	Mods    []Mod
-	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent, or the emblem, has the ability, so an effect that removes the ability ends them (604.2).
+	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent, or the emblem, has the ability and its [Static].Condition holds, so an effect that removes the ability ends them (604.2).
 	Rules []ScopedRulesMod
 	// Replacements are its replacement effects (614.1), each with the objects it is about ([ScopedReplacement]).
 	// A static ability's say what they apply to themselves ([Replacement].This, or what Applies reads), so they name no objects (604.2). The scope of Objects isn't theirs (613.6).

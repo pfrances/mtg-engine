@@ -384,7 +384,7 @@ func (c *Combat) DeclareAttackers(w *world.State, g Asks, p model.PlayerID, atta
 	if err := c.checkAttacks(w, g, &in, p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
-	if err := c.tapAndPay(w, g, &in, p, attacks); err != nil {
+	if err := c.tapAndPay(w, g, p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
 	w.Batch.Begin() // the attackers are declared as one (508.1k)

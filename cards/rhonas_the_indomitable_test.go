@@ -79,3 +79,21 @@ func TestRhonasBlocksOnlyWithAnotherCreatureWithPower4OrGreater(t *testing.T) {
 		}
 	}
 }
+
+// TestRhonasCountsTheCreaturesOfItsController checks that the "you" of "unless you control" is Rhonas's controller (109.5), here not the first player nor the active one.
+func TestRhonasCountsTheCreaturesOfItsController(t *testing.T) {
+	t.Parallel()
+
+	g := mustGameAt(t, mainPhase(nil, append(permanentsNamed("Grizzly Bears"), opponents("Rhonas the Indomitable", "Colossal Dreadmaw")...)...))
+	mustPassTo(t, g, 3, model.StepDeclareAttackers)
+	attacker := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
+	}
+	passRound(g)
+
+	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Rhonas the Indomitable").ID, Attacker: attacker}})
+	if err != nil {
+		t.Errorf("DeclareBlockers(1, Rhonas) with its controller's 6/6 returned unexpected error: %v", err)
+	}
+}
