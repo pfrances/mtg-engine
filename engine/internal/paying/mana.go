@@ -416,7 +416,7 @@ func canPayAnyWay(pool funds, pay payment.Payment, x int, allows allowance, sour
 		}
 	}
 	due := pay.Life(x)
-	return (due <= 0 || allows.life >= due) && canPayImprovising(pool, pay.Mana(x), allows.keeping(due), sources, limit, pay.Improvisable())
+	return (due <= 0 || allows.life >= due) && canPayTapping(pool, pay, x, allows.keeping(due), sources, limit)
 }
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).

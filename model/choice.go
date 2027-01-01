@@ -147,7 +147,9 @@ const (
 	// ActionBeginOnBattlefield is a player choosing, once opening hands are kept, the cards of theirs they begin the game with on the battlefield (103.6, 103.6a):
 	// the options are those that allow it, any of them chosen, put onto the battlefield one at a time in the order chosen.
 	ActionBeginOnBattlefield
-	// ActionImprovise is announcing the artifacts to tap for generic mana of a spell with improvise (702.126a, 601.2b): each option is a choices.OptionKindObject, first those that
-	// add no mana, and the least chosen is the fewest of those first that leave the cost payable.
+	// ActionImprovise is announcing an artifact to tap for a generic mana of a spell with improvise (702.126a, 601.2b): each option is a choices.OptionKindObject, first those that
+	// add no mana, and one is chosen at a time, at least one while the cost isn't payable without.
 	ActionImprovise
+	// ActionConvoke is [ActionImprovise] for a spell with convoke (702.51a): each option's color is that of the mana its creature pays, none for a generic mana.
+	ActionConvoke
 )
