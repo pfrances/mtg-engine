@@ -419,6 +419,12 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.named("tapped", f.Tapped)
 	w.named("untapped", f.Untapped)
 	w.named("attached to a permanent", f.AttachedToPermanent)
+	if f.Counter != 0 {
+		w.text("counter")
+		w.num(int(f.Counter))
+	}
+	w.named("any counter", f.AnyCounter)
+	w.named("no counters", f.NoCounters)
 }
 
 // named writes the name of a field that is set.

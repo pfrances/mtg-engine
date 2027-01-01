@@ -182,11 +182,6 @@ func controlledBy(p model.PlayerID, f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
-// withNoCounters is what the filter says, "with no counters on it".
-func withNoCounters(f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.Counters.IsZero() })
-}
-
 // where is what the filter says, and the condition.
 func where(f model.ObjectFilter, condition func(model.View, model.Object) bool) model.ObjectFilter {
 	said := f.Where

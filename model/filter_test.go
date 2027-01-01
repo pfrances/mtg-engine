@@ -203,3 +203,35 @@ func TestRule303_4b_AFilterForAttachedToAPermanentKeepsWhatIsAttached(t *testing
 		t.Error("IsZero() = true, want false")
 	}
 }
+
+// TestRule122_1_AFilterSaysWhichCountersAnObjectHas checks 122.1: "with a slime counter on it", "with a counter on it" and "with no counters on it".
+func TestRule122_1_AFilterSaysWhichCountersAnObjectHas(t *testing.T) {
+	t.Parallel()
+
+	slimed := model.Object{ID: 1, Kind: model.ObjectKindPermanent, Counters: model.CountersOf(model.CounterKindSlime, 1)}
+	grown := model.Object{ID: 2, Kind: model.ObjectKindPermanent, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 2)}
+	bare := model.Object{ID: 3, Kind: model.ObjectKindPermanent}
+	tests := []struct {
+		name                 string
+		filter               model.ObjectFilter
+		slimed, grown, plain bool
+	}{
+		{name: "a_slime_counter", filter: model.ObjectFilter{Counter: model.CounterKindSlime}, slimed: true},
+		{name: "a_counter", filter: model.ObjectFilter{AnyCounter: true}, slimed: true, grown: true},
+		{name: "no_counters", filter: model.ObjectFilter{NoCounters: true}, plain: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for o, want := range map[*model.Object]bool{&slimed: tc.slimed, &grown: tc.grown, &bare: tc.plain} {
+				if got := tc.filter.Matches(watching{}, *o); got != want {
+					t.Errorf("Matches(object %d) = %t, want %t", o.ID, got, want)
+				}
+			}
+			if tc.filter.IsZero() {
+				t.Error("IsZero() = true, want false")
+			}
+		})
+	}
+}
