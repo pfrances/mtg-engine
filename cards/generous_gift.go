@@ -6,9 +6,6 @@ func generousGift() *model.OracleCard {
 	return destroysAndGivesAToken("Generous Gift", model.ObjectFilter{}, elephantToken())
 }
 
-func elephantToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Elephant Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elephant"),
-		Power: 3, Toughness: 3, ColorIndicator: model.NewColors(model.ColorGreen),
-	})
+func elephantToken() model.Token {
+	return model.CreatureToken(3, 3, model.NewColors(model.ColorGreen), "Elephant")
 }

@@ -49,9 +49,6 @@ func convertAnExiledCard(ctx model.Ctx) {
 }
 
 // rogueToken is a "2/2 black Rogue creature token".
-func rogueToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Rogue Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Rogue"),
-		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorBlack),
-	})
+func rogueToken() model.Token {
+	return model.CreatureToken(2, 2, model.NewColors(model.ColorBlack), "Rogue")
 }

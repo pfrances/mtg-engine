@@ -7,9 +7,6 @@ func strokeOfMidnight() *model.OracleCard {
 }
 
 // humanToken is a "1/1 white Human creature token".
-func humanToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Human Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite),
-	})
+func humanToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorWhite), human)
 }

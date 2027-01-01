@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 // destroysAndGivesAToken returns the instant "Destroy target [f]. Its controller creates [a token].", which they create even if it isn't destroyed.
-func destroysAndGivesAToken(name string, f model.ObjectFilter, token *model.OracleCard) *model.OracleCard {
+func destroysAndGivesAToken(name string, f model.ObjectFilter, token model.Token) *model.OracleCard {
 	return model.Instant(face(name, model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(f), func(ctx model.Ctx, targets []model.ObjectID) {

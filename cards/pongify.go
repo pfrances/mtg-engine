@@ -18,9 +18,6 @@ func pongify() *model.OracleCard {
 }
 
 // apeToken is a 3/3 green Ape creature token.
-func apeToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Ape Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Ape"),
-		Power: 3, Toughness: 3, ColorIndicator: model.NewColors(model.ColorGreen),
-	})
+func apeToken() model.Token {
+	return model.CreatureToken(3, 3, model.NewColors(model.ColorGreen), "Ape")
 }

@@ -347,9 +347,9 @@ func TestRule734_1_TheObserverIsNotToldOfAReversedDeclarationOfAttackers(t *test
 		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == treasureName })}
 	}}
 	o := &observed{}
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, fallowsage(), model.TreasureToken()), Chooser: chooser, Observer: o},
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, fallowsage()), Chooser: chooser, Observer: o},
 		startAt(model.StepPrecombatMain, engine.Permanent{Card: "Fallowsage"}, permanentOfPlayer(1, "Propaganda"), engine.Permanent{Card: "Forest"}))
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	mustReachDeclareAttackers(t, g)
 	const fallowsageID = model.ObjectID(1)
 

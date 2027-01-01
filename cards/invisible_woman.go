@@ -29,9 +29,6 @@ func invisibleWoman() *model.OracleCard {
 }
 
 // wallToken is a "0/3 colorless Wall creature token with defender and reach".
-func wallToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Wall Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Wall"),
-		Power: 0, Toughness: 3, Keywords: keywords(model.KeywordDefender, model.KeywordReach),
-	})
+func wallToken() model.Token {
+	return model.CreatureToken(0, 3, 0, "Wall").With(model.KeywordDefender, model.KeywordReach)
 }

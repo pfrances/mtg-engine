@@ -28,9 +28,6 @@ func biotransference() *model.OracleCard {
 	}))
 }
 
-func necronWarriorToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Necron Warrior Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Necron", "Warrior"),
-		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorBlack),
-	})
+func necronWarriorToken() model.Token {
+	return model.CreatureToken(2, 2, model.NewColors(model.ColorBlack), "Necron", "Warrior").Also(model.CardTypeArtifact)
 }

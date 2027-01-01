@@ -12,9 +12,6 @@ func gloryToTheEmpire() *model.OracleCard {
 }
 
 // klingonWarriorToken is a "2/1 red Klingon Warrior creature token with haste".
-func klingonWarriorToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Klingon Warrior Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Klingon", warrior), Power: 2, Toughness: 1,
-		ColorIndicator: model.NewColors(model.ColorRed), Keywords: keywords(model.KeywordHaste),
-	})
+func klingonWarriorToken() model.Token {
+	return model.CreatureToken(2, 1, model.NewColors(model.ColorRed), "Klingon", warrior).With(model.KeywordHaste)
 }

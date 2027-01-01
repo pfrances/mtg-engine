@@ -19,9 +19,6 @@ func ezurisPredation() *model.OracleCard {
 	}))
 }
 
-func phyrexianBeastToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Phyrexian Beast Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Beast"), Power: 4, Toughness: 4,
-		ColorIndicator: model.NewColors(model.ColorGreen),
-	})
+func phyrexianBeastToken() model.Token {
+	return model.CreatureToken(4, 4, model.NewColors(model.ColorGreen), phyrexian, "Beast")
 }

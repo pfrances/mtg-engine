@@ -480,8 +480,8 @@ func TestRule602_2b_TheCreaturesToTapAreThoseThatPayWithTheXAnnounced(t *testing
 func TestRule117_1d_ActionsListsTheManaAbilities(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Grizzly Bears"}, []string{"Forest", "Ancient Tomb"}, []string{"Island"})
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), nil, []string{"Grizzly Bears"}, []string{"Forest", "Ancient Tomb"}, []string{"Island"})
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	want := []string{
 		"Forest payable=true irreversible=false",
@@ -527,8 +527,8 @@ func TestRule605_3b_TheColorIsChosenAsTheAbilityResolves(t *testing.T) {
 		permanentsWhenAsked = append(permanentsWhenAsked, len(v.Permanents(0)))
 		return []int{0}
 	}}
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), chooser, nil, nil, nil)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), chooser, nil, nil, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, treasure))
 

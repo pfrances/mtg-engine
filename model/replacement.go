@@ -118,10 +118,10 @@ type ProposedZoneChange struct {
 	Creates []TokenCreation
 }
 
-// TokenCreation is the creating of tokens of one definition by a player (111.2).
+// TokenCreation is the creating of tokens of one definition by a player (111.2). It can't hold a token of a card's name (111.11), which only [Ctx.CreateTokensByName] creates.
 type TokenCreation struct {
 	Player PlayerID
-	Token  *OracleCard
+	Token  Token
 	Count  int
 }
 

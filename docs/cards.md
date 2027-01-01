@@ -30,3 +30,4 @@ Each ability points at its own paragraph of the Oracle text with `.Paragraph(n)`
 - Each meaning has one spelling.
 - A predefined token (111.10) is a function of `model`, such as `model.FoodToken()`: a card never writes its own.
 - A token created by a card's name alone (111.11) is `ctx.CreateTokensByName` of that card.
+- Any other token an effect creates is a `model.Token`, built with `model.CreatureToken` or `model.NewToken` and their methods from what the effect defines (111.3), never as a card.

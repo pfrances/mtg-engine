@@ -14,7 +14,7 @@ func TestRule111_10_APredefinedTokenIsWhatItsRuleDefines(t *testing.T) {
 	t.Parallel()
 
 	for subtype, tc := range map[string]struct {
-		token    *model.OracleCard
+		token    model.Token
 		cost     model.Cost
 		keywords model.KeywordSet
 	}{
@@ -31,7 +31,7 @@ func TestRule111_10_APredefinedTokenIsWhatItsRuleDefines(t *testing.T) {
 			if err := tc.token.Check(); err != nil {
 				t.Fatalf("Check() = %v, want nil", err)
 			}
-			v := tc.token.Front()
+			v := tc.token.Values()
 			if v.Name != subtype+" Token" || v.Types != model.NewTypeSet(model.CardTypeArtifact) || !v.Subtypes.Has(subtype) || v.ColorIndicator != 0 {
 				t.Errorf("%s: name %q, types %v, subtypes %v, colors %v, want a colorless %s artifact", subtype, v.Name, v.Types, v.Subtypes, v.ColorIndicator, subtype)
 			}
@@ -59,11 +59,10 @@ func abilityCost(a model.Ability) model.Cost {
 func TestRule111_10i_AnIncubatorTokenHasAPhyrexianArtifactCreatureOnItsBack(t *testing.T) {
 	t.Parallel()
 
-	forms := model.IncubatorToken().Forms()
-	if len(forms) != 1 || forms[0].Form != model.FormBackFace {
-		t.Fatalf("Forms() = %v, want its back face", forms)
+	back, ok := model.IncubatorToken().BackFace()
+	if !ok {
+		t.Fatalf("BackFace() = none, want one")
 	}
-	back := forms[0].Values
 	if back.Name != "Phyrexian Token" || back.Types != model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature) || !back.Subtypes.Has("Phyrexian") ||
 		back.Power != 0 || back.Toughness != 0 || back.ColorIndicator != 0 {
 		t.Errorf("back face = %q %v %v %d/%d %v, want a 0/0 colorless Phyrexian artifact creature named Phyrexian Token",

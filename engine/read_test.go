@@ -581,7 +581,7 @@ func TestActivationOptionsListTheTargetsAndWhatTheCostSacrifices(t *testing.T) {
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 2)
-	engine.PutTokenOntoBattlefield(g, 1, treasureName)
+	engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken())
 
 	o := g.ActivationOptions(0, kellogg, engine.AbilityAt(g, kellogg, kelloggGainsControl), engine.CastChoices{})
 

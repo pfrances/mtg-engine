@@ -15,9 +15,6 @@ func tradingPost() *model.OracleCard {
 }
 
 // goatToken is a 0/1 white Goat creature token.
-func goatToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Goat Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goat"), Toughness: 1,
-		ColorIndicator: model.NewColors(model.ColorWhite),
-	})
+func goatToken() model.Token {
+	return model.CreatureToken(0, 1, model.NewColors(model.ColorWhite), "Goat")
 }

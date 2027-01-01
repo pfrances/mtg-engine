@@ -18,9 +18,6 @@ func historyOfBenalia() *model.OracleCard {
 	}))
 }
 
-func benaliaKnightToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Knight Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Knight"),
-		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordVigilance),
-	})
+func benaliaKnightToken() model.Token {
+	return model.CreatureToken(2, 2, model.NewColors(model.ColorWhite), "Knight").With(model.KeywordVigilance)
 }

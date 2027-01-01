@@ -15,9 +15,6 @@ func overlordOfTheMistmoors() *model.OracleCard {
 }
 
 // flyingInsectToken is the 2/1 white Insect creature token with flying.
-func flyingInsectToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Insect Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Insect"),
-		Power: 2, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: keywords(model.KeywordFlying),
-	})
+func flyingInsectToken() model.Token {
+	return model.CreatureToken(2, 1, model.NewColors(model.ColorWhite), "Insect").With(model.KeywordFlying)
 }

@@ -16,9 +16,6 @@ func wkabiShieldOfTheNation() *model.OracleCard {
 }
 
 // rhinoToken is a 4/4 green Rhino creature token with trample.
-func rhinoToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Rhino Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Rhino"),
-		Power: 4, Toughness: 4, ColorIndicator: model.NewColors(model.ColorGreen), Keywords: keywords(model.KeywordTrample),
-	})
+func rhinoToken() model.Token {
+	return model.CreatureToken(4, 4, model.NewColors(model.ColorGreen), "Rhino").With(model.KeywordTrample)
 }

@@ -16,9 +16,6 @@ func ultronUnlimited() *model.OracleCard {
 	}))
 }
 
-func robotVillainToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Robot Villain Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Robot", subtypeVillain),
-		Power: 2, Toughness: 2,
-	})
+func robotVillainToken() model.Token {
+	return model.CreatureToken(2, 2, 0, "Robot", subtypeVillain).Also(model.CardTypeArtifact)
 }

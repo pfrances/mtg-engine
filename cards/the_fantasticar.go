@@ -28,9 +28,6 @@ func theFantasticar() *model.OracleCard {
 }
 
 // fantasticConstructToken is a 4/4 colorless Construct artifact creature token with flying and haste.
-func fantasticConstructToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Construct Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Construct"),
-		Power: 4, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordHaste),
-	})
+func fantasticConstructToken() model.Token {
+	return model.CreatureToken(4, 4, 0, "Construct").Also(model.CardTypeArtifact).With(model.KeywordFlying, model.KeywordHaste)
 }

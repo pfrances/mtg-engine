@@ -452,7 +452,7 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWit
 	t.Parallel()
 
 	for _, alone := range []bool{true, false} {
-		cfg, decks := testConfig(t, model.TreasureToken())
+		cfg, decks := testConfig(t)
 		decks = append(decks, engine.Deck{Library: []string{"Island", "Island", "Island"}})
 		g := mustNewGameFrom(t, cfg, decks)
 		mustPassUntil(t, g, 1, model.StepPrecombatMain)
@@ -463,7 +463,7 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWit
 		kellogg := engine.PutOntoBattlefieldOwnedBy(g, 2, 0, kelloggName)
 		var tokens []model.ObjectID
 		for range 5 {
-			tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, treasureName))
+			tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken()))
 		}
 		mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 		engine.PerformStateBasedActions(g) // the sacrificed Treasures cease to exist (704.5d)

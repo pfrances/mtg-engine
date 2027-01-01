@@ -58,16 +58,17 @@ func TestFaultOutlivesAnAnswerAndAClone(t *testing.T) {
 	}
 }
 
-// TestFaultOfWhatCantBeCreated checks that a game in which an effect creates a token the engine can't play ([model.OracleCard.Check]), here an instant as a permanent (110.4),
+// TestFaultOfWhatCantBeCreated checks that a game in which an effect creates a token the engine can't play ([model.Token.Check], by name [model.OracleCard.Check]), here an instant (110.4),
 // or an emblem it can't, here one without an ability (114.1), creates none and keeps it as its fault ([engine.Game.Fault], #607), whether it checks the cards' data ([engine.Checks.Cards]) or not.
 func TestFaultOfWhatCantBeCreated(t *testing.T) {
 	t.Parallel()
 
-	token := model.Permanent(model.CopiableValues{Name: "Test Instant Token", Types: model.NewTypeSet(model.CardTypeInstant)})
+	token := model.NewToken(model.NewTypeSet(model.CardTypeInstant), 0).Named("Test Instant Token")
+	card := model.Permanent(model.CopiableValues{Name: "Test Instant Token", Types: model.NewTypeSet(model.CardTypeInstant)})
 	for name, create := range map[string]func(model.Ctx) []model.ObjectID{
 		"tokens":          func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokens(token, 1) },
 		"tokens for each": func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensForEach(token, 1, ctx.You()) },
-		"tokens by name":  func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensByName(token, 1) },
+		"tokens by name":  func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensByName(card, 1) },
 		"a replacement's token": func(ctx model.Ctx) []model.ObjectID { // as the spell is put into the graveyard
 			ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },

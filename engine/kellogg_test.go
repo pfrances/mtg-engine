@@ -18,12 +18,12 @@ const kelloggName = "Kellogg, Dangerous Mind"
 func newKelloggGame(t *testing.T, treasures int) (g *engine.Game, kellogg model.ObjectID, tokens []model.ObjectID, bears model.ObjectID) {
 	t.Helper()
 
-	cfg, decks := testConfig(t, model.TreasureToken())
+	cfg, decks := testConfig(t)
 	g = mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	kellogg = engine.PutOntoBattlefield(g, 0, kelloggName)
 	for range treasures {
-		tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, treasureName))
+		tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken()))
 	}
 	bears = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	return g, kellogg, tokens, bears
@@ -83,7 +83,7 @@ func TestRule602_2b_KelloggCantBeActivatedWithoutFiveTreasuresNamed(t *testing.T
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 6)
-	theirs := engine.PutTokenOntoBattlefield(g, 1, treasureName)
+	theirs := engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken())
 	for _, tc := range []struct {
 		name string
 		paid []model.ObjectID
@@ -218,7 +218,7 @@ func TestRule611_2b_AnEffectThatEndsEndsTheOneWhoseConditionItMadeTrue(t *testin
 	t.Parallel()
 
 	var copied model.ObjectID
-	cfg, decks := testConfig(t, model.TreasureToken())
+	cfg, decks := testConfig(t)
 	cfg.Chooser = copyChooser(&copied)
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
@@ -230,7 +230,7 @@ func TestRule611_2b_AnEffectThatEndsEndsTheOneWhoseConditionItMadeTrue(t *testin
 	for _, gain := range []struct{ source, target model.ObjectID }{{kellogg, copyOfKellogg}, {copyOfKellogg, bears}} {
 		var treasures []model.ObjectID
 		for range 5 {
-			treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, treasureName))
+			treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken()))
 		}
 		if err := g.ActivateAbility(1, gain.source, kelloggGainsControl, engine.CastChoices{Targets: oneEach(model.TargetObject(gain.target)), Paid: treasures}); err != nil {
 			t.Fatalf("ActivateAbility(1, %s) returned unexpected error: %v", g.Name(gain.source), err)

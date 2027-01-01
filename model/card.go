@@ -170,18 +170,23 @@ func Sorcery(v CopiableValues) *OracleCard {
 func newCard(v CopiableValues) *OracleCard {
 	v.Partners = slices.Clone(v.Partners)
 	v.Abilities = slices.Clone(v.Abilities)
-	for i, a := range v.Abilities {
+	printAbilities(v.Oracle, v.Abilities)
+	return &OracleCard{faces: []CopiableValues{v}, layout: LayoutNormal}
+}
+
+// printAbilities gives each of the abilities the paragraph of the Oracle text it says it is (113.2c), in place.
+func printAbilities(oracle string, abilities []Ability) {
+	for i, a := range abilities {
 		switch a := a.(type) {
 		case TriggeredAbility:
-			v.Abilities[i] = a.printedIn(v.Oracle)
+			abilities[i] = a.printedIn(oracle)
 		case Static:
 			if a.anchor != "" {
-				v.Abilities[i] = a.printedIn(v.Oracle)
+				abilities[i] = a.printedIn(oracle)
 			}
 		case ManaAbility, TriggeredManaAbility, ActivatedAbility, SpellAbility, ParameterizedKeyword:
 		}
 	}
-	return &OracleCard{faces: []CopiableValues{v}, layout: LayoutNormal}
 }
 
 // PartlyWired returns the card, which the engine plays only in part: each of missing says what of its Oracle text the engine doesn't play, and why,

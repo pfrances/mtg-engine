@@ -32,8 +32,5 @@ func wizard() model.ObjectFilter { return model.ObjectFilter{Subtypes: model.Lis
 
 // createWizard is "create a 1/1 blue Human Wizard creature token".
 func createWizard(ctx model.Ctx) {
-	ctx.CreateTokens(model.Permanent(model.CopiableValues{
-		Name: "Human Wizard Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Wizard"), Power: 1, Toughness: 1,
-		ColorIndicator: model.NewColors(model.ColorBlue),
-	}), 1)
+	ctx.CreateTokens(model.CreatureToken(1, 1, model.NewColors(model.ColorBlue), human, "Wizard"), 1)
 }

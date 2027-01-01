@@ -164,10 +164,9 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller model.PlayerID, name s
 	return id
 }
 
-// PutTokenOntoBattlefield puts a token that is as the named card onto the battlefield under the player's control, as an effect would create it (111.1), and returns the permanent it is.
-// TODO(#262): take the token's definition: the tests name the Treasure token here, and put it in their catalog as a card.
-func PutTokenOntoBattlefield(g *Game, p model.PlayerID, name string) model.ObjectID {
-	return putToken(g, p, mustLookupCard(g, name))
+// PutTokenOntoBattlefield puts the token onto the battlefield under the player's control, as an effect would create it (111.1), and returns the permanent it is.
+func PutTokenOntoBattlefield(g *Game, p model.PlayerID, token model.Token) model.ObjectID {
+	return putToken(g, p, cardtext.CompileToken(token))
 }
 
 // PutTokenCopyOntoBattlefield puts a token that is a copy of the named card onto the battlefield under the player's control, with the card's copiable values

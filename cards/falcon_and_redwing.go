@@ -3,11 +3,8 @@ package cards
 import "mtg-engine/model"
 
 // birdToken is a 1/1 white Bird creature token with flying.
-func birdToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Bird Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: keywords(model.KeywordFlying),
-	})
+func birdToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorWhite), "Bird").With(model.KeywordFlying)
 }
 
 func falconAndRedwing() *model.OracleCard {

@@ -16,7 +16,7 @@ import (
 func newSettleGame(t *testing.T, creature string) (g *engine.Game, theirs model.ObjectID) {
 	t.Helper()
 
-	cfg, decks := testConfig(t, model.TreasureToken())
+	cfg, decks := testConfig(t)
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -55,7 +55,7 @@ func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
 	var treasures []model.ObjectID
 	for range 5 {
-		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
+		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken()))
 	}
 	mustGainControlWithKellogg(t, g, kellogg, treasures, elves)
 	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
@@ -81,7 +81,7 @@ func TestRule603_10a_LuminousPhantomUnderKelloggsControlTriggersForItsController
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
 	var treasures []model.ObjectID
 	for range 5 {
-		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
+		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken()))
 	}
 	phantom := engine.PutOntoBattlefield(g, 1, "Lunarch Veteran")
 	if got := engine.TransformPermanent(g, phantom); len(got) != 1 {

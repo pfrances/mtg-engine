@@ -51,3 +51,22 @@ func TestRule111_2_EachPlayerStillInTheGameGetsATokenCopyAtOnce(t *testing.T) {
 		}
 	}
 }
+
+// TestRule707_2_ACopyOfATokenDefinedBlackIsBlack checks 111.3, 707.2, 202.2: the colors an effect defines a token with are copiable values of it, so a copy
+// of a black token, which has no mana cost, is black.
+func TestRule707_2_ACopyOfATokenDefinedBlackIsBlack(t *testing.T) {
+	t.Parallel()
+
+	black := model.NewColors(model.ColorBlack)
+	created, g := mustCreateWith(t, func(ctx model.Ctx) []model.ObjectID {
+		zombie := ctx.CreateTokens(model.CreatureToken(2, 2, black, "Zombie"), 1)
+		return ctx.CreateTokenCopies(zombie[0], nil, ctx.You())
+	})
+
+	if len(created) != 1 {
+		t.Fatalf("copies created = %d, want 1", len(created))
+	}
+	if got := mustObject(t, g, created[0]); !got.Token || got.Name != "Zombie Token" || got.Colors != black {
+		t.Errorf("Object(the copy) = token %t, %q of colors %b, want a black Zombie Token", got.Token, got.Name, got.Colors)
+	}
+}

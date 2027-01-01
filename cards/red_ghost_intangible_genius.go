@@ -13,9 +13,6 @@ func redGhostIntangibleGenius() *model.OracleCard {
 }
 
 // apeVillainToken is "a 3/3 red Ape Villain creature token with haste".
-func apeVillainToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Ape Villain Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Ape", subtypeVillain),
-		Power: 3, Toughness: 3, ColorIndicator: model.NewColors(model.ColorRed), Keywords: keywords(model.KeywordHaste),
-	})
+func apeVillainToken() model.Token {
+	return model.CreatureToken(3, 3, model.NewColors(model.ColorRed), "Ape", subtypeVillain).With(model.KeywordHaste)
 }

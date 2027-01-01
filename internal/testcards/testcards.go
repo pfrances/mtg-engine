@@ -849,10 +849,7 @@ func lilianaTheLastHope() *model.OracleCard {
 
 func lilianaTheLastHopeEmblem() model.Emblem {
 	const text = "At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control."
-	zombie := model.Permanent(model.CopiableValues{
-		Name: "Zombie Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie"),
-		ColorIndicator: model.NewColors(model.ColorBlack), Power: 2, Toughness: 2,
-	})
+	zombie := model.CreatureToken(2, 2, model.NewColors(model.ColorBlack), "Zombie")
 	return model.NewEmblem(text, model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(ctx model.Ctx) {
 		zombies := ctx.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Zombie"), Controller: model.You()})
 		ctx.CreateTokens(zombie, 2+len(zombies))
@@ -1850,11 +1847,8 @@ func historyOfBenalia() *model.OracleCard {
 	})
 }
 
-func benaliaKnightToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Knight Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Knight"),
-		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordVigilance),
-	})
+func benaliaKnightToken() model.Token {
+	return model.CreatureToken(2, 2, model.NewColors(model.ColorWhite), "Knight").With(model.KeywordVigilance)
 }
 
 func vorinclexMonstrousRaider() *model.OracleCard {
@@ -1999,11 +1993,8 @@ func loveSongOfNightAndDay() *model.OracleCard {
 	})
 }
 
-func loveSongBirdToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Bird Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordFlying),
-	})
+func loveSongBirdToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorWhite), "Bird").With(model.KeywordFlying)
 }
 
 func steadyProgress() *model.OracleCard {
@@ -2207,10 +2198,7 @@ func cryptbreaker() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}}, Tap: true, Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}},
 				Effect: model.Do(func(ctx model.Ctx) {
-					ctx.CreateTokens(model.Permanent(model.CopiableValues{
-						Name: "Zombie Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie"),
-						Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorBlack),
-					}), 1)
+					ctx.CreateTokens(model.CreatureToken(2, 2, model.NewColors(model.ColorBlack), "Zombie"), 1)
 				}),
 			},
 			model.ActivatedAbility{
@@ -2302,10 +2290,7 @@ func whirlerRogue() *model.OracleCard {
 		Oracle:    "When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn.",
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
-				ctx.CreateTokens(model.Permanent(model.CopiableValues{
-					Name: "Thopter Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Thopter"),
-					Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlying),
-				}), 2)
+				ctx.CreateTokens(model.CreatureToken(1, 1, 0, "Thopter").Also(model.CardTypeArtifact).With(model.KeywordFlying), 2)
 			})).Paragraph(1),
 			model.ActivatedAbility{
 				Cost: model.Cost{TapUntapped: model.NamedCost{N: 2, Filter: &artifacts}},

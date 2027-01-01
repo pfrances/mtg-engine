@@ -21,9 +21,6 @@ func sharkTyphoon() *model.OracleCard {
 }
 
 // sharkToken is a blue Shark creature token with flying, of the power and toughness given.
-func sharkToken(size int) *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Shark Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Shark"), Power: size, Toughness: size,
-		ColorIndicator: model.NewColors(model.ColorBlue), Keywords: keywords(model.KeywordFlying),
-	})
+func sharkToken(size int) model.Token {
+	return model.CreatureToken(size, size, model.NewColors(model.ColorBlue), "Shark").With(model.KeywordFlying)
 }

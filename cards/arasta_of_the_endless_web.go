@@ -12,9 +12,6 @@ func arastaOfTheEndlessWeb() *model.OracleCard {
 	}))
 }
 
-func spiderToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Spider Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spider"), Power: 1, Toughness: 2,
-		ColorIndicator: model.NewColors(model.ColorGreen), Keywords: keywords(model.KeywordReach),
-	})
+func spiderToken() model.Token {
+	return model.CreatureToken(1, 2, model.NewColors(model.ColorGreen), "Spider").With(model.KeywordReach)
 }

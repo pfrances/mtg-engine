@@ -20,9 +20,6 @@ func dragonSpellsCostLess(n int) model.Static {
 }
 
 // dragonToken is a red Dragon creature token with flying, of the power and toughness given.
-func dragonToken(size int) *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Dragon Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(subtypeDragon), Power: size, Toughness: size,
-		ColorIndicator: model.NewColors(model.ColorRed), Keywords: keywords(model.KeywordFlying),
-	})
+func dragonToken(size int) model.Token {
+	return model.CreatureToken(size, size, model.NewColors(model.ColorRed), subtypeDragon).With(model.KeywordFlying)
 }

@@ -29,8 +29,8 @@ func TestSunfallExilesAllCreaturesAndIncubatesThatMany(t *testing.T) {
 	mustActivateAndResolve(t, g, "Incubator Token", 0)
 
 	phyrexian := mustPermanent(t, g, incubator.ID)
-	if phyrexian.Name != "Phyrexian Token" || !phyrexian.Types.Has(model.CardTypeCreature) || phyrexian.Power != 3 || phyrexian.Toughness != 3 {
-		t.Errorf("the Incubator transformed into %s %d/%d, want a 3/3 Phyrexian Token", phyrexian.Name, phyrexian.Power, phyrexian.Toughness)
+	if phyrexian.Name != "Phyrexian Token" || !phyrexian.Types.Has(model.CardTypeCreature) || phyrexian.Power != 3 || phyrexian.Toughness != 3 || !phyrexian.Transformed {
+		t.Errorf("the Incubator transformed into %s %d/%d, transformed %t, want a transformed 3/3 Phyrexian Token", phyrexian.Name, phyrexian.Power, phyrexian.Toughness, phyrexian.Transformed)
 	}
 }
 
