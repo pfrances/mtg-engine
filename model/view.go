@@ -118,9 +118,6 @@ type View interface {
 	Linked() []ObjectID
 }
 
-// Fighters are two creatures that fight each other (701.14a).
-type Fighters struct{ One, Other ObjectID }
-
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
 // Every choice made during the resolution is made through it.
 // Once the resolution is over, a Ctx a card kept acts on nothing and sees nothing of the game: it answers only what is the resolution's own, You, Source, SourceBecame, X, Paid and Convoked.

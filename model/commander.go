@@ -1,13 +1,5 @@
 package model
 
-// DesignationRule is the rule that says each deck has a legendary card designated as its commander: 903.3, or 903.12c in a Brawl game.
-func DesignationRule(brawl bool) string {
-	if brawl {
-		return "903.12c"
-	}
-	return "903.3"
-}
-
 // CommanderRuleBroken returns the rule that keeps the card from being a player's commander, "" if it can be one; paired is whether the player designates two commanders.
 // A card that is no legendary creature card, Vehicle card or Spacecraft card with a power and toughness box, nor in a Brawl game a legendary planeswalker card,
 // breaks [DesignationRule].

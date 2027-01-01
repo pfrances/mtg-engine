@@ -4,9 +4,11 @@ This file covers where files, declarations and packages go. Naming belongs in [`
 
 ## File names
 
-No convention. `httpclient.go` and `http_client.go` are equally fine; [Google's guide](https://google.github.io/styleguide/go/decisions#underscores) states outright that filenames are not Go identifiers and need not follow identifier rules. Nothing here is worth a rule.
+No convention across the repo: `httpclient.go` and `http_client.go` are equally fine; [Google's guide](https://google.github.io/styleguide/go/decisions#underscores) states outright that filenames are not Go identifiers and need not follow identifier rules. Nothing here is worth a rule.
 
-**Move a package comment into its own `doc.go` once it outgrows a few lines.** This is the one file-naming convention worth stating, because it is a choice and not a language rule.
+**In `model`, `X_words.go` declares words and every other non-test file card text** ([ADR 0004](../adr/0004-model-words-and-card-text.md)): a file's name says which of the two layers it holds.
+
+**Move a package comment into its own `doc.go` once it outgrows a few lines.** This one holds in every package, and is stated because it is a choice and not a language rule.
 
 ## Declaration order
 

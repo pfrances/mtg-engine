@@ -249,11 +249,6 @@ type DamageCantBePrevented struct{}
 
 func (DamageCantBePrevented) isRulesMod() {} // 615.12, 613.11
 
-// PT is a power and a toughness (208.1), or a change to them (613.4c).
-type PT struct {
-	Power, Toughness int
-}
-
 // ThisSpellHas returns "This spell has [keywords] as long as [condition]" (Mutual Destruction), or "[This card] has [keywords] as long as [condition]" (Colossal Rattlewurm):
 // an ability of a card that grants it keywords that modify how it can be cast, so it functions only on the stack (113.6e), where it applies in layer 6.
 // The card in the hand doesn't have them, but its controller may begin to cast it as though it had flash if the condition holds then (601.3d).

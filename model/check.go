@@ -802,3 +802,9 @@ func checkZones(zones []Zone) error {
 	}
 	return nil
 }
+
+// allTypes is the set of every card type.
+const allTypes TypeSet = 1<<(CardTypeSorcery+1) - 1<<CardTypeArtifact
+
+// allSupertypes is the set of every supertype.
+const allSupertypes SupertypeSet = 1<<(SupertypeWorld+1) - 1<<SupertypeBasic

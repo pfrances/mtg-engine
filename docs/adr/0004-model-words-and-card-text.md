@@ -23,6 +23,8 @@ The definition, which `scripts/model_layers_test.go` computes with go/types and 
 - A sealed interface, one with an unexported method, and the types of `model` that implement it reach each other: no other package can implement it, so they can't be parted.
 - The **card text** is every name that reaches `View` or `Ctx`. A **word** is any other name.
 
+A file of `model` holds one layer, which its name says: `X_words.go` declares words, and every other file but a test card text.
+
 The rules the test holds:
 
 1. **A consumer writes words only.** A consumer is a package of the repo other than `model`, `cards` and `engine` and under no `internal` directory: today `sim`, `legality`, `decklist`, the commands, `engine/choices` and `engine/spellcast`. No name of `model` its non-test files write is card text, and this rule has no exception.

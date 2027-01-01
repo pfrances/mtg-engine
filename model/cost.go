@@ -175,12 +175,6 @@ type PowerCost struct {
 	Filter *ObjectFilter // seen from the object whose cost it is, for its controller
 }
 
-// CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.
-type CounterCost struct {
-	Kind CounterKind
-	N    int
-}
-
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the casting, which holds what the caster chose (the form and the zone it is cast
 // from, X, the modes, the targets: "This spell costs {3} less to cast if it targets a tapped creature"), and the cost it starts from, its mana cost or an
 // alternative cost, it returns the cost. The engine then adds the additional costs and what the rules in force add and take (601.2f).
@@ -207,9 +201,6 @@ func CostLess(n int, spells CostFilter) SpellCostEffect {
 func CostMore(n int, spells CostFilter) SpellCostEffect {
 	return SpellCostEffect{Spells: spells, Generic: n}
 }
-
-// Generic returns {n}: n generic mana, what "costs {n} less" or "{n} more" names.
-func Generic(n int) ManaCost { return ManaCost{Generic: n} }
 
 // More returns the cost increased by the mana (601.2f).
 func (c Cost) More(m ManaCost) Cost {
@@ -267,14 +258,6 @@ func (e SpellCostEffect) Change(v View) CostChange {
 
 // Opponents counts the opponents "you" has, a player who has left not counted (102.2, 800.4a).
 func Opponents(v View) int { return len(v.Opponents()) }
-
-// CostChange is what a cost effect does to a cost (601.2f): Generic is the generic mana it adds, negative to reduce; a reduction reduces generic mana only (118.7a).
-// LeastMana is "This effect can't reduce the mana in that cost to less than [N] mana" (Training Grounds): the mana value of the cost, colored mana and X counted,
-// can't go below it through this reduction; 0 for none. Only a reduction has one.
-type CostChange struct {
-	Generic   int
-	LeastMana int
-}
 
 // check returns why the change can't change a cost, if it can't: it changes no generic mana, a least mana is a limit of a reduction only, and it can't be negative.
 func (c CostChange) check() error {

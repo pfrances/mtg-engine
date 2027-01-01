@@ -2,58 +2,6 @@ package model
 
 import "slices"
 
-// PartnerKind is which of the partner abilities (702.124a) an ability is.
-type PartnerKind int
-
-const (
-	// PartnerKindPartner is "partner" (702.124h).
-	PartnerKindPartner PartnerKind = iota + 1
-	// PartnerKindPartnerDash is "partner—[text]" (702.124i): "partner—Friends forever".
-	PartnerKindPartnerDash
-	// PartnerKindPartnerWith is "partner with [name]" (702.124j).
-	PartnerKindPartnerWith
-	// PartnerKindChooseABackground is "choose a Background" (702.124k).
-	PartnerKindChooseABackground
-	// PartnerKindDoctorsCompanion is "Doctor's companion" (702.124m).
-	PartnerKindDoctorsCompanion
-)
-
-// SubtypeBackground is the enchantment subtype of the cards a "choose a Background" commander is paired with (702.124k).
-const SubtypeBackground = "Background"
-
-// SubtypeTimeLord and SubtypeDoctor are the creature subtypes of the cards a "Doctor's companion" commander is paired with (702.124m).
-const (
-	SubtypeTimeLord = "Time Lord"
-	SubtypeDoctor   = "Doctor"
-)
-
-// PartnerAbility is a partner ability a card has (702.124a): it modifies the rules for deck construction and functions before the game begins.
-// Different partner abilities are distinct and can't be combined (702.124f).
-type PartnerAbility struct {
-	Kind PartnerKind
-	// Text is the [text] of "partner—[text]", and the [name] of "partner with [name]"; "" for the others.
-	Text string
-}
-
-// Partner is "partner" (702.124h).
-func Partner() PartnerAbility { return PartnerAbility{Kind: PartnerKindPartner} }
-
-// PartnerDash is "partner—[text]" (702.124i).
-func PartnerDash(text string) PartnerAbility {
-	return PartnerAbility{Kind: PartnerKindPartnerDash, Text: text}
-}
-
-// PartnerWith is "partner with [name]" (702.124j), which is the designation only: the triggered ability it also represents is one of the card's [CopiableValues].Abilities.
-func PartnerWith(name string) PartnerAbility {
-	return PartnerAbility{Kind: PartnerKindPartnerWith, Text: name}
-}
-
-// ChooseABackground is "choose a Background" (702.124k).
-func ChooseABackground() PartnerAbility { return PartnerAbility{Kind: PartnerKindChooseABackground} }
-
-// DoctorsCompanion is "Doctor's companion" (702.124m).
-func DoctorsCompanion() PartnerAbility { return PartnerAbility{Kind: PartnerKindDoctorsCompanion} }
-
 // PairRuleBroken returns the rule two cards that each can be a commander break as the two commanders of a player, "" if a partner ability lets them be (702.124a):
 // one of them has a partner ability whose requirements both meet, and a card with several may use any one of them (702.124g).
 // It is 702.124k when either is a legendary Background enchantment card or has "choose a Background", which that rule restricts to each other;

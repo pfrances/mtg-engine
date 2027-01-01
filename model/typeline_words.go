@@ -36,9 +36,6 @@ func NewTypeSet(types ...CardType) TypeSet {
 	return s
 }
 
-// allTypes is the set of every card type.
-const allTypes TypeSet = 1<<(CardTypeSorcery+1) - 1<<CardTypeArtifact
-
 // Has reports whether the set holds the card type.
 func (s TypeSet) Has(t CardType) bool { return s&(1<<t) != 0 }
 
@@ -68,9 +65,6 @@ func NewSupertypeSet(supertypes ...Supertype) SupertypeSet {
 	}
 	return s
 }
-
-// allSupertypes is the set of every supertype.
-const allSupertypes SupertypeSet = 1<<(SupertypeWorld+1) - 1<<SupertypeBasic
 
 // Has reports whether the set holds the supertype.
 func (s SupertypeSet) Has(t Supertype) bool { return s&(1<<t) != 0 }

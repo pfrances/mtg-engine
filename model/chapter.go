@@ -2,9 +2,6 @@ package model
 
 import "errors"
 
-// SubtypeSaga is the enchantment type of a Saga (205.3h, 715).
-const SubtypeSaga = "Saga"
-
 // Chapter returns the chapter ability of the chapter symbol with the number and the effect (715.2b): "when one or more lore counters are put onto this Saga,
 // if the number of lore counters on it was less than n and became at least n". "I, II" is the same as two chapter abilities of one paragraph (715.2c).
 // With read ahead, the turn the Saga entered it triggers only if the Saga has exactly n lore counters (702.155a).
