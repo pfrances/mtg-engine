@@ -102,3 +102,40 @@ func TestCountersWithSetsTheNumberOfAKind(t *testing.T) {
 		t.Errorf("Of(-1/-1) of the counters With removed +1/+1 from = %d, want 1", n)
 	}
 }
+
+// TestRule701_34a_ProliferatingAddsNothingWhereThereAreNoCounters checks 701.34a: one of each kind there is at least one of, which is none for no counters.
+func TestRule701_34a_ProliferatingAddsNothingWhereThereAreNoCounters(t *testing.T) {
+	t.Parallel()
+
+	if got := (model.Counters{}).OneOfEach(); !got.IsZero() {
+		t.Errorf("OneOfEach() of no counters = %+v, want none", got)
+	}
+}
+
+// TestCountersOfAKindThereIsNoneOfAre0 checks that a kind there is no counter of counts 0, beside other kinds or alone (122.1, issue 109).
+func TestCountersOfAKindThereIsNoneOfAre0(t *testing.T) {
+	t.Parallel()
+
+	poison := model.CountersOf(model.CounterKindPoison, 2)
+	if got := poison.Of(model.CounterKindCharge); got != 0 {
+		t.Errorf("Of(charge) of poison counters = %d, want 0", got)
+	}
+	if got := (model.Counters{}).Of(model.CounterKindPoison); got != 0 {
+		t.Errorf("Of(poison) of no counters = %d, want 0", got)
+	}
+}
+
+// TestRangingOverCountersCanStop checks that a range over the counters may stop before their last kind (issue 109).
+func TestRangingOverCountersCanStop(t *testing.T) {
+	t.Parallel()
+
+	both := model.CountersOf(model.CounterKindPoison, 2).With(model.CounterKindCharge, 1)
+	var got []model.CounterKind
+	for kind := range both.All() {
+		got = append(got, kind)
+		break
+	}
+	if want := []model.CounterKind{model.CounterKindPoison}; !slices.Equal(got, want) {
+		t.Errorf("All() gave %v to a range that stops at the first, want %v", got, want)
+	}
+}
