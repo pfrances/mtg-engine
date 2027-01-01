@@ -17,9 +17,6 @@ func courtOfGrace() *model.OracleCard {
 	}))
 }
 
-func spiritToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Spirit Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spirit"), Power: 1, Toughness: 1,
-		ColorIndicator: model.NewColors(model.ColorWhite), Keywords: keywords(model.KeywordFlying),
-	})
+func spiritToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorWhite), "Spirit").With(model.KeywordFlying)
 }

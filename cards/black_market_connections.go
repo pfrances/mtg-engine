@@ -3,11 +3,8 @@ package cards
 import "mtg-engine/model"
 
 // shapeshifterToken is a 3/2 colorless Shapeshifter creature token with changeling.
-func shapeshifterToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Shapeshifter Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Shapeshifter"),
-		Power: 3, Toughness: 2, Abilities: []model.Ability{changeling()},
-	})
+func shapeshifterToken() model.Token {
+	return model.CreatureToken(3, 2, 0, "Shapeshifter").WithAbilities("", changeling())
 }
 
 func blackMarketConnections() *model.OracleCard {

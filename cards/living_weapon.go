@@ -7,9 +7,6 @@ func livingWeapon() model.TriggeredAbility {
 	return createsAndAttaches(phyrexianGermToken)
 }
 
-func phyrexianGermToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Phyrexian Germ Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Germ"),
-		ColorIndicator: model.NewColors(black),
-	})
+func phyrexianGermToken() model.Token {
+	return model.CreatureToken(0, 0, model.NewColors(black), phyrexian, "Germ")
 }

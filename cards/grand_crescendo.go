@@ -17,9 +17,6 @@ func grandCrescendo() *model.OracleCard {
 }
 
 // citizenToken is the 1/1 green and white Citizen creature token.
-func citizenToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Citizen Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Citizen"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorGreen, model.ColorWhite),
-	})
+func citizenToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorGreen, model.ColorWhite), "Citizen")
 }

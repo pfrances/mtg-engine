@@ -16,10 +16,10 @@ import (
 func resolvingCast(t *testing.T, chooser engine.Chooser, own []*model.OracleCard, permanents ...string) *engine.Game {
 	t.Helper()
 
-	g := newPlayerGame(t, 0, chooser, append([]*model.OracleCard{model.TreasureToken()}, own...)...)
+	g := newPlayerGame(t, 0, chooser, own...)
 	for _, name := range permanents {
 		if name == treasureName {
-			engine.PutTokenOntoBattlefield(g, 0, name)
+			engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 		} else {
 			engine.PutOntoBattlefield(g, 0, name)
 		}

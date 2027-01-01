@@ -12,9 +12,6 @@ func worfSonOfMogh() *model.OracleCard {
 	}))
 }
 
-func officerToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Officer Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Officer"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorRed),
-	})
+func officerToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorRed), "Officer")
 }

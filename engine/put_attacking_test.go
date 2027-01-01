@@ -103,7 +103,7 @@ func TestRule509_3g_ACreaturePutAttackingTriggersAsItIsNotBlocked(t *testing.T) 
 func TestRule506_3_WhatNeverAttacksIsNotAsked(t *testing.T) {
 	t.Parallel()
 
-	relic := model.Permanent(model.CopiableValues{Name: "Test Relic Token", Types: model.NewTypeSet(model.CardTypeArtifact)})
+	relic := model.NewToken(model.NewTypeSet(model.CardTypeArtifact), 0).Named("Test Relic Token")
 	relics := instant("Test Relics", model.Do(func(ctx model.Ctx) { ctx.CreateTokensAs(model.Entering{Attacking: true}, relic, 1) }))
 	tests := map[string]struct {
 		caster      model.PlayerID

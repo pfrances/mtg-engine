@@ -23,8 +23,6 @@ func kavaronMemorialWorld() *model.OracleCard {
 	}))
 }
 
-func robotToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Robot Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Robot"), Power: 2, Toughness: 2,
-	})
+func robotToken() model.Token {
+	return model.CreatureToken(2, 2, 0, "Robot").Also(model.CardTypeArtifact)
 }

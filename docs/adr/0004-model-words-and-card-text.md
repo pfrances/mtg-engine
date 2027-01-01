@@ -35,7 +35,7 @@ The rules the test holds:
 3. **The words type-check without the card text.** With every declaration of the card text taken out of `model`, what is left compiles. This checks the definition against the compiler, and is what a package of the words alone would need.
 4. **A sealed interface the test can't place fails it**: a generic one, of which there is none.
 
-`Token`, the type #262 is to give a token's definition, joins the exceptions when a start can state one: `engine.Permanent` will show it, and a consumer that states such a start will write it, which the first rule will then have to let through. A token's definition holds its abilities (111.3), so it is card text. The PR that makes a start hold one adds it to the test.
+`Token`, a token's definition (#262), joins the exceptions when a start can state one: `engine.Permanent` will show it, and a consumer that states such a start will write it, which the first rule will then have to let through. A token's definition holds its abilities (111.3), so it is card text. The PR that makes a start hold one adds it to the test.
 
 Four methods tied words to the card text and belong to the card text from this step on: the rules a keyword changes (on `Keyword`), whether values fit a form (on `Form`), and what a gift gives and the ability a permanent with gift has (on `Gift`). `Gift` stays a word: it is what was promised, which the spell and the permanent keep (702.174k, 607.2i) and a player's choice of an optional cost shows.
 

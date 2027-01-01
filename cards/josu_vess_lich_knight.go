@@ -16,9 +16,6 @@ func josuVessLichKnight() *model.OracleCard {
 }
 
 // zombieKnightToken is a 2/2 black Zombie Knight creature token with menace.
-func zombieKnightToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Zombie Knight Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(subtypeZombie, "Knight"),
-		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorBlack), Keywords: keywords(model.KeywordMenace),
-	})
+func zombieKnightToken() model.Token {
+	return model.CreatureToken(2, 2, model.NewColors(model.ColorBlack), subtypeZombie, "Knight").With(model.KeywordMenace)
 }

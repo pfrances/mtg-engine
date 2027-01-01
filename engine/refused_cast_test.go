@@ -78,8 +78,8 @@ func TestRule734_2_APlayerRetainsPriorityAfterARefusedCastThatSacrificedATreasur
 	o := &observed{}
 	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Forest"})
 	s.Players[0].Hand = []string{"Grizzly Bears"}
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, model.TreasureToken()), Chooser: activating(treasureName), Observer: o}, s)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t), Chooser: activating(treasureName), Observer: o}, s)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	err := g.CastSpell(0, inHand(t, g, 0, "Grizzly Bears"), engine.CastChoices{})
 

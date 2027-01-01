@@ -18,12 +18,6 @@ func tribbleCluster() *model.OracleCard {
 }
 
 // tribbleToken is "1/1 white Tribble creature token with "This token can't block"".
-func tribbleToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Tribble Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Tribble"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite),
-		Abilities: []model.Ability{
-			cantBlock(),
-		},
-	})
+func tribbleToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorWhite), "Tribble").WithAbilities("", cantBlock())
 }

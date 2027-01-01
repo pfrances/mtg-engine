@@ -19,12 +19,9 @@ func empowerJace(ctx model.Ctx, n int) {
 }
 
 // jaceToken is the "blue Jace planeswalker token with 0 loyalty, '[−1]: Surveil 1,' and '[−3]: Draw a card.'".
-func jaceToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Jace Token", Types: model.NewTypeSet(model.CardTypePlaneswalker), Subtypes: model.ListOf(subtypeJace), ColorIndicator: model.NewColors(model.ColorBlue),
-		Abilities: []model.Ability{
-			model.LoyaltyAbility(-1, model.Do(func(ctx model.Ctx) { ctx.Surveil(ctx.You(), 1) })),
-			model.LoyaltyAbility(-3, model.Do(drawACard)),
-		},
-	})
+func jaceToken() model.Token {
+	return model.NewToken(model.NewTypeSet(model.CardTypePlaneswalker), model.NewColors(model.ColorBlue), subtypeJace).WithAbilities("",
+		model.LoyaltyAbility(-1, model.Do(func(ctx model.Ctx) { ctx.Surveil(ctx.You(), 1) })),
+		model.LoyaltyAbility(-3, model.Do(drawACard)),
+	)
 }

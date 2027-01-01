@@ -11,7 +11,7 @@ import (
 func TestRule111_2_CreatedTokensEnterWithWhatIsSaidOfThem(t *testing.T) {
 	t.Parallel()
 
-	soldier := model.Permanent(model.CopiableValues{Name: "Test Soldier Token", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
+	soldier := model.CreatureToken(1, 1, 0).Named("Test Soldier Token")
 	how := model.Entering{
 		Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 2),
 		ThatIs:   []model.Mod{model.AddSubtypes{Subtypes: model.ListOf("Zombie")}},

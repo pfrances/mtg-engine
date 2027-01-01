@@ -15,9 +15,6 @@ func kherKeep() *model.OracleCard {
 }
 
 // koboldsOfKherKeepToken is a "0/1 red Kobold creature token named Kobolds of Kher Keep" (111.4).
-func koboldsOfKherKeepToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Kobolds of Kher Keep", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Kobold"),
-		Power: 0, Toughness: 1, ColorIndicator: model.NewColors(model.ColorRed),
-	})
+func koboldsOfKherKeepToken() model.Token {
+	return model.CreatureToken(0, 1, model.NewColors(model.ColorRed), "Kobold").Named("Kobolds of Kher Keep")
 }

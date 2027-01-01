@@ -88,8 +88,8 @@ func TestRule615_7_DamageAShieldPreventsLeavesTheLifeAManaAbilitysCostPays(t *te
 func TestRule615_7_AManaAbilityWhoseDamageIsPreventedComesBeforeASacrifice(t *testing.T) {
 	t.Parallel()
 
-	g := mustShieldedStart(t, mustCatalog(t, model.TreasureToken()), []string{"Grizzly Bears"}, []string{"Ancient Tomb", "Forest"})
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustShieldedStart(t, mustCatalog(t), []string{"Grizzly Bears"}, []string{"Ancient Tomb", "Forest"})
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	engine.SetLife(g, 0, 2)
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Grizzly Bears"), engine.CastChoices{}); err != nil {

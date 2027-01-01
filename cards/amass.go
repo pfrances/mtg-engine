@@ -28,9 +28,6 @@ func amass(ctx model.Ctx, subtype string, n int) {
 }
 
 // armyToken is the "0/0 black [subtype] Army creature token" amass creates, named after its subtypes (111.4).
-func armyToken(subtype string) *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: subtype + " " + subtypeArmy + " Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(subtype, subtypeArmy),
-		ColorIndicator: model.NewColors(model.ColorBlack),
-	})
+func armyToken(subtype string) model.Token {
+	return model.CreatureToken(0, 0, model.NewColors(model.ColorBlack), subtype, subtypeArmy)
 }

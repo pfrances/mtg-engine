@@ -15,10 +15,10 @@ const treasureName = "Treasure Token"
 func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testing.T) {
 	t.Parallel()
 
-	cfg, decks := testConfig(t, model.TreasureToken())
+	cfg, decks := testConfig(t)
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	if o := engine.ObjectAsSeen(g, treasure); !o.Token || o.Types != model.NewTypeSet(model.CardTypeArtifact) || !o.Subtypes.Has("Treasure") || o.Colors != 0 {
 		t.Fatalf("Treasure = %+v, want a colorless artifact Treasure token", o)
 	}

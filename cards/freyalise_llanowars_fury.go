@@ -17,11 +17,7 @@ func freyaliseLlanowarsFury() *model.OracleCard {
 }
 
 // elfDruidToken is a "1/1 green Elf Druid creature token with "{T}: Add {G}."".
-func elfDruidToken() *model.OracleCard {
+func elfDruidToken() model.Token {
 	const tapForGreen = "{T}: Add {G}."
-	return model.Permanent(model.CopiableValues{
-		Name: "Elf Druid Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elf", "Druid"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorGreen), Oracle: tapForGreen,
-		Abilities: []model.Ability{model.AddsMana(one(green))},
-	})
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorGreen), "Elf", "Druid").WithAbilities(tapForGreen, model.AddsMana(one(green)))
 }

@@ -11,9 +11,6 @@ func secureTheWastes() *model.OracleCard {
 }
 
 // warriorToken is a "1/1 white Warrior creature token".
-func warriorToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Warrior Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(warrior),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite),
-	})
+func warriorToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorWhite), warrior)
 }

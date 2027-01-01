@@ -147,9 +147,9 @@ func TestRule106_12a_AnArtifactThatAddsNoManaIsNotTappedForMana(t *testing.T) {
 func TestRule106_12a_TreasureNabberTriggersForATreasureSacrificedForItsMana(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 1, nil, model.TreasureToken())
+	g := newPlayerGame(t, 1, nil)
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
-	treasure := engine.PutTokenOntoBattlefield(g, 1, treasureName)
+	treasure := engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken())
 
 	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(1, Treasure, red) returned unexpected error: %v", err)
@@ -193,10 +193,10 @@ func bloodArtist() *model.OracleCard {
 func TestRule106_12a_AManaAbilitysCostIsPaidBeforeItsPermanentIsTappedForMana(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 1, nil, model.TreasureToken(), ensoulArtifact(), bloodArtist())
+	g := newPlayerGame(t, 1, nil, ensoulArtifact(), bloodArtist())
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	engine.PutOntoBattlefield(g, 0, "Blood Artist")
-	treasure := engine.PutTokenOntoBattlefield(g, 1, treasureName)
+	treasure := engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken())
 	engine.Attach(g, engine.PutOntoBattlefield(g, 1, "Ensoul Artifact"), treasure)
 	mustPassUntil(t, g, 2+g.PlayerCount(), model.StepPrecombatMain) // the Treasure is a creature with {T} (302.6)
 	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: model.ColorRed}); err != nil {

@@ -723,9 +723,7 @@ func selesnyaEvangel() *model.OracleCard {
 		Abilities: []model.Ability{model.ActivatedAbility{
 			Cost: model.Cost{Mana: model.Generic(1), Tap: true, TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}}},
 			Effect: model.Do(func(ctx model.Ctx) {
-				ctx.CreateTokens(model.Permanent(model.CopiableValues{
-					Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Saproling"), ColorIndicator: model.NewColors(model.ColorGreen), Power: 1, Toughness: 1,
-				}), 1)
+				ctx.CreateTokens(model.CreatureToken(1, 1, model.NewColors(model.ColorGreen), "Saproling"), 1)
 			}),
 		}},
 	})

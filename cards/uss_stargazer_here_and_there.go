@@ -17,9 +17,6 @@ func ussStargazerHereAndThere() *model.OracleCard {
 }
 
 // spacecraftIllusionToken is a "4/3 colorless Spacecraft Illusion artifact creature token with flying".
-func spacecraftIllusionToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Spacecraft Illusion Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Spacecraft", "Illusion"),
-		Power: 4, Toughness: 3, Keywords: keywords(model.KeywordFlying),
-	})
+func spacecraftIllusionToken() model.Token {
+	return model.CreatureToken(4, 3, 0, "Spacecraft", "Illusion").Also(model.CardTypeArtifact).With(model.KeywordFlying)
 }

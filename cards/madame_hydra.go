@@ -11,9 +11,6 @@ func madameHydra() *model.OracleCard {
 }
 
 // villainToken is a 2/1 black Villain creature token with menace.
-func villainToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Villain Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(subtypeVillain),
-		Power: 2, Toughness: 1, ColorIndicator: model.NewColors(model.ColorBlack), Keywords: keywords(model.KeywordMenace),
-	})
+func villainToken() model.Token {
+	return model.CreatureToken(2, 1, model.NewColors(model.ColorBlack), subtypeVillain).With(model.KeywordMenace)
 }

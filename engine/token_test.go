@@ -12,7 +12,7 @@ import (
 const testTokenMaker = "Test Token Maker"
 
 // tokenMaker is a test sorcery that creates the tokens, n of them at once, and records what it sees of them as it goes on.
-func tokenMaker(token *model.OracleCard, n int, created *[]model.Object) *model.OracleCard {
+func tokenMaker(token model.Token, n int, created *[]model.Object) *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: testTokenMaker,
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
@@ -25,10 +25,8 @@ func tokenMaker(token *model.OracleCard, n int, created *[]model.Object) *model.
 	})
 }
 
-func testToken(name string, abilities ...model.Ability) *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: abilities,
-	})
+func testToken(name string, abilities ...model.Ability) model.Token {
+	return model.CreatureToken(1, 1, 0).Named(name).WithAbilities("", abilities...)
 }
 
 // TestRule903_4_ATokenHasNoColorIdentityOfItsOwn checks 903.4, 108.2b: a color identity is a card's, and a token is no card, so a green token with "{T}: Add {G}." has none.
@@ -36,10 +34,8 @@ func TestRule903_4_ATokenHasNoColorIdentityOfItsOwn(t *testing.T) {
 	t.Parallel()
 
 	const oracle = "{T}: Add {G}."
-	elf := model.Permanent(model.CopiableValues{
-		Name: "Test Elf", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorGreen), Oracle: oracle,
-		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorGreen: 1}}},
-	})
+	elf := model.CreatureToken(1, 1, model.NewColors(model.ColorGreen)).Named("Test Elf").
+		WithAbilities(oracle, model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorGreen: 1}})
 	var created []model.Object
 	cfg, decks := testConfig(t, tokenMaker(elf, 1, &created))
 	g := mustNewGameFrom(t, cfg, decks)
@@ -188,7 +184,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 	})
 	for _, tc := range []struct {
 		name  string
-		token *model.OracleCard
+		token model.Token
 		field bool
 	}{
 		{name: "its own", token: testToken("Tapped Token", model.EntersTapped())},
@@ -309,11 +305,8 @@ func TestRule608_2e_EachPlayersTokensAreCreatedAtOnce(t *testing.T) {
 	t.Parallel()
 
 	creature := model.NewTypeSet(model.CardTypeCreature)
-	warden := model.Permanent(model.CopiableValues{
-		Name: "Warden", Types: creature, Power: 1, Toughness: 1,
-		Abilities: []model.Ability{model.Whenever(model.Enters(model.A(model.ObjectFilter{Types: creature, Another: true})),
-			model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
-	})
+	warden := model.CreatureToken(1, 1, 0).Named("Warden").WithAbilities("", model.Whenever(model.Enters(model.A(model.ObjectFilter{Types: creature, Another: true})),
+		model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
 	var created []model.ObjectID
 	spread := model.Sorcery(model.CopiableValues{
 		Name: "Spread",

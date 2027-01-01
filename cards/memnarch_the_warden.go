@@ -15,9 +15,6 @@ func memnarchTheWarden() *model.OracleCard {
 }
 
 // myrToken is a "1/1 colorless Myr artifact creature token".
-func myrToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Myr Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Myr"),
-		Power: 1, Toughness: 1,
-	})
+func myrToken() model.Token {
+	return model.CreatureToken(1, 1, 0, "Myr").Also(model.CardTypeArtifact)
 }

@@ -38,25 +38,16 @@ func TestRule111_11_ATokenCreatedByNameHasTheCharacteristicsOfTheCard(t *testing
 }
 
 // TestRule111_5_NoTokenIsCreatedOfAnInstantOrSorceryCard checks 111.5, 110.4: an instant or sorcery card can't be a permanent, so no token is created of Opt
-// or Careful Study, by name ([model.Ctx.CreateTokensByName]) or as the definition of a token, which the game keeps as its fault ([engine.Game.Fault]).
+// or Careful Study by name ([model.Ctx.CreateTokensByName]), which the game keeps as its fault ([engine.Game.Fault]).
 func TestRule111_5_NoTokenIsCreatedOfAnInstantOrSorceryCard(t *testing.T) {
 	t.Parallel()
 
-	byName := func(ctx model.Ctx, card *model.OracleCard) []model.ObjectID { return ctx.CreateTokensByName(card, 1) }
-	defined := func(ctx model.Ctx, card *model.OracleCard) []model.ObjectID { return ctx.CreateTokens(card, 1) }
-	for name, tc := range map[string]struct {
-		card   string
-		create func(model.Ctx, *model.OracleCard) []model.ObjectID
-	}{
-		"an instant by name":  {card: "Opt", create: byName},
-		"a sorcery by name":   {card: "Careful Study", create: byName},
-		"an instant, defined": {card: "Opt", create: defined},
-	} {
+	for name, cardName := range map[string]string{"an instant": "Opt", "a sorcery": "Careful Study"} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			card := mustFixture(t, tc.card)
-			created, g := mustCreateWith(t, func(ctx model.Ctx) []model.ObjectID { return tc.create(ctx, card) })
+			card := mustFixture(t, cardName)
+			created, g := mustCreateWith(t, func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensByName(card, 1) })
 
 			if len(created) != 0 || len(g.Permanents(0)) != 0 || g.Fault() == nil {
 				t.Errorf("created %v, Permanents(0) %v and Fault() = %v, want no token and a fault", created, g.Permanents(0), g.Fault())

@@ -25,13 +25,21 @@ func NewTokens(def *cardtext.Entry, p model.PlayerID, n int, how model.Entering)
 	return Tokens{Def: def, Move: move, Count: n}
 }
 
-// CompileToken returns the definition of the token, an error if it isn't one the engine can play ([model.OracleCard.Check]) or is an instant or sorcery card,
-// of which no token is created (111.5).
-func CompileToken(token *model.OracleCard) (*cardtext.Entry, error) {
+// CompileToken returns the definition of the token, an error if it isn't one the engine can play ([model.Token.Check]).
+func CompileToken(token model.Token) (*cardtext.Entry, error) {
 	if err := token.Check(); err != nil {
 		return nil, err
 	}
-	def := cardtext.CompileToken(token)
+	return cardtext.CompileToken(token), nil
+}
+
+// CompileByName returns the definition of a token created by the card's name (111.11), an error if the card isn't one the engine can play ([model.OracleCard.Check])
+// or is an instant or sorcery card, of which no token is created (111.5).
+func CompileByName(card *model.OracleCard) (*cardtext.Entry, error) {
+	if err := card.Check(); err != nil {
+		return nil, err
+	}
+	def := cardtext.CompileByName(card)
 	if !def.Types.IsPermanent() {
 		return nil, fmt.Errorf("%s is an instant or sorcery card", def.Name)
 	}

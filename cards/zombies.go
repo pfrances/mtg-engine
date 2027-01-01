@@ -19,11 +19,8 @@ func zombieCreature() model.ObjectFilter {
 }
 
 // zombieToken is a 2/2 black Zombie creature token.
-func zombieToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Zombie Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(subtypeZombie),
-		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorBlack),
-	})
+func zombieToken() model.Token {
+	return model.CreatureToken(2, 2, model.NewColors(model.ColorBlack), subtypeZombie)
 }
 
 // createAZombie is "create a 2/2 black Zombie creature token".

@@ -123,18 +123,34 @@ type Entry struct {
 
 // Compile returns the entry of the card. It doesn't check the card: [model.OracleCard.Check] does, which the engine's catalog calls first.
 func Compile(card *model.OracleCard) *Entry {
-	e := CompileToken(card)
+	e := compileCard(card)
 	e.ColorIdentity = card.ColorIdentity()
 	return e
 }
 
-// CompileToken returns the entry of a token an effect creates, defined as a card is (111.3). It doesn't check it either.
-func CompileToken(token *model.OracleCard) *Entry {
-	e := &Entry{Layout: token.Layout()}
-	front := token.Front()
+// CompileByName returns the entry of a token created by the card's name, which has its characteristics (111.11) and, as it is no card, no color identity
+// (108.2b, 903.4). It doesn't check the card either.
+func CompileByName(card *model.OracleCard) *Entry { return compileCard(card) }
+
+// compileCard returns the entry of the card's faces and forms, without its color identity.
+func compileCard(card *model.OracleCard) *Entry {
+	e := &Entry{Layout: card.Layout()}
+	front := card.Front()
 	e.Face.build(front, front.UsualZones()) // its abilities are keyed on the face in the entry
-	for _, f := range token.Forms() {
+	for _, f := range card.Forms() {
 		e.Forms = append(e.Forms, FormFace{Form: f.Form, Face: NewFace(f.Values)})
+	}
+	return e
+}
+
+// CompileToken returns the entry of a token an effect creates, as it defines it (111.3). It doesn't check the token: [model.Token.Check] does.
+func CompileToken(token model.Token) *Entry {
+	e := &Entry{Layout: model.LayoutNormal}
+	front := token.Values()
+	e.Face.build(front, front.UsualZones())
+	if back, ok := token.BackFace(); ok {
+		e.Layout = model.LayoutNonmodalDoubleFaced
+		e.Forms = []FormFace{{Form: model.FormBackFace, Face: NewFace(back)}}
 	}
 	return e
 }

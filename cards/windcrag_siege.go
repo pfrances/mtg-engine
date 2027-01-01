@@ -22,9 +22,6 @@ func windcragSiege() *model.OracleCard {
 }
 
 // goblinToken is the "1/1 red Goblin creature token".
-func goblinToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Goblin Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goblin"), Power: 1, Toughness: 1,
-		ColorIndicator: model.NewColors(model.ColorRed),
-	})
+func goblinToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorRed), "Goblin")
 }

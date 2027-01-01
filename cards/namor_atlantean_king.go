@@ -9,11 +9,8 @@ func attackedARicherPlayer(v model.View, e model.AttackerDeclared) (model.Player
 }
 
 // merfolkToken is a 1/1 blue Merfolk creature token.
-func merfolkToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Merfolk Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Merfolk"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorBlue),
-	})
+func merfolkToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorBlue), "Merfolk")
 }
 
 func namorAtlanteanKing() *model.OracleCard {

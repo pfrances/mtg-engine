@@ -117,7 +117,7 @@ func saysNothing(method string, result reflect.Value) bool {
 func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.ObjectID, kind model.CounterKind) []reflect.Value {
 	t.Helper()
 
-	token := model.Permanent(model.CopiableValues{Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
+	card := model.Permanent(model.CopiableValues{Name: "Saproling", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
 	values := []any{
 		[]model.Fighters{{One: id, Other: creature}},
 		model.RecipientPlayer(1),
@@ -145,7 +145,8 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		[]model.LibraryPosition{model.LibraryPositionBottom},
 		model.Numbers{},
 		model.CastFilter(model.InstantOrSorcery),
-		token,
+		card,
+		model.CreatureToken(1, 1, model.NewColors(model.ColorGreen), "Saproling"),
 		model.NewEmblem("", model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {}))),
 		[]model.ObjectID{id},
 		[]model.PlayerID{0, 1},

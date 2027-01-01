@@ -17,9 +17,6 @@ func scuteSwarm() *model.OracleCard {
 }
 
 // insectToken is the 1/1 green Insect creature token.
-func insectToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Insect Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Insect"),
-		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorGreen),
-	})
+func insectToken() model.Token {
+	return model.CreatureToken(1, 1, model.NewColors(model.ColorGreen), "Insect")
 }

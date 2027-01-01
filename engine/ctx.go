@@ -618,19 +618,19 @@ func (r *resolution) Counter(ids ...model.ObjectID) []model.LeftZone {
 	return r.g.stackResolving.Counter(&r.g.world, (*asks)(r.g), ids)
 }
 
-func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.ObjectID {
+func (r *resolution) CreateTokens(token model.Token, n int) []model.ObjectID {
 	return r.CreateTokensFor(r.you, token, n)
 }
 
-func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, n int) []model.ObjectID {
+func (r *resolution) CreateTokensFor(p model.PlayerID, token model.Token, n int) []model.ObjectID {
 	return r.CreateTokensAs(model.Entering{Under: model.ControlOf(p)}, token, n)
 }
 
-func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players ...model.PlayerID) []model.ObjectID {
+func (r *resolution) CreateTokensForEach(token model.Token, n int, players ...model.PlayerID) []model.ObjectID {
 	if r.over {
 		return nil
 	}
-	def, ok := r.compileToken(token)
+	def, ok := r.tokenDefinition(zonechange.CompileToken(token))
 	if !ok {
 		return nil
 	}
@@ -641,33 +641,44 @@ func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players
 	return r.createTokens(model.Entering{}, sets...)
 }
 
-func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
-	p := r.you
-	if control, ok := how.Under.(model.ControlOf); ok {
-		p = model.PlayerID(control)
-	}
+func (r *resolution) CreateTokensAs(how model.Entering, token model.Token, n int) []model.ObjectID {
 	if r.over {
 		return nil
 	}
-	def, ok := r.compileToken(token)
+	def, ok := r.tokenDefinition(zonechange.CompileToken(token))
 	if !ok {
 		return nil
 	}
-	return r.createTokens(how, zonechange.NewTokens(def, p, n, how))
+	return r.createTokensAs(how, def, n)
 }
 
 func (r *resolution) CreateTokensByName(card *model.OracleCard, n int) []model.ObjectID {
-	return r.CreateTokens(card, n)
+	if r.over {
+		return nil
+	}
+	def, ok := r.tokenDefinition(zonechange.CompileByName(card))
+	if !ok {
+		return nil
+	}
+	return r.createTokensAs(model.Entering{Under: model.ControlOf(r.you)}, def, n)
 }
 
-// compileToken returns the definition of the token, ok unless none can be created of it ([zonechange.CompileToken]), which the game keeps as its fault.
-func (r *resolution) compileToken(token *model.OracleCard) (def *cardtext.Entry, ok bool) {
-	def, err := zonechange.CompileToken(token)
+// tokenDefinition returns the definition of a token as it was compiled, ok unless none can be created of it, which the game keeps as its fault.
+func (r *resolution) tokenDefinition(def *cardtext.Entry, err error) (_ *cardtext.Entry, ok bool) {
 	if err != nil {
 		r.g.driver.keepFault(fmt.Errorf("creating a token of %s: %v", r.g.name(r.source), err))
 		return nil, false
 	}
 	return def, true
+}
+
+// createTokensAs creates n tokens of the definition as how says they are, under your control unless it names another player's.
+func (r *resolution) createTokensAs(how model.Entering, def *cardtext.Entry, n int) []model.ObjectID {
+	p := r.you
+	if control, ok := how.Under.(model.ControlOf); ok {
+		p = model.PlayerID(control)
+	}
+	return r.createTokens(how, zonechange.NewTokens(def, p, n, how))
 }
 
 // createTokens creates the tokens of the sets at once, has them be what how says they are, and returns them all.

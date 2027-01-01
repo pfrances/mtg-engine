@@ -55,8 +55,8 @@ func TestRule601_2g_ASpellPayableOnlyWithAManaAbilityThatDealsDamageIsPayable(t 
 func TestRule601_2g_ATreasureIsSacrificedToPayForASpell(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Grizzly Bears"}, []string{"Forest"}, nil)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), nil, []string{"Grizzly Bears"}, []string{"Forest"}, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Grizzly Bears"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
@@ -72,8 +72,8 @@ func TestRule601_2g_ATreasureIsSacrificedToPayForASpell(t *testing.T) {
 func TestRule601_2g_TheAbilitiesThatCanBeTakenBackAreOfferedFirst(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Growth Spiral"}, []string{"Birds of Paradise", "Island"}, nil)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), nil, []string{"Growth Spiral"}, []string{"Birds of Paradise", "Island"}, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Growth Spiral"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Growth Spiral) returned unexpected error: %v", err)
@@ -140,8 +140,8 @@ func karplusanForest() *model.OracleCard {
 func TestRule601_2g_APainLandsColorlessManaIsOfferedBeforeATreasure(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, karplusanForest(), model.TreasureToken()), nil, []string{"Arcane Signet"}, nil, nil)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t, karplusanForest()), nil, []string{"Arcane Signet"}, nil, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	engine.PutOntoBattlefield(g, 0, "Karplusan Forest")
 	engine.PutOntoBattlefield(g, 0, "Island")
 
@@ -162,9 +162,9 @@ func TestRule601_2g_APainLandsColorlessManaIsOfferedBeforeATreasure(t *testing.T
 func TestRule601_2g_OneTreasureIsSacrificedWhereOneIsEnough(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Grizzly Bears"}, nil, nil)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), nil, []string{"Grizzly Bears"}, nil, nil)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	island := engine.PutOntoBattlefield(g, 0, "Island")
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Grizzly Bears"), engine.CastChoices{}); err != nil {
@@ -181,8 +181,8 @@ func TestRule601_2g_OneTreasureIsSacrificedWhereOneIsEnough(t *testing.T) {
 func TestRule602_5b_AConditionalManaAbilityIsOfferedBeforeTheSacrificeThatWouldStopIt(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Growth Spiral"}, nil, nil)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), nil, []string{"Growth Spiral"}, nil, nil)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	engine.PutOntoBattlefield(g, 0, "Spire of Industry")
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Growth Spiral"), engine.CastChoices{}); err != nil {
@@ -286,8 +286,8 @@ func TestRule119_4_AManaAbilityThatWouldKillItsPlayerIsOfferedLast(t *testing.T)
 	t.Parallel()
 
 	spell := costing("Test One", model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}})
-	g := mustPerformStart(t, mustCatalog(t, spell, karplusanForest(), model.TreasureToken()), nil, []string{"Test One"}, []string{"Karplusan Forest"}, nil)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t, spell, karplusanForest()), nil, []string{"Test One"}, []string{"Karplusan Forest"}, nil)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	engine.SetLife(g, 0, 1)
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, inHand(t, g, 0, "Test One")))
@@ -303,9 +303,9 @@ func TestRule601_2g_TwentyTreasuresAndEightLandsPayTwenty(t *testing.T) {
 
 	spell := costing("Test Twenty", model.ManaCost{Generic: 20})
 	lands := []string{"Forest", "Island", "Plains", "Forest", "Island", "Ancient Tomb", "Karplusan Forest", "Spire of Industry"}
-	g := mustPerformStart(t, mustCatalog(t, spell, karplusanForest(), model.TreasureToken()), nil, []string{"Test Twenty"}, lands, nil)
+	g := mustPerformStart(t, mustCatalog(t, spell, karplusanForest()), nil, []string{"Test Twenty"}, lands, nil)
 	for range 20 {
-		engine.PutTokenOntoBattlefield(g, 0, treasureName)
+		engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	}
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, inHand(t, g, 0, "Test Twenty")))
@@ -321,8 +321,8 @@ func costing(name string, cost model.ManaCost) *model.OracleCard {
 func TestRule601_2b_TheHybridHalfTheAbilitiesThatCanBeTakenBackPayIsOfferedFirst(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, borosRecruit(), model.TreasureToken()), nil, []string{"Boros Recruit"}, []string{"Plains"}, nil)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t, borosRecruit()), nil, []string{"Boros Recruit"}, []string{"Plains"}, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Boros Recruit"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Boros Recruit) returned unexpected error: %v", err)
@@ -350,9 +350,9 @@ func TestRule601_2b_AHybridHalfOnlyADamagingAbilityPaysIsOfferedFirstWhereNothin
 func TestRule601_2b_TheHybridHalfFloatingManaPaysIsOfferedFirst(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, thopterFoundry(), model.TreasureToken()), nil, []string{"Thopter Foundry"}, []string{"Swamp"}, nil)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t, thopterFoundry()), nil, []string{"Thopter Foundry"}, []string{"Swamp"}, nil)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, permanentNamed(g, 0, "Swamp")))
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Thopter Foundry"), engine.CastChoices{}); err != nil {
@@ -377,9 +377,9 @@ func thopterFoundry() *model.OracleCard {
 func TestRule601_2b_TheHybridHalfThatSacrificesFewerTreasuresIsOfferedFirst(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, thopterFoundry(), model.TreasureToken()), nil, []string{"Thopter Foundry"}, []string{"Swamp"}, nil)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t, thopterFoundry()), nil, []string{"Thopter Foundry"}, []string{"Swamp"}, nil)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Thopter Foundry"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Thopter Foundry) returned unexpected error: %v", err)
@@ -395,8 +395,8 @@ func TestRule601_2b_TheHybridHalfThatSacrificesFewerTreasuresIsOfferedFirst(t *t
 func TestRule601_2b_ATreasureNeededForTheManaIsNamedLastToBeSacrificed(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Embrace Oblivion"}, nil, []string{"Hill Giant"})
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t), nil, []string{"Embrace Oblivion"}, nil, []string{"Hill Giant"})
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, inHand(t, g, 0, "Embrace Oblivion")))
@@ -412,8 +412,8 @@ func TestRule601_2b_ATreasureNeededForTheManaIsNamedLastToBeReturned(t *testing.
 	t.Parallel()
 
 	relic := artifactWithCost(model.Cost{Mana: model.ManaCost{Generic: 1}, Return: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}}})
-	g := mustPerformStart(t, mustCatalog(t, relic, model.TreasureToken()), nil, nil, nil, nil)
-	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	g := mustPerformStart(t, mustCatalog(t, relic), nil, nil, nil, nil)
+	engine.PutTokenOntoBattlefield(g, 0, model.TreasureToken())
 	source := engine.PutOntoBattlefield(g, 0, "Test Relic")
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindActivate, source))
