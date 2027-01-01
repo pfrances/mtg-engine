@@ -22,6 +22,8 @@ type ObjectFilter struct {
 	This, Another bool
 	// AttachedToSource is the object the source is attached to (301.5a, 303.4m): "enchanted creature", "equipped creature".
 	AttachedToSource bool
+	// AttachedToPermanent is "attached to a permanent" (301.5a, 303.4b).
+	AttachedToPermanent bool
 	// Attacking is "attacking": an attacking creature (508.1k). One removed from combat (506.4) is no longer one; one that left the battlefield is seen as it was
 	// as it left, attacking or not (603.10a, 608.2h).
 	Attacking bool
@@ -40,6 +42,7 @@ type ObjectFilter struct {
 // IsZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) IsZero() bool {
 	return !f.Tapped && !f.Untapped &&
+		!f.AttachedToPermanent &&
 		f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
 		f.Colors == 0 && f.ExcludedColors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && !f.Goaded && f.Controller == playerFilterAny && f.Where == nil
 }
@@ -59,6 +62,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && (o.ID == v.Source() || o.ID == v.SourceBecame()),
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
+		f.AttachedToPermanent && o.AttachedTo == 0,
 		f.Attacking && !v.Attacking(o.ID),
 		f.Goaded && !v.Goaded(o.ID),
 		f.Tapped && (o.Zone != ZoneBattlefield || !o.Tapped), f.Untapped && (o.Zone != ZoneBattlefield || o.Tapped), // 110.5d

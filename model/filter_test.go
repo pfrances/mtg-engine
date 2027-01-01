@@ -185,3 +185,21 @@ func TestRule110_5d_OnlyAPermanentIsTappedOrUntapped(t *testing.T) {
 		})
 	}
 }
+
+// TestRule303_4b_AFilterForAttachedToAPermanentKeepsWhatIsAttached checks 301.5a, 303.4b: "attached to a permanent" keeps a permanent attached to one, and no other.
+func TestRule303_4b_AFilterForAttachedToAPermanentKeepsWhatIsAttached(t *testing.T) {
+	t.Parallel()
+
+	attached := model.ObjectFilter{AttachedToPermanent: true}
+	aura := model.Object{ID: 1, Kind: model.ObjectKindPermanent, AttachedTo: 2}
+
+	if !attached.Matches(watching{}, aura) {
+		t.Error("Matches(an Aura attached to a permanent) = false, want true")
+	}
+	if attached.Matches(watching{}, model.Object{ID: 3, Kind: model.ObjectKindPermanent}) {
+		t.Error("Matches(a permanent attached to nothing) = true, want false")
+	}
+	if attached.IsZero() {
+		t.Error("IsZero() = true, want false")
+	}
+}

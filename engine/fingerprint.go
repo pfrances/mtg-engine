@@ -418,6 +418,7 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	// The fields below are written only when set, each under its name: a state whose filters set none of them doesn't change with the fields a filter has.
 	w.named("tapped", f.Tapped)
 	w.named("untapped", f.Untapped)
+	w.named("attached to a permanent", f.AttachedToPermanent)
 }
 
 // named writes the name of a field that is set.
