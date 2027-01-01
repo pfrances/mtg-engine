@@ -24,3 +24,15 @@ func TestRecipientsAreThePermanentsOrPlayersNamedInOrder(t *testing.T) {
 		t.Errorf("RecipientPlayers() and RecipientObjects() give %d recipients, want 0", got)
 	}
 }
+
+// TestTheZeroRecipientIsNeitherAPlayerNorAPermanent checks that no player is a recipient by accident (issue 181).
+func TestTheZeroRecipientIsNeitherAPlayerNorAPermanent(t *testing.T) {
+	t.Parallel()
+
+	var none model.Recipient
+	_, isPlayer := none.Player()
+	_, isObject := none.Object()
+	if isPlayer || isObject || none.Is(0) {
+		t.Errorf("zero Recipient: player %t, permanent %t, Is(0) %t, want none of them", isPlayer, isObject, none.Is(0))
+	}
+}
