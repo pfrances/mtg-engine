@@ -14,6 +14,7 @@ import (
 	"maps"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ const modelPath = "mtg-engine/model"
 
 // TestConsumersReadWordsOnly holds the layers of model (docs/adr/0004-model-words-and-card-text.md): a consumer of the engine writes words only,
 // the public API shows words only but for layerExceptions, the words type-check without the card text, and the card text reads no unexported name of a word.
+// A file of model holds the one layer its name says.
 func TestConsumersReadWordsOnly(t *testing.T) {
 	t.Parallel()
 	engine := mustLoad(t, func(path string) bool { return path == modelPath || isPublicEngine(path) })
@@ -40,7 +42,7 @@ func TestConsumersReadWordsOnly(t *testing.T) {
 		t.Fatalf("found no model, %d public packages or no consumer that writes a name of model", len(tree.api))
 	}
 	layers := layersOf(tree.model)
-	for _, fault := range layers.faults(tree) {
+	for _, fault := range append(layers.faults(tree), layers.fileFaults(tree.fset)...) {
 		t.Error(fault)
 	}
 	words, cardText := layers.exported()
@@ -385,6 +387,70 @@ type Matching struct{ by func(View) }; func (Matching) isScope() {}`,
 			got := l.faults(tree)
 			if !slices.EqualFunc(got, tc.faults, strings.Contains) {
 				t.Errorf("faults() = %q, want %q", got, tc.faults)
+			}
+		})
+	}
+}
+
+// TestModelFiles checks that a declaration in a file of the other layer is told, over stub sources.
+func TestModelFiles(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, text, words string
+		faults            []string
+	}{
+		{
+			name:  "a_subject_in_both_layers_is_a_pair_of_files",
+			text:  `type Filter func(View, Zone); func (Filter) Match() {}`,
+			words: `type Zone int; func (Zone) Name() string { return "" }`,
+		},
+		{
+			name: "a_word_in_a_file_of_the_card_text",
+			text: `type Zone int; const deck Zone = 1`,
+			faults: []string{
+				"zz.go declares Zone, which is a word: declare it in zz_words.go",
+				"zz.go declares deck, which is a word: declare it in zz_words.go",
+			},
+		},
+		{
+			name:   "card_text_in_a_file_of_the_words",
+			words:  `func Check(View) {}`,
+			faults: []string{"zz_words.go declares Check, which is card text: declare it in zz.go"},
+		},
+		{
+			name:  "a_method_that_reads_the_game_added_to_a_word",
+			words: `type Zone int; func (Zone) SeenBy(View) {}`,
+			faults: []string{
+				"zz_words.go declares Zone, which is card text",
+				"zz_words.go declares Zone.SeenBy, which is card text",
+			},
+		},
+		{
+			name:   "a_method_of_a_word_in_a_file_of_the_card_text",
+			text:   `func (Zone) Name() string { return "" }`,
+			words:  `type Zone int`,
+			faults: []string{"zz.go declares Zone.Name, which is a word"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			fset := token.NewFileSet()
+			var files []*ast.File
+			for _, src := range [][2]string{
+				{"view.go", "type View interface{ Turn() int }; type Ctx interface{ Draw() }"},
+				{"zz.go", tc.text},
+				{"zz_words.go", tc.words},
+			} {
+				f, err := parser.ParseFile(fset, src[0], "package model\n"+src[1], parser.SkipObjectResolution)
+				if err != nil {
+					t.Fatal(err)
+				}
+				files = append(files, f)
+			}
+			l := layersOf(mustCheck(t, fset, importer.Default(), modelPath, files))
+			if got := l.fileFaults(fset); !slices.EqualFunc(got, tc.faults, strings.Contains) {
+				t.Errorf("fileFaults() = %q, want %q", got, tc.faults)
 			}
 		})
 	}
@@ -948,6 +1014,42 @@ func (l *modelLayers) unnamedReads(n ast.Node, fieldOf map[*types.Var]string) []
 		}
 	}
 	return nil
+}
+
+// fileFaults tells the declarations in a file of the other layer than theirs: a file named X_words.go declares words, and every other one card text.
+func (l *modelLayers) fileFaults(fset *token.FileSet) []string {
+	var faults []string
+	for _, f := range l.model.files {
+		file := filepath.Base(fset.Position(f.Pos()).Filename)
+		subject, words := strings.CutSuffix(strings.TrimSuffix(file, ".go"), "_words")
+		hold := func(name string, cardText bool) {
+			switch {
+			case cardText && words:
+				faults = append(faults, fmt.Sprintf("%s declares %s, which is card text: declare it in %s.go (ADR 0004)", file, name, subject))
+			case !cardText && !words:
+				faults = append(faults, fmt.Sprintf("%s declares %s, which is a word: declare it in %s_words.go (ADR 0004)", file, name, subject))
+			}
+		}
+		for _, d := range f.Decls {
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				name := l.ownerOf(d)
+				cardText := l.isCardText(name)
+				if d.Recv != nil {
+					name += "." + d.Name.Name
+				}
+				hold(name, cardText)
+			case *ast.GenDecl:
+				if d.Tok == token.IMPORT {
+					continue
+				}
+				for _, s := range d.Specs {
+					hold(specName(s), l.declaresCardText(s))
+				}
+			}
+		}
+	}
+	return faults
 }
 
 // specName returns the first name a spec of a type, a variable or a constant declares.

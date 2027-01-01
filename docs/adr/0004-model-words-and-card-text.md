@@ -38,6 +38,7 @@ The rules the test holds:
 3. **The words type-check without the card text.** With every declaration of the card text taken out of `model`, what is left compiles. This checks the definition against the compiler, and is what a package of the words alone would need.
 4. **The card text reads no unexported name, field or method of a word.** With rule 3, this is what lets each layer be written with the other's exported names only. It was added once the 28 names measured above, and `Event.kind`, which `kindsOf` read once it was card text, were settled: 17 are card text by the definition, which takes the unexported names only it names; 4 reads are gone; 6 methods of words that only the card text called are functions of the card text; and two are exported, `Batch.Seen` and `List.HasAny`.
 5. **A sealed interface the test can't place fails it**: a generic one, of which there is none.
+6. **A file holds the one layer its name says.** A word declared in a file of the card text, and card text declared in an `_words.go` file, fail the test, which names the file the declaration goes to.
 
 A consumer that states a token in a start would write `Token` and its constructors, which the first rule refuses: none does.
 
