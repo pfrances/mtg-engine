@@ -318,7 +318,14 @@ func rulesOfKind[T RulesMod](mods []ScopedRulesMod) []T {
 }
 
 // listed reports whether the set holds a keyword each instance of which is an ability of its own ([Keyword.Listed]).
-func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
+func listed(s KeywordSet) bool {
+	for k := range s.All() {
+		if k.Listed() {
+			return true
+		}
+	}
+	return false
+}
 
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
 // modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),

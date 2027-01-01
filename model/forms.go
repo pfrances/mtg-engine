@@ -50,7 +50,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 	both.Name = l.Name + " // " + r.Name // a name for each half (709.4a), which the catalog knows the card by
 	both.ManaCost = l.ManaCost.Plus(r.ManaCost)
 	both.Supertypes, both.Types = l.Supertypes|r.Supertypes, l.Types|r.Types
-	both.Subtypes = ListOf(slices.Concat(l.Subtypes.elems, r.Subtypes.elems)...)
+	both.Subtypes = ListOf(slices.Concat(slices.Collect(l.Subtypes.All), slices.Collect(r.Subtypes.All))...)
 	both.Keywords = l.Keywords | r.Keywords
 	both.isSpell = true
 	if ls, ok := l.Spell(); ok {

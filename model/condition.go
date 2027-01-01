@@ -159,6 +159,15 @@ func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K
 	}}
 }
 
+// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
+func kindsOf[E Event]() EventKinds {
+	var e E
+	if any(e) == nil {
+		return ^EventKinds(0)
+	}
+	return KindsOf(e)
+}
+
 // errNoMatch is why a trigger condition built without a function that says what matches isn't one.
 var errNoMatch = errors.New("a trigger condition without what its trigger event is")
 

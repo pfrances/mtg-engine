@@ -36,7 +36,10 @@ func ChooseCardTypeAsEnters(text string) Static {
 		Text:    text,
 		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
-			names := cardTypeNames[CardTypeArtifact:]
+			var names []string
+			for t := CardTypeArtifact; t <= CardTypeSorcery; t++ {
+				names = append(names, t.String())
+			}
 			m.Chosen.CardType = CardTypeArtifact + CardType(r.ChooseOption(m.Controller, Purpose{Action: ActionChooseCardType}, names...))
 			return m
 		},
