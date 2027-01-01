@@ -178,6 +178,7 @@ func generatedNames() []string {
 		"Cinder Glade",
 		"Class-4 Tactical Cube",
 		"Cleansing Nova",
+		"Clever Concealment",
 		"Clifftop Lookout",
 		"Clifftop Retreat",
 		"Close Encounter",
@@ -2460,6 +2461,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments."}, true
+	case "Clever Concealment":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Clever Concealment",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nAny number of target nonland permanents you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)"}, true
 	case "Clifftop Lookout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Clifftop Lookout",
@@ -11068,6 +11075,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Cleansing Nova"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Clever Concealment":
+		return printed{
+			Name: "Clever Concealment", Layout: "normal",
+			Faces:         []string{"Clever Concealment"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Convoke"},
 		}, true
 	case "Clifftop Lookout":
 		return printed{

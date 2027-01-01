@@ -178,6 +178,7 @@ func All() []*model.OracleCard {
 		cinderGlade(),
 		class4TacticalCube(),
 		cleansingNova(),
+		cleverConcealment(),
 		clifftopLookout(),
 		clifftopRetreat(),
 		closeEncounter(),
