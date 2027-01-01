@@ -29,3 +29,14 @@ func TestRule202_3_TheManaValueIsTheTotalOfTheManaInTheCost(t *testing.T) {
 		})
 	}
 }
+
+// TestRule107_3a_EachXIsGenericManaOfTheAnnouncedValue checks 107.3a: once 3 is announced, {X}{X}{G} is {6}{G}.
+func TestRule107_3a_EachXIsGenericManaOfTheAnnouncedValue(t *testing.T) {
+	t.Parallel()
+
+	cost := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, X: 2}
+	want := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 6}
+	if got := cost.WithX(3); got != want {
+		t.Errorf("WithX(3) of {X}{X}{G} = %+v, want %+v", got, want)
+	}
+}
