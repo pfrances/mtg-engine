@@ -116,6 +116,32 @@ const ( you Filter = iota; them )`,
 			text: []string{"Filter", "you", "them"},
 		},
 		{
+			name:  "an_unexported_name_only_the_card_text_names_directly_or_through_another",
+			model: `const deep = 1; func helper() int { return deep }; func Check(View, ObjectID) { helper() }`,
+			text:  []string{"Check", "helper", "deep"},
+			words: []string{"ObjectID"},
+		},
+		{
+			name: "unexported_names_that_name_each_other_and_only_the_card_text_names_outside_them",
+			model: `func even(n int) bool { return n == 0 || odd(n-1) }; func odd(n int) bool { return even(n-1) }
+type node struct{}; func (node) child() node { return newNode() }; func newNode() node { return node{}.child() }
+func Check(View) { even(0); newNode() }`,
+			text: []string{"Check", "even", "odd", "node", "newNode"},
+		},
+		{
+			name: "an_unexported_name_a_word_names_too",
+			model: `const shared = ""; func Check(View) { _ = shared }
+type Zone struct{}; func (Zone) Name() string { return shared }`,
+			words: []string{"shared", "Zone"},
+		},
+		{
+			name: "a_constraint_over_a_sealed_interface_of_words",
+			model: `type Event interface{ isEvent() }; type Drawn struct{}; func (Drawn) isEvent() {}
+type comparableEvent interface{ Event; comparable }; func Each[E comparableEvent](View) {}`,
+			text:  []string{"comparableEvent", "Each"},
+			words: []string{"Event", "Drawn"},
+		},
+		{
 			name: "a_generic_type_implementing_a_sealed_interface",
 			model: `type Scope interface{ isScope() }
 type List[T any] struct{ elems []T }; func (List[T]) isScope() {}
@@ -371,12 +397,13 @@ type layerTree struct {
 // layerStep is one edge between two names of model: the name it leads to, and what of the other writes it.
 type layerStep struct{ to, via string }
 
-// modelLayers are the two layers of model (ADR 0004): the card text, every name that reaches View or Ctx, and the words, every other one.
+// modelLayers are the two layers of model (ADR 0004): the card text, every name that reaches View or Ctx and every unexported one only those name,
+// and the words, every other one.
 type modelLayers struct {
 	model checkedPackage
 	// reaches are the steps from each name to those it writes.
 	reaches map[string][]layerStep
-	// cardText holds, for each name of the card text, the step that put it there, on a shortest path to View or Ctx.
+	// cardText holds, for each name of the card text, the step that put it there, on a way to View or Ctx.
 	cardText map[string]layerStep
 	// unplaced are the sealed interfaces the definition can't place.
 	unplaced []string
@@ -392,6 +419,7 @@ func layersOf(model checkedPackage) modelLayers {
 	}
 	l.addSealed()
 	l.spread()
+	l.takeOwn()
 	return l
 }
 
@@ -507,7 +535,8 @@ func (l *modelLayers) addSealed() {
 	all := l.namedTypes()
 	for _, n := range all {
 		iface, ok := n.Underlying().(*types.Interface)
-		if !ok || !isSealed(iface) {
+		// A constraint, such as one that adds comparable, is no type of a value, and another package can declare it: it ties no types together.
+		if !ok || !iface.IsMethodSet() || !isSealed(iface) {
 			continue
 		}
 		if n.TypeParams().Len() > 0 {
@@ -575,6 +604,52 @@ func (l *modelLayers) spread() {
 		maps.Copy(l.cardText, next)
 		found = len(next) > 0
 	}
+}
+
+// takeOwn puts into the card text every unexported name it names and no word does, and so on through those: no other package can name one,
+// so it goes where its readers are.
+func (l *modelLayers) takeOwn() {
+	own := l.unnamedByWords()
+	for found := true; found; {
+		next := map[string]layerStep{}
+		for _, from := range slices.Sorted(maps.Keys(l.reaches)) {
+			if !l.isCardText(from) {
+				continue
+			}
+			for _, s := range l.reaches[from] {
+				if own[s.to] && !l.isCardText(s.to) {
+					next[s.to] = layerStep{to: from, via: "named by the card text alone, as by"}
+				}
+			}
+		}
+		maps.Copy(l.cardText, next)
+		found = len(next) > 0
+	}
+}
+
+// unnamedByWords returns the most unexported names outside the card text that no word outside them names, so that names which name each other stay together.
+func (l *modelLayers) unnamedByWords() map[string]bool {
+	own := map[string]bool{}
+	for _, name := range l.scope().Names() {
+		if !token.IsExported(name) && !l.isCardText(name) {
+			own[name] = true
+		}
+	}
+	for found := true; found; {
+		found = false
+		for from, steps := range l.reaches {
+			if l.isCardText(from) || own[from] {
+				continue
+			}
+			for _, s := range steps {
+				if own[s.to] {
+					delete(own, s.to)
+					found = true
+				}
+			}
+		}
+	}
+	return own
 }
 
 func (l *modelLayers) isCardText(name string) bool {

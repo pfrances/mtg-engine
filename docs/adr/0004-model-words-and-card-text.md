@@ -12,7 +12,7 @@ Measured on `265961f2`, the commit this was built on, then with this step's thre
 
 - 753 exported names. 419 reach neither `View` nor `Ctx` as defined below (273 constants, 111 types, 35 functions); before the three changes, 280.
 - The public API shows 32 names of `model`, the consumers write 52, together 66; three of them are card text.
-- Of the 16 sealed interfaces of `model`, `Event`, `comparableEvent` and `EnteringControl` are words with all their implementers; the 13 others (`Ability`, `Mod`, `RulesMod`, `Scope`, …) are card text with all of theirs.
+- Of the 16 sealed interfaces of `model`, `Event`, `comparableEvent` (a constraint, which the definition has since put in the card text) and `EnteringControl` are words with all their implementers; the 13 others (`Ability`, `Mod`, `RulesMod`, `Scope`, …) are card text with all of theirs.
 - The card text reads 28 unexported names, fields and methods of the words.
 
 ## Decision
@@ -20,8 +20,8 @@ Measured on `265961f2`, the commit this was built on, then with this step's thre
 The definition, which `scripts/model_layers_test.go` computes with go/types and keeps no list for:
 
 - A name is a package-level declaration of `model`. It **reaches** each name it writes: a type through its declaration, its type parameters and its methods, signatures and bodies; a function through its signature and body; a variable or constant through its type, as the checker gives it, and its value.
-- A sealed interface, one with an unexported method, and the types of `model` that implement it reach each other: no other package can implement it, so they can't be parted.
-- The **card text** is every name that reaches `View` or `Ctx`. A **word** is any other name.
+- A sealed interface, one with an unexported method, and the types of `model` that implement it reach each other: no other package can implement it, so they can't be parted. A constraint, as one that adds `comparable`, isn't one here: no value has it as its type, and another package can declare it.
+- The **card text** is every name that reaches `View` or `Ctx`, and every unexported name that the card text names, directly or through such names, and that no word outside them names: no other package can name it, so it goes where its readers are, and names that name each other go together. A **word** is any other name.
 
 A file of `model` holds one layer, which its name says: `X_words.go` declares words, and every other file but a test card text.
 
