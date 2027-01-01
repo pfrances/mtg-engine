@@ -114,7 +114,7 @@ func TestRule903_3_AStartsCommanderIsACardItsOwnerOwns(t *testing.T) {
 	t.Parallel()
 
 	start := commanderStart()
-	start.Battlefield = []engine.Permanent{{Card: atraxa, Owner: 0, EnteredUnder: 0, Token: true}}
+	start.Battlefield = []engine.Permanent{{TokenCopyOf: atraxa, Owner: 0, EnteredUnder: 0}}
 	start.Players[1].Hand = []string{atraxa}
 	g := mustStartAt(t, engine.Config{Format: model.FormatCommander}, start)
 

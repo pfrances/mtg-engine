@@ -32,7 +32,7 @@ func TestAnOpponentKnowsTheCardsATextReveals(t *testing.T) {
 	}
 	partnerWith := lands(searchStart("Sylvia Brightspear", "Island"), "Plains", "Plains", "Plains")
 	partnerWith.Players[1].Library = engine.NewLibrary("Island", "Khorvath Brightflame")
-	warped := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true})
+	warped := spellStart("Chaos Warp", []string{"Mountain", "Mountain", "Mountain"}, engine.Permanent{TokenCopyOf: "Grizzly Bears", Owner: 1, EnteredUnder: 1})
 	warped.Players[1].Library = engine.NewLibrary("Lightning Bolt")
 	dying := spellStart("Lightning Bolt", []string{"Mountain"}, engine.Permanent{Card: "Matter Reshaper"})
 	dying.Players[0].Library = engine.NewLibrary("Island", "Serra Angel")

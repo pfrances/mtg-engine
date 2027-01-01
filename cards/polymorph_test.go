@@ -31,7 +31,7 @@ func TestPolymorphsPutAsManyCreatureCardsAsCreaturesExiled(t *testing.T) {
 			{name: "no_creature", library: []string{"Forest", "Grizzly Bears", "Hill Giant", "Island", "Serra Angel"}},
 			{
 				name:    "a_card_and_a_token",
-				mine:    []engine.Permanent{{Card: "Typhoid Rats"}, {Card: "Llanowar Elves", Token: true}},
+				mine:    []engine.Permanent{{Card: "Typhoid Rats"}, {TokenCopyOf: "Llanowar Elves"}},
 				entered: []string{"Hill Giant", "Serra Angel"},
 				library: []string{"Forest", "Grizzly Bears", "Island"},
 			},

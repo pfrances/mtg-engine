@@ -16,7 +16,7 @@ func TestSophinaInvestigatesOnceForEachNontokenAttackingCreature(t *testing.T) {
 		Turn: 3, Step: model.StepBeginningOfCombat,
 		Players: []engine.PlayerStart{{Life: 20}, {Life: 20}},
 		Battlefield: []engine.Permanent{
-			{Card: "Sophina, Spearsage Deserter"}, {Card: "Hill Giant"}, {Card: "Hill Giant", Token: true}, {Card: "Grizzly Bears"},
+			{Card: "Sophina, Spearsage Deserter"}, {Card: "Hill Giant"}, {TokenCopyOf: "Hill Giant"}, {Card: "Grizzly Bears"},
 		},
 	})
 	attackers := g.Permanents(0)[:3]

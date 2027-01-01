@@ -17,7 +17,7 @@ func TestJuratiCopiesAnArtifactTokenWhenArtifactCreaturesConnect(t *testing.T) {
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Library: engine.NewLibrary("Island")}},
 		Battlefield: []engine.Permanent{
-			{Card: "Myr Galvanizer"}, {Card: "Jurati, Cordial Queen"}, {Card: "Sol Ring", Token: true},
+			{Card: "Myr Galvanizer"}, {Card: "Jurati, Cordial Queen"}, {TokenCopyOf: "Sol Ring"},
 		},
 	})
 	mustAttackWithFirstAndResolve(t, g)

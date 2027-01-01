@@ -56,7 +56,7 @@ func TestWightOfPrecinctSixCountsNoTokenInAGraveyard(t *testing.T) {
 	g := mustGameWith(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Swamp"), Hand: []string{"Probe"}}, {Life: 20}},
-		Battlefield: []engine.Permanent{{Card: "Wight of Precinct Six"}, {Card: "Severed Legion", Owner: 1, EnteredUnder: 1, Token: true}},
+		Battlefield: []engine.Permanent{{Card: "Wight of Precinct Six"}, {TokenCopyOf: "Severed Legion", Owner: 1, EnteredUnder: 1}},
 	}, probe)
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {

@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 )
@@ -10,7 +11,7 @@ import (
 // Token is what the spell or ability that creates a token says it is (111.3): its characteristics, which are as good as those printed on a card.
 // A token is no card (108.2b, 111.1), so it is no [OracleCard]: it has no mana cost, no way to be cast and no color identity. A token created by a card's
 // name alone (111.11) or as a copy (707.2) has that object's characteristics, mana cost included, and is no Token. [NewToken] and [CreatureToken] build it,
-// each method returns another, and its zero value isn't one. Its colors are written, in its copiable values, where a printed color that no mana cost gives
+// each method returns another, and its zero value is no token ([Token.IsZero]). Its colors are written, in its copiable values, where a printed color that no mana cost gives
 // is kept, the color indicator (204). Only the Incubator token has a back face ([IncubatorToken]), and the methods change the front one.
 //
 // No constructor gives it yet a supertype (205.4), power and toughness unless it is a creature (208.3), a loyalty (306.5a) or an enchant ability (702.5a).
@@ -68,6 +69,9 @@ func (t Token) WithAbilities(text string, abilities ...Ability) Token {
 	return t
 }
 
+// IsZero reports whether it is the zero value, which is no token: nothing is said of either face, by a constructor or by a method.
+func (t Token) IsZero() bool { return reflect.ValueOf(t).IsZero() }
+
 // Values returns the copiable values of the token (111.3). Its slice is the token's, not to be modified.
 func (t Token) Values() CopiableValues { return t.values }
 
@@ -80,7 +84,7 @@ func (t Token) BackFace() (back CopiableValues, ok bool) {
 	return *t.back, true
 }
 
-// Check returns why the token isn't one the engine can play, if it isn't; the zero value isn't one. The game checks each token as an effect creates it.
+// Check returns why the token isn't one the engine can play, if it isn't; the zero value isn't one. The game checks each token as an effect creates it or a start states it.
 func (t Token) Check() error {
 	if err := t.values.checkToken(); err != nil {
 		return fmt.Errorf("token %q: %w", t.values.Name, err)

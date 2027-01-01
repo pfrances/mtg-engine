@@ -73,7 +73,10 @@ func TestDreadhordeInvasionGivesLifelinkToABigZombieToken(t *testing.T) {
 			t.Parallel()
 
 			// Taurean Mauler, a 2/2 with changeling, is a Zombie.
-			mauler := engine.Permanent{Card: "Taurean Mauler", Token: tt.token, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, tt.counters)}
+			mauler := engine.Permanent{Card: "Taurean Mauler", Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, tt.counters)}
+			if tt.token {
+				mauler.Card, mauler.TokenCopyOf = "", mauler.Card
+			}
 			g := mustGameAt(t, mainPhase(nil, engine.Permanent{Card: "Dreadhorde Invasion"}, mauler))
 
 			mustPassTo(t, g, 3, model.StepDeclareAttackers)

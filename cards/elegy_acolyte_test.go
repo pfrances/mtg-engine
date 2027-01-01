@@ -20,7 +20,7 @@ func TestElegyAcolyteVoidMakesARobotWhenANonlandPermanentLeftThisTurn(t *testing
 	}{
 		{name: "own_creature", target: engine.Permanent{Card: "Grizzly Bears"}},
 		{name: "opponents_creature", target: engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}},
-		{name: "token", target: engine.Permanent{Card: "Grizzly Bears", Token: true}},
+		{name: "token", target: engine.Permanent{TokenCopyOf: "Grizzly Bears"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

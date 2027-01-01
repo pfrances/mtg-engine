@@ -34,7 +34,7 @@ func TestSinsOfTheFatherSacrificesMakesKlingonsAndExilesAGraveyard(t *testing.T)
 			{Life: 20, Library: engine.NewLibrary(islands...), Graveyard: []string{"Grizzly Bears", "Hill Giant", "Island"}},
 		},
 		Battlefield: append(permanentsNamed("Swamp", "Swamp", "Swamp", "Mountain", "Mountain", "Ferocious Colonist"),
-			engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true},
+			engine.Permanent{TokenCopyOf: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 			engine.Permanent{Card: "Hill Giant", Owner: 1, EnteredUnder: 1}),
 	})
 

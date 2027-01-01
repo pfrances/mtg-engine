@@ -24,7 +24,7 @@ func TestMasterTransmuterReturnsAnArtifactItsControllerControls(t *testing.T) {
 		{name: "an artifact", others: permanentsNamed("Darksteel Plate"), returned: "Darksteel Plate", hands: [2][]string{{"Darksteel Plate"}}},
 		{name: "a tapped artifact", others: []engine.Permanent{{Card: "Sol Ring", Tapped: true}}, returned: "Sol Ring", hands: [2][]string{{"Sol Ring"}}},
 		{name: "itself", returned: "Master Transmuter", hands: [2][]string{{"Master Transmuter"}}},
-		{name: "a token", others: []engine.Permanent{{Card: "Sol Ring", Token: true}}, returned: "Sol Ring"}, // which ceases to exist (111.7)
+		{name: "a token", others: []engine.Permanent{{TokenCopyOf: "Sol Ring"}}, returned: "Sol Ring"}, // which ceases to exist (111.7)
 		{name: "an opponent's artifact they control", others: []engine.Permanent{{Card: "Darksteel Plate", Owner: 1}}, returned: "Darksteel Plate", hands: [2][]string{1: {"Darksteel Plate"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -120,7 +120,7 @@ func TestMasterTransmuterMayPutAnArtifactCardOntoTheBattlefield(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustGameChoosingAt(t, puttingFirst(tc.puts), mainPhase([]string{tc.card}, append(permanentsNamed("Master Transmuter", "Island"), engine.Permanent{Card: "Sol Ring", Token: true})...))
+			g := mustGameChoosingAt(t, puttingFirst(tc.puts), mainPhase([]string{tc.card}, append(permanentsNamed("Master Transmuter", "Island"), engine.Permanent{TokenCopyOf: "Sol Ring"})...))
 
 			mustActivate(t, g, "Master Transmuter", 0, engine.CastChoices{Paid: []model.ObjectID{mustPermanentNamed(t, g, 0, tc.returned).ID}})
 			mustResolveStack(t, g)

@@ -26,16 +26,17 @@ The definition, which `scripts/model_layers_test.go` computes with go/types and 
 The rules the test holds:
 
 1. **A consumer writes words only.** A consumer is a package of the repo other than `model`, `cards` and `engine` and under no `internal` directory: today `sim`, `legality`, `decklist`, the commands, `engine/choices` and `engine/spellcast`. No name of `model` its non-test files write is card text, and this rule has no exception.
-2. **The public API shows words only, but for three names.** What the exported declarations of `engine`, `engine/choices` and `engine/spellcast` show, through exported fields, embedded fields, exported methods and the types of the repo's other packages, and what an exported type is declared over, is words, except:
+2. **The public API shows words only, but for four names.** What the exported declarations of `engine`, `engine/choices` and `engine/spellcast` show, through exported fields, embedded fields, exported methods and the types of the repo's other packages, and what an exported type is declared over, is words, except:
    - `OracleCard`, which `NewCatalog` is given: a catalog is built from the cards' text.
    - `CopiableValues`, which `Catalog.Card` returns.
    - `Cost`, which `Action.Cost` and `TotalCost.Cost` show: a cost is `model.Cost` in the public API (`docs/engine.md`, Packages; 118.1), and it holds filters.
+   - `Token`, which the `Permanent.Token` of a `Start` is: a start states a token as what an effect would create, and a token's definition holds its abilities (111.3).
 
    None has an end planned. An exception that the API no longer shows, or that has become a word, fails the test.
 3. **The words type-check without the card text.** With every declaration of the card text taken out of `model`, what is left compiles. This checks the definition against the compiler, and is what a package of the words alone would need.
 4. **A sealed interface the test can't place fails it**: a generic one, of which there is none.
 
-`Token`, a token's definition (#262), joins the exceptions when a start can state one: `engine.Permanent` will show it, and a consumer that states such a start will write it, which the first rule will then have to let through. A token's definition holds its abilities (111.3), so it is card text. The PR that makes a start hold one adds it to the test.
+A consumer that states a token in a start would write `Token` and its constructors, which the first rule refuses: none does.
 
 Four methods tied words to the card text and belong to the card text from this step on: the rules a keyword changes (on `Keyword`), whether values fit a form (on `Form`), and what a gift gives and the ability a permanent with gift has (on `Gift`). `Gift` stays a word: it is what was promised, which the spell and the permanent keep (702.174k, 607.2i) and a player's choice of an optional cost shows.
 
@@ -50,7 +51,7 @@ Four methods tied words to the card text and belong to the card text from this s
 - **"Reaches `View` or `Ctx` through its declaration" without the sealed interfaces.** `Ability` is `interface{ isAbility() }` and names nothing: `sim` naming `model.Ability`, `engine` returning one, and a method of `Keyword` returning a `[]ScopedRulesMod` with an empty body all passed. It also left `AddKeywords` a word and `Mod` card text, a cut no two packages can hold.
 - **A list of the words in the test.** A file every PR adding a name to `model` appends to. So is a count of them: the test reports 419 and gates on none.
 - **"A word names no card text" as the gate.** A word is defined as what reaches none, so nothing can break it. The gate is what a consumer reads.
-- **`Gift` as card text.** `choices.Choice` shows `OptionalCost`, which holds one: a fourth exception for a value that is a plain record.
+- **`Gift` as card text.** `choices.Choice` shows `OptionalCost`, which holds one: one more exception for a value that is a plain record.
 - **`Cost` and `CopiableValues` among the words.** Each holds what reads a `View`.
 - **An end written for each exception.** #247 asks for the abilities of an object in a game; it touches neither the catalog nor a cost. `Catalog.Card` could return `Characteristics`, which is all its four readers outside the tests use; no consumer asks for it, and one that shows a card would ask for its Oracle text too.
 - **A words-level value of a token's characteristics, its abilities apart.** One definition split in two, and a Treasure still needs the card text.

@@ -18,7 +18,7 @@ func TestAvacynAngelOfHorrorReturnsWhatDiedAtTheNextEndStep(t *testing.T) {
 		{Card: "Avacyn, Angel of Horror"},
 		{Card: "Grizzly Bears"},
 		{Card: "Hill Giant", Owner: 1, EnteredUnder: 0},
-		{Card: "Llanowar Elves", Token: true},
+		{TokenCopyOf: "Llanowar Elves"},
 		{Card: "Boggart Brute", Owner: 1, EnteredUnder: 1},
 	}
 	g := mustGameAt(t, mainPhase([]string{"Day of Judgment"}, append(lands("Plains", 4), battlefield...)...))
@@ -67,7 +67,7 @@ func TestAvacynAngelOfHorrorDoesntTriggerForAToken(t *testing.T) {
 	t.Parallel()
 
 	battlefield := append(lands("Plains", 3), permanentsNamed("Avacyn, Angel of Horror")...)
-	g := mustGameAt(t, mainPhase([]string{"Stroke of Midnight"}, append(battlefield, engine.Permanent{Card: "Llanowar Elves", Token: true})...))
+	g := mustGameAt(t, mainPhase([]string{"Stroke of Midnight"}, append(battlefield, engine.Permanent{TokenCopyOf: "Llanowar Elves"})...))
 
 	mustCast(t, g, "Stroke of Midnight", model.TargetObject(mustPermanentNamed(t, g, 0, "Llanowar Elves").ID))
 	mustResolveStack(t, g)
