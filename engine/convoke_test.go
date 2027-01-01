@@ -168,7 +168,37 @@ func TestRule702_51a_ConvokeTapsACreatureWhoseFreeManaWouldDamageItsController(t
 	}
 }
 
+// TestRule702_51c_AnArtifactTappedToImproviseDidNotConvokeTheSpell checks "A creature tapped to pay for mana in a spell's total cost this way is said to have convoked that spell",
+// with Lethal Scheme, to which Inspiring Statuary gives improvise: the Bears that convoked it connives, and the Statuary tapped to improvise it doesn't.
+func TestRule702_51c_AnArtifactTappedToImproviseDidNotConvokeTheSpell(t *testing.T) {
+	t.Parallel()
+
+	swamp := engine.Permanent{Card: "Swamp"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, convokeCards()...)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{lethalScheme}, Library: engine.NewLibrary("Forest", "Forest")}, {Life: 20}},
+		Battlefield: []engine.Permanent{swamp, swamp, {Card: inspiringStatuary}, {Card: "Grizzly Bears"}, {Card: "Typhoid Rats", Owner: 1, EnteredUnder: 1}},
+	})
+	statuary := g.Permanents(0)[2]
+	rats := model.TargetObject(g.Permanents(1)[0])
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{rats}}}); err != nil {
+		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", lethalScheme, err)
+	}
+	g.PassPriority()
+	g.PassPriority()
+
+	if o, _ := g.Object(statuary); !o.Tapped {
+		t.Error("Inspiring Statuary is untapped, want it tapped: it improvised the spell")
+	}
+	if got := len(g.Graveyard(0)); got != 2 {
+		t.Errorf("len(Graveyard(0)) = %d, want 2: the spell, and the card the Bears discarded to connive", got)
+	}
+}
+
 const (
+	lethalScheme        = "Lethal Scheme"
+	inspiringStatuary   = "Inspiring Statuary"
 	ephemeralShields    = "Ephemeral Shields"
 	gatherCourage       = "Gather Courage"
 	transcendentMessage = "Transcendent Message"
@@ -253,6 +283,21 @@ func convokeCards() []*model.OracleCard {
 		})
 	}
 	return []*model.OracleCard{
+		model.Instant(convoked(model.CopiableValues{
+			Name: lethalScheme, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeInstant),
+			Oracle: "Destroy target creature or planeswalker. Each creature that convoked this spell connives.",
+		}, model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}), func(ctx model.Ctx, targets []model.ObjectID) {
+			ctx.Destroy(targets...)
+			ctx.Connive(1, ctx.Convoked()...)
+		}))),
+		model.Permanent(model.CopiableValues{
+			Name: inspiringStatuary, ManaCost: model.ManaCost{Generic: 3}, Types: model.NewTypeSet(model.CardTypeArtifact),
+			Oracle: "Nonartifact spells you cast have improvise.",
+			Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Zones: model.NewZoneSet(model.ZoneStack), Filter: model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeArtifact), Controller: model.You()}},
+				Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordImprovise)}},
+			}}},
+		}),
 		model.Instant(convoked(model.CopiableValues{
 			Name: ephemeralShields, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}}, Types: model.NewTypeSet(model.CardTypeInstant),
 			Oracle: "Target creature gains indestructible until end of turn.",

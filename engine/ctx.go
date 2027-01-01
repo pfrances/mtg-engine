@@ -33,6 +33,7 @@ type view struct {
 	you          model.PlayerID
 	x            int // the value of X (107.3)
 	paid         []model.ObjectID
+	convoked     []model.ObjectID
 	// table is, while the layers apply, the objects as they have made them so far, which the view reads rather than compute them again.
 	table []layers.Row
 	// asIf is an object as it would exist, which the view reads it as: a permanent that would enter the battlefield, while the replacement effects apply to an event
@@ -92,7 +93,7 @@ func (g *Game) viewOfTable(into model.View, source model.ObjectID, you model.Pla
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id model.ObjectID) *view {
 	cast := g.world.Objects.Object(id).Cast()
-	v := &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
+	v := &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid, convoked: cast.Convoked}
 	if t := g.world.Objects.Object(id).Triggering(); t != nil && t.SourceLeftItsZone(v.source) {
 		v.sourceBecame, _ = g.foundAs(v.source) // 400.7e
 	}
@@ -297,6 +298,8 @@ func (v *view) Goaded(creature model.ObjectID) bool {
 }
 
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
+
+func (v *view) Convoked() []model.ObjectID { return slices.Clone(v.convoked) }
 
 func (v *view) Life(p model.PlayerID) int {
 	if v.over || !v.g.world.Players.IsPlayer(p) {

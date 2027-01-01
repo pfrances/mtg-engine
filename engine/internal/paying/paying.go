@@ -198,9 +198,11 @@ func countersAmong(w *world.State, g Asks, p model.PlayerID, source model.Object
 	return slices.DeleteFunc(options, func(o choices.Option) bool { return o.Counter != cost.Kind })
 }
 
-// PaySpellCost has player p pay the total cost of the spell, as [PayCost] does, and notes on it the colors of the mana spent (601.2h).
+// PaySpellCost has player p pay the total cost of the spell, as [PayCost] does, and notes on it the colors of the mana spent (601.2h)
+// and the creatures that convoked it (702.51c).
 func PaySpellCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	w.Objects.SetColorsSpent(id, PayCost(w, g, p, id, pay, x))
+	w.Objects.SetConvoked(id, pay.Convoked())
 }
 
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.

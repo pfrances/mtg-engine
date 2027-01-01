@@ -554,6 +554,7 @@ func generatedNames() []string {
 		"Lathliss, Dragon Queen",
 		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
+		"Lethal Scheme",
 		"Leyline Tyrant",
 		"Leyline of Sanctity",
 		"Library of Leng",
@@ -5337,6 +5338,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Lethal Scheme":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lethal Scheme",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nDestroy target creature or planeswalker. Each creature that convoked this spell connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)"}, true
 	case "Leyline Tyrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Leyline Tyrant",
@@ -13763,6 +13770,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Lavinia, Azorius Renegade"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Lethal Scheme":
+		return printed{
+			Name: "Lethal Scheme", Layout: "normal",
+			Faces:         []string{"Lethal Scheme"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Connive", "Convoke"},
 		}, true
 	case "Leyline Tyrant":
 		return printed{

@@ -73,6 +73,8 @@ type CastRecord struct {
 	LifeSymbols int
 	// ColorsSpent is the colors of the mana its caster spent to cast the spell (601.2h), which converge counts (207.2c).
 	ColorsSpent model.Colors
+	// Convoked is the creatures tapped to pay mana of the spell with convoke (702.51c).
+	Convoked []model.ObjectID
 	// Replacements are the replacement effects that came with the spell as it was cast, which apply to it while it is that spell (614.1): flashback's, Kess's.
 	Replacements []replacement.Of[model.ProposedZoneChange]
 }

@@ -22,6 +22,7 @@ func (*recordingCtx) Source() model.ObjectID       { return 1 }
 func (*recordingCtx) SourceBecame() model.ObjectID { return 0 }
 func (*recordingCtx) InGame(model.PlayerID) bool   { return true }
 func (c *recordingCtx) Paid() []model.ObjectID     { return c.paid }
+func (c *recordingCtx) Convoked() []model.ObjectID { return nil }
 
 func (c *recordingCtx) Object(id model.ObjectID) model.Object { return c.objects[id] }
 

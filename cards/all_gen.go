@@ -554,6 +554,7 @@ func All() []*model.OracleCard {
 		lathlissDragonQueen(),
 		launchMishap(),
 		laviniaAzoriusRenegade(),
+		lethalScheme(),
 		leylineTyrant(),
 		leylineOfSanctity(),
 		libraryOfLeng(),

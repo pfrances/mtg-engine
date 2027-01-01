@@ -173,6 +173,7 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	replicated := mustCloningGame(t, chooser)
 	mustReplicate(t, replicated)
 	chooser.compare(replicated, "a replicated spell is on the stack")
+	chooser.compare(mustConvoke(t, chooser), "a spell a creature convoked is on the stack")
 	unstarted := mustCloningGame(t, chooser)
 	createUnstarted(unstarted)
 	chooser.compare(unstarted, "an effect waits for its duration to start")
@@ -251,6 +252,31 @@ func mustReplicate(t *testing.T, g *Game) {
 	if err := g.CastSpell(0, card, CastChoices{Times: []int{0, 1}}); err != nil {
 		t.Fatalf("CastSpell(Everflowing Chalice, replicated once) returned unexpected error: %v", err)
 	}
+}
+
+// mustConvoke starts a game in which player 0 casts Lethal Scheme, convoked by their four creatures, which it then has on the stack.
+// They pay it all, so no mana is added: a pool that has held some keeps its empty slices, which the other games compared never fill.
+func mustConvoke(t *testing.T, chooser Chooser) *Game {
+	t.Helper()
+
+	cfg := mustCloningConfig(t, chooser)
+	cfg.Format = model.FormatNoCommander
+	g, err := NewGameAt(cfg, Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []PlayerStart{{Life: 20, Hand: []string{"Lethal Scheme"}}, {Life: 20}},
+		Battlefield: []Permanent{
+			{Card: "Typhoid Rats"}, {Card: "Typhoid Rats"}, {Card: "Grizzly Bears"}, {Card: "Grizzly Bears"},
+			{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
+	}
+	target := []model.Target{model.TargetObject(g.Permanents(1)[0])}
+	if err := g.CastSpell(0, g.Hand(0)[0], CastChoices{Targets: [][]model.Target{target}}); err != nil {
+		t.Fatalf("CastSpell(Lethal Scheme, convoked) returned unexpected error: %v", err)
+	}
+	return g
 }
 
 // mustHaveAParagonTrigger has player 0 gain life with Nykthos Paragon on the battlefield, whose ability it then has on the stack.
@@ -403,8 +429,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 	t.Helper()
 
-	checks := Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
-	cfg := Config{Format: model.FormatCommander, Catalog: mustAllCardsCatalog(t), Chooser: chooser, Checks: checks}
+	cfg := mustCloningConfig(t, chooser)
 	library := []string{"Island", "Island", "Island", "Island", "Island"}
 	decks := []Deck{
 		{Commanders: []string{"Grenzo, Havoc Raiser"}, Library: library},
@@ -419,6 +444,14 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 		g.PassPriority()
 	}
 	return g
+}
+
+// mustCloningConfig is the configuration of the games the walk clones: a commander game of the catalog with every check.
+func mustCloningConfig(t *testing.T, chooser Chooser) Config {
+	t.Helper()
+
+	checks := Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
+	return Config{Format: model.FormatCommander, Catalog: mustAllCardsCatalog(t), Chooser: chooser, Checks: checks}
 }
 
 // outsideTheGame names the fields, as "type.field", whose memory isn't the game's state, each with why: the walk of [TestCloneSharesNoMemoryWithItsOriginal] doesn't enter them.
@@ -456,6 +489,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.CastRecord.Replicates":              "paid as the spell was cast, read-only then ([objects.CastRecord])",
 	"cardtext.AbilityKey.Face":                   "the face an ability is printed on, which nothing changes",
 	"objects.CastRecord.Paid":                    "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Convoked":                "tapped as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Replacements":            "those that came with the spell as it was cast, read-only then ([objects.CastRecord])",
 	"casting.spellCast.spell":                    "what the spell was as it became cast",
 	"combat.declaration.as":                      "what the creature was as it was declared as an attacker",
