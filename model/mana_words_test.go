@@ -40,3 +40,21 @@ func TestRule107_3a_EachXIsGenericManaOfTheAnnouncedValue(t *testing.T) {
 		t.Errorf("WithX(3) of {X}{X}{G} = %+v, want %+v", got, want)
 	}
 }
+
+// TestRule601_2f_AddingCostsKeepsTheManaOfBoth checks 601.2f: a total cost has the mana symbols, the generic mana and the {X} of each cost added to it,
+// and the costs added stay as they were.
+func TestRule601_2f_AddingCostsKeepsTheManaOfBoth(t *testing.T) {
+	t.Parallel()
+
+	first := model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Phyrexian: model.Mana{model.ColorBlue: 1}, Generic: 2, X: 1}
+	second := model.ManaCost{Symbols: model.Mana{model.ColorRed: 1, model.ColorColorless: 1}, Phyrexian: model.Mana{model.ColorBlue: 1}, Generic: 3, X: 1}
+	firstBefore, secondBefore := first, second
+
+	want := model.ManaCost{Symbols: model.Mana{model.ColorRed: 2, model.ColorColorless: 1}, Phyrexian: model.Mana{model.ColorBlue: 2}, Generic: 5, X: 2}
+	if got := first.Plus(second); got != want {
+		t.Errorf("Plus() = %+v, want %+v", got, want)
+	}
+	if first != firstBefore || second != secondBefore {
+		t.Errorf("Plus() left the costs added as %+v and %+v, want %+v and %+v", first, second, firstBefore, secondBefore)
+	}
+}
