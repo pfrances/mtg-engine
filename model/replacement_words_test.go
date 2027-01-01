@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/model"
@@ -32,5 +33,20 @@ func TestRule616_1_AProposedEventAffectsThePermanentItWouldHappenToOrThePlayer(t
 				t.Errorf("Affected() = %d, %d, want %d, %d", object, player, tc.object, tc.player)
 			}
 		})
+	}
+}
+
+// TestMultiplyingProposedTokensLeavesTheProposalAsItIs checks that "twice that many of those tokens" multiplies each set and changes no proposal already made,
+// which the engine keeps (issue 181).
+func TestMultiplyingProposedTokensLeavesTheProposalAsItIs(t *testing.T) {
+	t.Parallel()
+
+	proposed := model.ProposedTokens{Player: 1, Counts: []int{1, 3}}
+	got := proposed.Times(2)
+	if got.Player != 1 || !slices.Equal(got.Counts, []int{2, 6}) {
+		t.Errorf("Times(2) = %+v, want 2 and 6 tokens of player 1", got)
+	}
+	if !slices.Equal(proposed.Counts, []int{1, 3}) {
+		t.Errorf("Times(2) left the proposal with %v, want [1 3]", proposed.Counts)
 	}
 }
