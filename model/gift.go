@@ -15,24 +15,9 @@ const (
 // Cost returns the gift ability's first: "As an additional cost to cast this spell, you may choose an opponent" (702.174a), an optional cost of the card.
 func (g Gift) Cost() OptionalCost { return OptionalCost{Kind: OptionalCostKindGift, Gift: g} }
 
-// Give has the chosen player receive the gift (702.174e).
-func (g Gift) Give(ctx Ctx, chosen PlayerID) {
-	switch g {
-	case GiftNone:
-	case GiftACard:
-		ctx.Draw(1, chosen)
-	}
-}
-
 // GiftPromised is the condition of the linked abilities of a permanent with gift: its gift cost was paid (702.174b).
 func GiftPromised(v View, _ List[EnteredZone]) bool {
 	return v.Object(v.Source()).OptionalPaid.Gift != GiftNone
-}
-
-// Enters returns the triggered ability a permanent with gift has (702.174b), whose words are "When this permanent enters, if its gift cost was paid, [effect]".
-func (g Gift) Enters() TriggeredAbility {
-	enters := Enters(This()).If(GiftPromised)
-	return Whenever(enters, Do(func(ctx Ctx) { g.Give(ctx, ctx.Object(ctx.Source()).OptionalPaid.GiftTo) }))
 }
 
 // IfGiftPromised returns the targets of the part of a spell that applies only if the gift was promised: they are chosen only then (702.174m).
@@ -57,4 +42,19 @@ func (a Announcement) WithoutGift() Announcement {
 		a.Modes[i].Targets = targets
 	}
 	return a
+}
+
+// GiftEnters returns the triggered ability a permanent with gift has (702.174b), whose words are "When this permanent enters, if its gift cost was paid, [effect]".
+func GiftEnters(g Gift) TriggeredAbility {
+	enters := Enters(This()).If(GiftPromised)
+	return Whenever(enters, Do(func(ctx Ctx) { GiveGift(ctx, g, ctx.Object(ctx.Source()).OptionalPaid.GiftTo) }))
+}
+
+// GiveGift has the chosen player receive the gift (702.174e).
+func GiveGift(ctx Ctx, g Gift, chosen PlayerID) {
+	switch g {
+	case GiftNone:
+	case GiftACard:
+		ctx.Draw(1, chosen)
+	}
 }

@@ -52,7 +52,7 @@ func (f Form) String() string {
 // fits reports whether the values are what the form's characteristics must be: an instant's or a sorcery's for an Adventure, with that subtype, and for a half.
 // It is the one place the engine says it: it is what [Adventurer] and [Split] check of the values they are given.
 // The halves are spells because [Split] makes them so: Rooms, whose halves are permanents (709.5), aren't modelled, and when they are (#117) the halves widen with Split.
-func (f Form) fits(v CopiableValues) bool {
+func (v *CopiableValues) fits(f Form) bool {
 	switch f {
 	case FormAdventure:
 		return v.isSpell && v.Subtypes.Has(SubtypeAdventure) // 205.3k, 716.3b
@@ -79,7 +79,7 @@ func (c *OracleCard) Forms() []CastForm { return slices.Clone(c.forms) }
 func Adventurer(card, adventure *OracleCard) *OracleCard {
 	a := adventure.faces[0]
 	c := &OracleCard{faces: slices.Concat(card.faces, adventure.faces), forms: []CastForm{{Form: FormAdventure, Values: a}}, layout: LayoutAdventurer, err: cmp.Or(card.err, adventure.err), missing: slices.Concat(card.missing, adventure.missing)}
-	if !FormAdventure.fits(a) {
+	if !a.fits(FormAdventure) {
 		c.err = errors.New("an Adventure that isn't an instant or sorcery Adventure") // 205.3k, 716.3b
 	}
 	return c
@@ -108,7 +108,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 	if fuse {
 		c.forms = append(c.forms, CastForm{Form: FormFused, Values: both})
 	}
-	if !FormLeftHalf.fits(l) || !FormRightHalf.fits(r) {
+	if !l.fits(FormLeftHalf) || !r.fits(FormRightHalf) {
 		c.err = errors.New("a split card with a half that isn't an instant or sorcery")
 	}
 	return c
