@@ -238,11 +238,6 @@ func GetCounters(g *Game, p model.PlayerID, kind model.CounterKind, n int) {
 	counters.Give(&g.world, (*asks)(g), p, p, model.CountersOf(kind, n))
 }
 
-// PlayerCounters returns how many counters of the kind the player has.
-func PlayerCounters(g *Game, p model.PlayerID, kind model.CounterKind) int {
-	return g.world.Players.Counters(p).Of(kind)
-}
-
 // MarkDamage marks n damage on the permanent, as if it had been dealt to it earlier, for the next check of state-based actions to see.
 func MarkDamage(g *Game, id model.ObjectID, n int) {
 	setUp(g)
@@ -381,9 +376,6 @@ func AtOnce(ctx model.Ctx, do func()) {
 
 // KeepEvery has the game keep itself every so many acts.
 func KeepEvery(g *Game, acts int) { g.driver.actsKept = acts }
-
-// ColorIdentity returns the color identity of the named card (903.4).
-func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity }
 
 // ColorIdentityOfObject returns the color identity kept for what represents the object, none for what is no card (903.4, 108.2b).
 func ColorIdentityOfObject(g *Game, id model.ObjectID) model.Colors {

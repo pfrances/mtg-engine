@@ -128,11 +128,12 @@ func TestRule122_1_MeliraKeepsItsControllerFromGettingOnlyPoisonCounters(t *test
 	engine.GetCounters(g, 1, model.CounterKindPoison, 1)
 	engine.GetCounters(g, 1, model.CounterKindSlime, 2)
 
-	if got := engine.PlayerCounters(g, 1, model.CounterKindPoison); got != 0 {
-		t.Errorf("PlayerCounters(1, poison) = %d, want 0", got)
+	player, _ := g.Player(1)
+	if got := player.Counters.Of(model.CounterKindPoison); got != 0 {
+		t.Errorf("Player(1).Counters.Of(poison) = %d, want 0", got)
 	}
-	if got := engine.PlayerCounters(g, 1, model.CounterKindSlime); got != 2 {
-		t.Errorf("PlayerCounters(1, slime) = %d, want 2", got)
+	if got := player.Counters.Of(model.CounterKindSlime); got != 2 {
+		t.Errorf("Player(1).Counters.Of(slime) = %d, want 2", got)
 	}
 }
 
