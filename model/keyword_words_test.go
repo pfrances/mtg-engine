@@ -28,3 +28,17 @@ func TestRule702_11e_LosingHexproofLosesHexproofFromToo(t *testing.T) {
 		})
 	}
 }
+
+// TestRangingOverAKeywordSetCanStop checks what the iterator of [model.KeywordSet.All] promises: a range over it may stop before the last keyword.
+func TestRangingOverAKeywordSetCanStop(t *testing.T) {
+	t.Parallel()
+
+	n := 0
+	for range model.NewKeywordSet(model.KeywordFlying, model.KeywordHaste).All() {
+		n++
+		break
+	}
+	if n != 1 {
+		t.Errorf("All() gave %d keywords to a range that stops at the first, want 1", n)
+	}
+}
