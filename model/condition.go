@@ -28,15 +28,6 @@ type occurrence[T any] struct {
 	determined T
 }
 
-// seen yields the events the source sees, with their indexes.
-func (b Batch) seen(yield func(int, Event) bool) {
-	for i, e := range b.Events {
-		if (b.Hidden == nil || !b.Hidden[i]) && !yield(i, e) {
-			return
-		}
-	}
-}
-
 // State is the trigger condition of a state trigger (603.8), "when [the game state is so]", which no event causes: it triggers as soon as the state holds.
 func State(holds func(v View) bool) TriggerCondition[struct{}] {
 	if holds == nil {
@@ -72,7 +63,7 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 	}
 	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b Batch) []occurrence[T] {
 		var occurrences []occurrence[T]
-		for i, e := range b.seen {
+		for i, e := range b.Seen {
 			e, ok := e.(E)
 			if !ok {
 				continue
@@ -132,7 +123,7 @@ func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K
 		var members [][]M
 		index := map[K]int{}
 		var keys []K
-		for i, e := range b.seen {
+		for i, e := range b.Seen {
 			event, ok := e.(E)
 			if !ok {
 				continue
@@ -210,7 +201,7 @@ func (c TriggerCondition[T]) seeingOnly(sees func(View, Event) bool) TriggerCond
 	}
 	c.occurrences = func(v View, b Batch) []occurrence[T] {
 		hidden := slices.Repeat([]bool{true}, len(b.Events))
-		for i, e := range b.seen {
+		for i, e := range b.Seen {
 			hidden[i] = !sees(v, e)
 		}
 		return all(v, Batch{Events: b.Events, Hidden: hidden})

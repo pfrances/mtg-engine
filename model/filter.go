@@ -50,7 +50,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 	case o.Kind == 0,
 		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
 		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
-		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
+		f.Subtypes.Len() > 0 && !o.Subtypes.HasAny(f.Subtypes), o.Subtypes.HasAny(f.ExcludedSubtypes),
 		f.Colors != 0 && o.Colors&f.Colors == 0, o.Colors&f.ExcludedColors != 0,
 		withBases(o.Keywords)&f.Keywords != f.Keywords, withBases(o.Keywords)&f.ExcludedKeywords != 0, // 702.1d, 702.11e
 		f.Token && !o.Token, f.Nontoken && o.Token,

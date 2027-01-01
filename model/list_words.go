@@ -34,7 +34,7 @@ func (l List[T]) Equal(other List[T]) bool { return slices.Equal(l.elems, other.
 
 func (l List[T]) Has(e T) bool { return slices.Contains(l.elems, e) }
 
-// hasAny reports whether the list has one of the elements of the other.
-func (l List[T]) hasAny(other List[T]) bool {
+// HasAny reports whether any element of the other list is in this one, which is false when the other is empty.
+func (l List[T]) HasAny(other List[T]) bool {
 	return slices.ContainsFunc(other.elems, l.Has)
 }
