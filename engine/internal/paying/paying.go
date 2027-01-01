@@ -235,16 +235,28 @@ func PayCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay pa
 }
 
 // payMana has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
+// The observer is told what mana was spent, once for the payment (601.2h).
 // The object is what it is the cost of, and the payment says what mana may be spent on it (106.6) and which mana what the cost is paid toward needs: that is offered last.
 // It returns the colors of the mana spent.
 func payMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost model.ManaCost, pay payment.Payment) model.Colors {
 	use := pay.Use()
 	spendMana(w, g, p, id, cost.Symbols, use)
-	if cost.Generic == 0 {
-		return colorsOf(cost.Symbols)
+	spent := cost.Symbols
+	if cost.Generic != 0 {
+		generic := chooseGeneric(w, g, p, id, cost.Generic, pay)
+		spendMana(w, g, p, id, generic, use)
+		spent.Add(generic)
 	}
-	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
-	pool := spendablePool(w, p, use)
+	if spent != (model.Mana{}) {
+		g.Observe([]model.Event{model.ManaSpent{Player: p, Object: id, Mana: spent}})
+	}
+	return colorsOf(spent)
+}
+
+// chooseGeneric returns the mana player p chooses to pay a generic cost of n with, from their pool, as [payMana] offers it.
+func chooseGeneric(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, n int, pay payment.Payment) model.Mana {
+	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: n, Most: n}
+	pool := spendablePool(w, p, pay.Use())
 	var kept, spare model.Mana
 	for color, n := range pool {
 		kept[color] = min(n, pay.Kept()[color])
@@ -259,8 +271,7 @@ func payMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost m
 	for _, o := range g.Choose(c) {
 		generic[o.Color]++
 	}
-	spendMana(w, g, p, id, generic, use)
-	return colorsOf(cost.Symbols) | colorsOf(generic)
+	return generic
 }
 
 // spendMana takes the mana out of player p's pool, spent on the use, the cost of the object, has the riders it triggers wait to be put on the stack (603.3) and gives the spell what it grants (106.6).

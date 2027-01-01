@@ -616,6 +616,7 @@ func (w *writer) triggering(t *model.Triggering) {
 	}
 }
 
+//nolint:gocyclo // one case for each type of event, a flat list gochecksumtype checks is whole
 func (w *writer) event(e model.Event) {
 	switch e := e.(type) {
 	case model.StepBegan:
@@ -672,6 +673,19 @@ func (w *writer) event(e model.Event) {
 		w.text("becameTarget")
 		w.num(int(e.Object))
 		w.num(int(e.Of))
+	case model.Resolved:
+		w.text("resolved")
+		w.num(int(e.Object))
+	case model.Countered:
+		w.text("countered")
+		w.num(int(e.Object))
+	case model.ManaSpent:
+		w.text("manaSpent")
+		w.num(int(e.Player))
+		w.num(int(e.Object))
+		for _, n := range e.Mana {
+			w.num(n)
+		}
 	case model.SpellCast:
 		w.text("spellCast")
 		w.num(int(e.Spell))

@@ -1,6 +1,6 @@
 package model
 
-// Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
+// Event is something that happened in the game, as the triggered abilities see it (603.2) and as the game's observer is told of it. It is a fact: nothing changes it once it has happened.
 // It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
 // It holds comparable values only, so that a copy shares nothing with it.
 //
@@ -224,7 +224,27 @@ type Sacrificed struct {
 	Object ObjectID // the permanent, as it was on the battlefield
 }
 
-// EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.
+// Resolved is a spell or ability on the stack having resolved, once it has left the stack or become a permanent (608.2n, 608.3). Nothing triggers on it.
+// One that doesn't resolve leaves the stack without it (608.2a, 608.2b, 608.3b).
+type Resolved struct {
+	Object ObjectID // the spell or ability as it was on the stack
+}
+
+// Countered is a spell or ability on the stack having been countered, as it was removed from the stack (701.6a). Nothing triggers on it.
+type Countered struct {
+	Object ObjectID // the spell or ability as it was on the stack
+}
+
+// ManaSpent is mana a player spent from their mana pool to pay a cost (106.4, 118.10, 601.2h): one for each payment that has mana. Nothing triggers on it.
+type ManaSpent struct {
+	Player PlayerID
+	// Object is what the cost is of: the spell, the permanent or card whose ability or special action it is, or the spell or ability resolving that asks for it;
+	// 0 for a declaration of attackers or blockers.
+	Object ObjectID
+	Mana   Mana
+}
+
+// EventKinds is a set of the kinds of events, one for each type of event that an ability triggers on, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint32
 
 const (
@@ -289,6 +309,11 @@ func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
 func (Tapped) kind() EventKinds          { return eventKindTapped }
 func (Exerted) kind() EventKinds         { return eventKindExerted }
 func (CountersRemoved) kind() EventKinds { return eventKindCountersRemoved }
+
+// Nothing triggers on these.
+func (Resolved) kind() EventKinds  { return 0 }
+func (Countered) kind() EventKinds { return 0 }
+func (ManaSpent) kind() EventKinds { return 0 }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

@@ -22,6 +22,10 @@ func (g *asks) KnowTogether(ids []model.ObjectID) { zonechange.KnowTogether(&g.w
 
 func (g *asks) Renew(id model.ObjectID) model.ObjectID { return zonechange.Renew(&g.world, g, id) }
 
+func (g *asks) MoveOrCease(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone {
+	return zonechange.MoveOrCease(&g.world, g, ids, to, can)
+}
+
 func (g *asks) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll(&g.world, g, ms)
 }

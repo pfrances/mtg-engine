@@ -1,6 +1,7 @@
 package resolving
 
 import (
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/world"
@@ -27,9 +28,10 @@ type targets interface {
 	TargetingIn(c layers.Characteristics) objects.OnStack // what a spell with the characteristics targets (601.2c)
 }
 
-// zoneChanges is how what has resolved moves or ceases to exist (608.2n, 608.3).
+// zoneChanges is how what leaves the stack moves or ceases to exist (608.2n, 608.3, 701.6a).
 type zoneChanges interface {
 	Move(m objects.ZoneChange) model.LeftZone
+	MoveOrCease(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone // of what is countered (701.6a)
 	RemoveObject(id model.ObjectID)
 }
 
@@ -45,6 +47,7 @@ type Asks interface {
 	targets
 	zoneChanges
 	creating
+	eventbatch.Closing // the batch what is countered leaves in closes on this, and its Observe is told what resolved
 	Resolution(id model.ObjectID) Resolution
 	Bestowed(id model.ObjectID) bool // 702.103b
 	AfterResolving()                 // the active player receives priority (117.3b), unless the combat phase ended (725.2)
@@ -76,25 +79,30 @@ func (r *Resolving) ResolveTop(w *world.State, g Asks) {
 		ability = g.TargetingIn(w.Characteristics(top))
 	}
 	r.resolving = true
+	resolved := true
 	switch {
 	case w.Objects.IsAbility(top):
-		r.resolve(w, g, top, ability)
+		resolved = r.resolve(w, g, top, ability)
 		if w.Objects.Exists(top) { // one that ended the combat phase is gone already (725.2b)
 			g.RemoveObject(top) // 608.2n: an ability ceases to exist
 		}
 	case layers.IsAura(w.Characteristics(top)):
-		r.resolveAura(w, g, top) // 608.3b-c
+		resolved = r.resolveAura(w, g, top) // 608.3b-c
 	case w.Characteristics(top).Types.IsPermanent():
 		permanent := g.Move(asPermanent(w, top)).Became // 608.3a
 		if w.Objects.Object(permanent).Cast().AlternativeCost == model.AlternativeCostKindWarp {
 			g.CreateDelayed(permanent, w.Controller(permanent), g.WarpExile(permanent)) // 702.185a
 		}
 	default:
-		r.leaveStack(w, g, top, r.resolve(w, g, top, ability))
+		resolved = r.resolve(w, g, top, ability)
+		r.leaveStack(w, g, top, resolved)
 	}
 	r.resolving = false
 	w.Effects.DropUnstarted() // 611.2b
-	g.AfterResolving()        // 117.3b
+	if resolved {
+		g.Observe([]model.Event{model.Resolved{Object: top}}) // 608.2n, 608.3
+	}
+	g.AfterResolving() // 117.3b
 }
 
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).

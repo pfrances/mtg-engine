@@ -81,7 +81,7 @@ type splitException struct {
 func splitExceptions() map[string]splitException {
 	return map[string]splitException{
 		"mtg-engine/engine/internal/casting": {calls: 22, rules: "what may be cast and the casting of it, which call each other (601.2, 601.3)"},
-		"mtg-engine/engine/internal/paying":  {calls: 27, rules: "one payment of a cost, of mana abilities and of every other part of it (118, 601.2g-h, 605)"},
+		"mtg-engine/engine/internal/paying":  {calls: 28, rules: "one payment of a cost, of mana abilities and of every other part of it (118, 601.2g-h, 605)"},
 	}
 }
 
