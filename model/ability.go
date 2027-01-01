@@ -26,6 +26,7 @@ type Static struct {
 	Effect Continuous
 	// Condition is the "as long as [condition]" or "during your turn" of the ability: it does what it does only while this holds, which nothing locks in (611.3a);
 	// nil for an ability without one. v is the game as the ability's source sees it, "you" being its controller (109.5). It reads what a [Continuous]'s Objects does.
+	// [OracleCard.Check] and [Emblem.Check] refuse it on a replacement effect, which says when it applies itself (614.1), and on a characteristic-defining ability (604.3a(5)).
 	Condition func(v View) bool
 	// Zones are the zones it functions in when it says so (113.6b-f), or when a rule says so for what it does, as [ThisSpellHas] (113.6e); zero is the usual ones (113.6):
 	// the battlefield for a permanent's, the stack for an instant's or sorcery's.

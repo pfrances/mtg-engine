@@ -64,6 +64,9 @@ func checkEmblemAbility(a Ability) error {
 		if err := a.Effect.checkStatic(); err != nil {
 			return err
 		}
+		if err := a.checkCondition(); err != nil {
+			return err
+		}
 		return a.checkCasting()
 	case ActivatedAbility:
 		if a.Loyalty || a.Zones() != 0 || a.Cost.actsOnItsPermanent() {

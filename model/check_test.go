@@ -779,7 +779,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword each instance of which is an ability as a bit (702.1), or a keyword with a parameter without it or with none; a mana ability whose cost
 // is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or about players with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield
 // and the stack, where the engine doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
-// a static ability that functions off the battlefield with a rule, or one that functions in a zone other than the battlefield and graveyards, or is granted
+// a static ability with a condition and a replacement effect, which says when it applies itself (614.1); a static ability that functions off the battlefield with a rule, or one that functions in a zone other than the battlefield and graveyards, or is granted
 // off the battlefield, and modifies other objects than its own (113.6b);
 // and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't colors, subtypes, power or toughness, or granted.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
@@ -1023,9 +1023,13 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddColors{Colors: model.NewColors(model.ColorBlue)}},
 		}}), wantErr: true},
 		{name: "characteristic_defining_ability_of_a_chosen_type", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddChosenType{}}}}), wantErr: true},
-		{name: "characteristic_defining_ability_with_a_condition", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
+		{name: "characteristic_defining_ability_with_a_condition", card: artifact(model.Static{CharacteristicDefining: true, Condition: func(model.View) bool { return true }, Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: setPT,
+		}}), wantErr: true},
+		{name: "characteristic_defining_ability_with_a_filter_of_its_object", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(model.View, model.Object) bool { return true }}}, Mods: setPT,
 		}}), wantErr: true},
+		{name: "replacement_effect_with_a_condition", card: artifact(model.Static{Condition: func(model.View) bool { return true }, Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: own}}}}), wantErr: true},
 		{name: "characteristic_defining_ability_that_gives_a_keyword", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste,
 		}}), wantErr: true},

@@ -233,6 +233,9 @@ func checkAbility(a Ability, usual ZoneSet) error {
 		if err := a.Effect.checkStatic(); err != nil {
 			return err
 		}
+		if err := a.checkCondition(); err != nil {
+			return err
+		}
 		if a.CharacteristicDefining {
 			return a.checkDefining()
 		}
@@ -291,6 +294,14 @@ func (s Static) checkCasting() error {
 	}
 	if err := rules.Check(); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
+	}
+	return nil
+}
+
+// checkCondition returns why the static ability can't have its condition, if it can't: a replacement effect says when it applies itself, in its Applies (614.1).
+func (s Static) checkCondition() error {
+	if s.Condition != nil && len(s.Effect.Replacements) > 0 {
+		return errors.New("a condition on a replacement effect, which says when it applies itself, in its Applies") // 614.1
 	}
 	return nil
 }
@@ -354,14 +365,14 @@ func (c *Continuous) checkStatic() error {
 }
 
 // checkDefining returns why the static ability can't be a characteristic-defining ability, if it can't (604.3a): it defines its own object's characteristics alone,
-// unconditionally, so its scope is This with no condition; it defines colors, subtypes, power or toughness only, so its modifications are [SetColors], [SetCreatureTypes] or [SetPT];
+// unconditionally, so it has no condition and its scope is This alone; it defines colors, subtypes, power or toughness only, so its modifications are [SetColors], [SetCreatureTypes] or [SetPT];
 // it functions everywhere (113.6a), so it says no zones. One that adds subtypes or colors ([AddSubtypes], [AddColors]) is refused: a card such as Planar Nexus is written with its land types on its type line,
 // which gives the same characteristics in every zone (604.3). Nor does any engine part read a characteristic-defining ability's rules or replacement effects.
 func (s Static) checkDefining() error {
 	m, _ := s.Effect.Objects.(Matching) // a scope that isn't one is rejected by [Continuous.checkStatic]
 	only := m.Filter
 	only.This = false
-	if !m.Filter.This || !only.IsZero() || len(s.Effect.Mods) == 0 || s.Zones != 0 || len(s.Effect.Rules) > 0 || len(s.Effect.Replacements) > 0 {
+	if s.Condition != nil || !m.Filter.This || !only.IsZero() || len(s.Effect.Mods) == 0 || s.Zones != 0 || len(s.Effect.Rules) > 0 || len(s.Effect.Replacements) > 0 {
 		return errors.New("a characteristic-defining ability that isn't about its own object alone, unconditionally, in every zone, or does something else") // 604.3a(3), 604.3a(5), 113.6a
 	}
 	for _, mod := range s.Effect.Mods {
