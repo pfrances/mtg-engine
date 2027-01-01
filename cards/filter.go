@@ -236,6 +236,12 @@ func artifact() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}
 }
 
+// duringYourTurn is "during your turn" (102.1), as the source of the ability that asks sees the game.
+func duringYourTurn(v model.View) bool { return v.ActivePlayer() == v.You() }
+
+// sourceUntapped is "this permanent is untapped".
+func sourceUntapped(v model.View) bool { return !v.Object(v.Source()).Tapped }
+
 // youControlThis is "you control [this permanent]", as the source of the ability that asks sees the game.
 func youControlThis(v model.View) bool {
 	return len(v.Permanents(youControl(this()))) > 0

@@ -2447,10 +2447,8 @@ func bladeOfSelves() *model.OracleCard {
 
 func anger() *model.OracleCard {
 	mountains := model.ObjectFilter{Subtypes: model.ListOf("Mountain"), Controller: model.You()}
-	creatures := model.ObjectFilter{
-		Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(),
-		Where: func(v model.View, _ model.Object) bool { return len(v.Permanents(mountains)) > 0 },
-	}
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	aMountain := func(v model.View) bool { return len(v.Permanents(mountains)) > 0 }
 	return model.Permanent(model.CopiableValues{
 		Name:      "Anger",
 		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}},
@@ -2462,8 +2460,9 @@ func anger() *model.OracleCard {
 		Oracle:    "Haste\nAs long as this card is in your graveyard and you control a Mountain, creatures you control have haste.",
 		Abilities: []model.Ability{
 			model.Static{
-				Zones:  model.NewZoneSet(model.ZoneGraveyard),
-				Effect: model.Continuous{Objects: model.Matching{Filter: creatures}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}},
+				Zones:     model.NewZoneSet(model.ZoneGraveyard),
+				Condition: aMountain,
+				Effect:    model.Continuous{Objects: model.Matching{Filter: creatures}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}},
 			},
 		},
 	})

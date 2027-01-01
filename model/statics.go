@@ -261,8 +261,9 @@ type PT struct {
 // It reads what a [Continuous]'s Objects does.
 func ThisSpellHas(keywords KeywordSet, asLongAs func(v View) bool) Static {
 	return Static{
+		Condition: asLongAs,
 		Effect: Continuous{
-			Objects: Matching{Filter: ObjectFilter{This: true, Where: func(v View, _ Object) bool { return asLongAs(v) }}},
+			Objects: Matching{Filter: ObjectFilter{This: true}},
 			Mods:    []Mod{AddKeywords{Keywords: keywords}},
 		},
 		Zones: NewZoneSet(ZoneStack),

@@ -3,13 +3,13 @@ package cards
 import "mtg-engine/model"
 
 func kvortClassRaider() *model.OracleCard {
-	shipAndCreaturesInYourTurn := where(youControl(model.ObjectFilter{}), func(v model.View, o model.Object) bool {
-		return v.ActivePlayer() == v.You() && (o.ID == v.Source() || o.Types.Has(model.CardTypeCreature)) // during your turn
+	shipAndCreatures := where(youControl(model.ObjectFilter{}), func(v model.View, o model.Object) bool {
+		return o.ID == v.Source() || o.Types.Has(model.CardTypeCreature)
 	})
 	return model.Permanent(face("K'Vort-Class Raider", model.CopiableValues{
 		Abilities: append([]model.Ability{
-			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: shipAndCreaturesInYourTurn},
+			model.Static{Condition: duringYourTurn, Effect: model.Continuous{
+				Objects: model.Matching{Filter: shipAndCreatures},
 				Mods:    []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordHexproof)}},
 			}},
 			model.Station(),

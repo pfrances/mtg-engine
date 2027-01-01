@@ -15,8 +15,8 @@ func Impending(n int, cost Cost, paragraph int) (AlternativeCost, []Ability) {
 			return m
 		},
 	})
-	notACreature := Static{Effect: Continuous{
-		Objects: Matching{Filter: ObjectFilter{This: true, Where: func(v View, _ Object) bool { return counting(v) }}},
+	notACreature := Static{Condition: counting, Effect: Continuous{
+		Objects: Matching{Filter: ObjectFilter{This: true}},
 		Mods:    []Mod{NotACreature{}},
 	}}
 	countsDown := Whenever(BeginningOf(You(), StepEnd).If(func(v View, _ StepBegan) bool { return counting(v) }), Do(func(ctx Ctx) {

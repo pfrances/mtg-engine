@@ -243,6 +243,14 @@ func compileStaticAbility(a model.Static, usual model.ZoneSet) *StaticDef {
 	}
 	if len(c.Mods) > 0 {
 		s.Effect = compileStatic(c.Objects, c.Mods, s.CharacteristicDefining)
+		if a.Condition != nil {
+			s.Effect.Objects = onlyWhile(a.Condition, s.Effect.Objects)
+		}
 	}
 	return s
+}
+
+// onlyWhile returns what a static ability with a condition reports of an object: nothing while the condition doesn't hold (611.3a).
+func onlyWhile(condition func(model.View) bool, objects func(model.View, model.Object) bool) func(model.View, model.Object) bool {
+	return func(v model.View, o model.Object) bool { return objects(v, o) && condition(v) }
 }

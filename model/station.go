@@ -35,8 +35,8 @@ type StationSymbol struct {
 func Stations(symbols ...StationSymbol) []Ability {
 	var effects []Ability
 	for _, s := range symbols {
-		charged := func(v View, _ Object) bool { return v.Object(v.Source()).Counters.Of(CounterKindCharge) >= s.N }
-		own := Continuous{Objects: Matching{Filter: ObjectFilter{This: true, Where: charged}}}
+		charged := func(v View) bool { return v.Object(v.Source()).Counters.Of(CounterKindCharge) >= s.N }
+		own := Continuous{Objects: Matching{Filter: ObjectFilter{This: true}}}
 		if s.PT != nil {
 			own.Mods = append(own.Mods, AddTypes{NewTypeSet(CardTypeCreature)}, SetPT{Fixed(*s.PT)})
 		}
@@ -46,7 +46,7 @@ func Stations(symbols ...StationSymbol) []Ability {
 		for _, a := range s.Abilities {
 			own.Mods = append(own.Mods, GrantAbility{Ability: a})
 		}
-		effects = append(effects, Static{Effect: own})
+		effects = append(effects, Static{Condition: charged, Effect: own})
 	}
 	return effects
 }

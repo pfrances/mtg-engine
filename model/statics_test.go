@@ -37,8 +37,11 @@ func TestRule113_6e_ThisSpellHasFunctionsOnTheStack(t *testing.T) {
 			if !ok {
 				t.Fatalf("scope is a %T, want a Matching", got.Effect.Objects)
 			}
-			if matches := scope.Filter.Matches(watching{}, model.Object{ID: 1, Kind: model.ObjectKindSpell}); matches != tc.holds {
-				t.Errorf("Matches(this spell) = %t, want %t", matches, tc.holds)
+			if holds := got.Condition(watching{}); holds != tc.holds {
+				t.Errorf("Condition() = %t, want %t", holds, tc.holds)
+			}
+			if !scope.Filter.Matches(watching{}, model.Object{ID: 1, Kind: model.ObjectKindSpell}) {
+				t.Error("Matches(this spell) = false, want true")
 			}
 			if scope.Filter.Matches(watching{}, model.Object{ID: 2, Kind: model.ObjectKindSpell}) {
 				t.Error("Matches(another spell) = true, want false")
