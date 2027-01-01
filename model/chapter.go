@@ -10,7 +10,7 @@ func Chapter(n int, effect Effect) TriggeredAbility {
 		if e.EnteredThisTurn && e.Has != n && e.Object == v.Source() && v.Object(e.Object).Keywords.Has(KeywordReadAhead) {
 			return false // 702.155a
 		}
-		return e.putsNth(n, CounterKindLore, v.Source())
+		return putsNth(e, n, CounterKindLore, v.Source())
 	}), effect)
 	a.chapter = n
 	if n < 1 {

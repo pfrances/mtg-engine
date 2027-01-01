@@ -259,8 +259,8 @@ func (e SpellCostEffect) Change(v View) CostChange {
 // Opponents counts the opponents "you" has, a player who has left not counted (102.2, 800.4a).
 func Opponents(v View) int { return len(v.Opponents()) }
 
-// check returns why the change can't change a cost, if it can't: it changes no generic mana, a least mana is a limit of a reduction only, and it can't be negative.
-func (c CostChange) check() error {
+// checkCostChange returns why the change can't change a cost, if it can't: it changes no generic mana, a least mana is a limit of a reduction only, and it can't be negative.
+func checkCostChange(c CostChange) error {
 	switch {
 	case c.Generic == 0:
 		return errors.New("a change to a cost that changes no generic mana") // 601.2f, 118.7a

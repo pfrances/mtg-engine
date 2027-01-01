@@ -4,15 +4,6 @@ package model
 // [PlayerProtection].
 const keywordsAPlayerCanHave KeywordSet = 1<<KeywordHexproof | 1<<KeywordShroud
 
-// withBases returns the set with the keyword each of its variants is a variant of, hexproof from → hexproof: an effect that looks for hexproof finds "hexproof from [quality]" (702.11d-e).
-// [KeywordSet.WithVariants] goes the other way.
-func (s KeywordSet) withBases() KeywordSet {
-	if s.Has(KeywordHexproofFrom) {
-		s |= 1 << KeywordHexproof
-	}
-	return s
-}
-
 // RulesOfKeyword returns the rules of the game the keyword ability changes, a keyword being a static ability (113.3d, 604.1), each about the object that has it (a Scope of This):
 // flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b), shadow's two restrictions (702.28b), fear's restriction on blocking (702.36b) and defender's restriction on attacking (702.3b). It is nil for a keyword that changes none.
 // One instance is all it takes (702.3c, 702.9c, 702.28c, 702.36c, 702.111c), which a bit of a [KeywordSet] is. The slice is shared: the caller must not modify it.

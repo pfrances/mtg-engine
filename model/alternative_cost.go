@@ -4,31 +4,6 @@ import (
 	"slices"
 )
 
-// keyword reports whether a keyword gives the cost (702), which is what "using its [keyword] ability" can name in the rules' words.
-func (k AlternativeCostKind) keyword() bool {
-	switch k {
-	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback,
-		AlternativeCostKindImpending, AlternativeCostKindMorph:
-		return true
-	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
-	}
-	return false
-}
-
-// usable reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
-// Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
-// Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b). Nor madness, whose cost only its triggered ability lets a card be cast for (702.35a).
-// Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a). Nor morph, which no permission names.
-func (k AlternativeCostKind) usable() bool {
-	switch k {
-	case AlternativeCostKindWarp, AlternativeCostKindBestow:
-		return true
-	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
-		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
-	}
-	return false
-}
-
 // AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9): one listed in a card's text, which a face has ([CopiableValues].AlternativeCosts),
 // or the one a permission applies ([CastPermission].Instead). Only the constructor of its mechanic makes one, so its kind, its cost,
 // what the spell becomes and the replacement effects it comes with go together.
