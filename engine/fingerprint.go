@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/hex"
+	"fmt"
 	"strconv"
 
 	"mtg-engine/engine/choices"
@@ -425,6 +426,10 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	}
 	w.named("any counter", f.AnyCounter)
 	w.named("no counters", f.NoCounters)
+	if f.ManaValue != (model.Numbers{}) {
+		w.text("mana value")
+		w.b = fmt.Appendf(w.b, "%#v ", f.ManaValue) // every part of it, which only model names
+	}
 }
 
 // named writes the name of a field that is set.

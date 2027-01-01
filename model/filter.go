@@ -28,6 +28,9 @@ type ObjectFilter struct {
 	Counter CounterKind
 	// AnyCounter is "with a counter on it", of any kind, and NoCounters "with no counters on it".
 	AnyCounter, NoCounters bool
+	// ManaValue holds the mana values an object may have, "with mana value 3 or less" (202.3). The zero Numbers, which holds no number, asks nothing here.
+	// A rule about whether a spell may be cast doesn't say its mana values here, as a filter matches an object and such a rule is about a [Casting].
+	ManaValue Numbers
 	// Attacking is "attacking": an attacking creature (508.1k). One removed from combat (506.4) is no longer one; one that left the battlefield is seen as it was
 	// as it left, attacking or not (603.10a, 608.2h).
 	Attacking bool
@@ -48,6 +51,7 @@ func (f ObjectFilter) IsZero() bool {
 	return !f.Tapped && !f.Untapped &&
 		!f.AttachedToPermanent &&
 		f.Counter == 0 && !f.AnyCounter && !f.NoCounters &&
+		f.ManaValue == (Numbers{}) &&
 		f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
 		f.Colors == 0 && f.ExcludedColors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && !f.Goaded && f.Controller == playerFilterAny && f.Where == nil
 }
@@ -69,6 +73,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
 		f.AttachedToPermanent && o.AttachedTo == 0,
 		f.Counter != 0 && o.Counters.Of(f.Counter) == 0, f.AnyCounter && o.Counters.IsZero(), f.NoCounters && !o.Counters.IsZero(),
+		f.ManaValue != (Numbers{}) && !f.ManaValue.Has(o.ManaValue()),
 		f.Attacking && !v.Attacking(o.ID),
 		f.Goaded && !v.Goaded(o.ID),
 		f.Tapped && (o.Zone != ZoneBattlefield || !o.Tapped), f.Untapped && (o.Zone != ZoneBattlefield || o.Tapped), // 110.5d

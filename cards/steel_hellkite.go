@@ -7,8 +7,8 @@ func steelHellkite() *model.OracleCard {
 		ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}}})
 	})
 	destroy := model.Do(func(ctx model.Ctx) {
-		ofTheDamaged := where(nonland(), func(v model.View, o model.Object) bool {
-			return o.ManaValue() == ctx.X() && v.CombatDamagedBy(o.Controller, ctx.Source())
+		ofTheDamaged := where(withManaValue(nonland(), model.Equal(ctx.X())), func(v model.View, o model.Object) bool {
+			return v.CombatDamagedBy(o.Controller, ctx.Source())
 		})
 		ctx.Destroy(ctx.Permanents(ofTheDamaged)...)
 	})

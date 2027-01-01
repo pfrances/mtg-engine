@@ -235,3 +235,20 @@ func TestRule122_1_AFilterSaysWhichCountersAnObjectHas(t *testing.T) {
 		})
 	}
 }
+
+// TestRule202_3_AFilterSaysWhichManaValuesAnObjectHas checks 202.3, 202.3a: "with mana value 3 or less" keeps an object of mana value 3 and one with no mana cost, whose
+// mana value is 0, and not one of mana value 4.
+func TestRule202_3_AFilterSaysWhichManaValuesAnObjectHas(t *testing.T) {
+	t.Parallel()
+
+	atMostThree := model.ObjectFilter{ManaValue: model.AtMost(3)}
+	for generic, want := range map[int]bool{0: true, 3: true, 4: false} {
+		o := model.Object{ID: 1, Kind: model.ObjectKindPermanent, ManaCost: model.ManaCost{Generic: generic}}
+		if got := atMostThree.Matches(watching{}, o); got != want {
+			t.Errorf("Matches(mana value %d) = %t, want %t", generic, got, want)
+		}
+	}
+	if atMostThree.IsZero() {
+		t.Error("IsZero() = true, want false")
+	}
+}

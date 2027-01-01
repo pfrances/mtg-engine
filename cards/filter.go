@@ -73,9 +73,10 @@ func withPowerAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
 	return where(f, func(_ model.View, o model.Object) bool { return o.Power >= n })
 }
 
-// withManaValueAtLeast is "[what matches] with mana value n or greater".
-func withManaValueAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.ManaValue() >= n })
+// withManaValue is "[what matches] with mana value [in values]": "3 or less", "4 or greater".
+func withManaValue(f model.ObjectFilter, values model.Numbers) model.ObjectFilter {
+	f.ManaValue = values
+	return f
 }
 
 // artifactCreature is "artifact creature": a creature that is an artifact too.

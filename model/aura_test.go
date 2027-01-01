@@ -96,7 +96,7 @@ func TestRule702_103b_ABestowedSpellBecomesAnAuraWithEnchantCreature(t *testing.
 		model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura)}},
 		model.AddEnchant{Enchants: *model.EnchantCreature()},
 	}
-	if diff := cmp.Diff(want, got.Becomes(), cmp.AllowUnexported(model.List[string]{})); diff != "" {
+	if diff := cmp.Diff(want, got.Becomes(), cmp.AllowUnexported(model.List[string]{}, model.Numbers{})); diff != "" {
 		t.Errorf("Becomes() mismatch (-want +got):\n%s", diff)
 	}
 }

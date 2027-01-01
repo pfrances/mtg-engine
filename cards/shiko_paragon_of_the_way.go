@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func shikoParagonOfTheWay() *model.OracleCard {
-	target := where(youOwn(nonland()), func(_ model.View, o model.Object) bool { return o.ManaValue() <= 3 })
+	target := withManaValue(youOwn(nonland()), model.AtMost(3))
 	return model.Permanent(face("Shiko, Paragon of the Way", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance),
 		Abilities: []model.Ability{

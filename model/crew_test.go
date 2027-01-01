@@ -16,7 +16,7 @@ func TestRule702_122a_CrewTapsOtherCreaturesYouControlWithTotalPowerN(t *testing
 	got := model.Crew(3)
 
 	want := model.PowerCost{Least: 3, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}}
-	if diff := cmp.Diff(want, got.Cost.TapPower, cmp.AllowUnexported(model.List[string]{})); diff != "" {
+	if diff := cmp.Diff(want, got.Cost.TapPower, cmp.AllowUnexported(model.List[string]{}, model.Numbers{})); diff != "" {
 		t.Errorf("Crew(3).Cost.TapPower mismatch (-want +got):\n%s", diff)
 	}
 	if got.Keyword != model.KeywordCrew || got.SorcerySpeed {
