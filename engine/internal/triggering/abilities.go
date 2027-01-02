@@ -243,8 +243,8 @@ func (*Abilities) checkDelayed(w *world.State, g Asks, source model.ObjectID, a 
 	if err == nil && a.IsTriggeredOnceEachTurn() {
 		err = errors.New("once each turn, which the engine limits on objects' abilities alone")
 	}
-	if err == nil && a.RemembersThisTurn() {
-		err = errors.New("what it remembers of the turn, which the engine keeps of objects' abilities alone")
+	if err == nil && a.RemembersEarlierUses() {
+		err = errors.New("what it remembers of earlier, which the engine keeps of objects' abilities alone")
 	}
 	if err != nil && g.ChecksCards() {
 		w.Checks.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", w.Name(source), err))
@@ -342,7 +342,7 @@ func (ta *Abilities) triggeredBySources(w *world.State, g Asks, b *batch) []foun
 			if a.Ability.IsDoneOnceEachTurn() && w.Objects.DoneIn(objects.NewSourceAbility(s.id, ab.Key), t.controller, w.Turn.Number()) {
 				continue // 603.2h
 			}
-			if a.Ability.RemembersThisTurn() {
+			if a.Ability.RemembersEarlierUses() {
 				t.remembered = ab.Key
 			}
 			triggered := ta.triggers(w, g, b, s, t, ability)

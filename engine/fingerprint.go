@@ -215,6 +215,9 @@ func (w *writer) ability(a model.Ability) {
 		w.text("mana")
 		w.num(int(a.Kind))
 		ints(w, a.Mana[:])
+		if a.Among != nil {
+			w.filter(a.Among)
+		}
 		w.num(a.Damage)
 	case model.TriggeredManaAbility:
 		w.text("triggered mana")
@@ -284,7 +287,10 @@ func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 func (w *writer) announcement(a model.Announcement) {
 	w.flag(a.Modal)
 	w.flag(a.MoreThanOnce)
-	w.flag(a.NotChosenThisTurn)
+	w.flag(a.Limit == model.ModeLimitOncePerTurn)
+	if a.Limit == model.ModeLimitOnce {
+		w.text("modes chosen once")
+	}
 	if a.ModesAtRandom(&w.v) {
 		w.text("modes at random")
 	}
@@ -512,6 +518,8 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.ProtectionFromChosenCardType:
 		w.text("protectionFromChosenCardType")
 		w.num(m.Index)
+	case cardtext.SpellText:
+		w.text("spellText")
 	case cardtext.AddEnchant:
 		w.text("addEnchant")
 		w.filter(m.Enchants)
@@ -980,6 +988,10 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.filter(&m.Quality)
 	case model.CantBeCountered:
 		w.text("cantBeCountered")
+	case model.LegendRuleDoesntApply:
+		w.text("legendRuleDoesntApply")
+	case model.CantBeSacrificed:
+		w.text("cantBeSacrificed")
 	case model.DamageCantBePrevented:
 		w.text("damageCantBePrevented")
 	case model.SpendMana:
@@ -1041,6 +1053,9 @@ func (w *writer) modelMods(ms []model.Mod) {
 		case model.AddKeywords:
 			w.text("addKeywords")
 			w.bits(uint64(m.Keywords))
+		case model.OverloadedText:
+			w.text("overloadedText")
+			w.announcement(m.Each().Announcement())
 		case model.AddEnchant:
 			w.text("addEnchant")
 			w.filter(&m.Enchants)

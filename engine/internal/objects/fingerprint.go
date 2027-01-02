@@ -67,7 +67,7 @@ func (t *Table) Fingerprint(w fingerprintWriter) {
 		w.LineOf("objects", id)
 		t.byID[id].fingerprint(w, model.ObjectID(id))
 	}
-	for i, s := range t.stacked { // none for a game no ability that remembers what it did this turn has been on the stack of
+	for i, s := range t.stacked { // none for a game no ability that remembers what it did earlier has been on the stack of
 		w.LineOf("remembering ability on the stack", i)
 		w.Num(int(s.id))
 		w.Num(int(s.ability.source))
@@ -125,15 +125,22 @@ func fingerprintAbilityKey(w fingerprintWriter, k cardtext.AbilityKey) {
 	w.Num(k.Mod)
 }
 
-// fingerprint writes what the abilities of the object remember of the turn, nothing for an object none of whose abilities has used anything.
+// fingerprint writes what the abilities of the object remember, nothing for an object none of whose abilities has used anything.
 func (u abilityUses) fingerprint(w fingerprintWriter) {
-	if u.turn == 0 && len(u.keys) == 0 {
-		return
+	if u.turn != 0 || len(u.keys) != 0 {
+		w.Text("used")
+		w.Num(u.turn)
+		fingerprintUses(w, u.keys)
 	}
-	w.Text("used")
-	w.Num(u.turn)
+	if len(u.ever) != 0 {
+		w.Text("chosen for good")
+		fingerprintUses(w, u.ever)
+	}
+}
+
+func fingerprintUses(w fingerprintWriter, uses []abilityUse) {
 	w.Open()
-	for _, use := range u.keys {
+	for _, use := range uses {
 		fingerprintAbilityKey(w, use.key)
 		w.Num(int(use.what))
 		w.Num(use.n)

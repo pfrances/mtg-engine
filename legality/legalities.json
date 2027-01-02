@@ -2099,6 +2099,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Council of Reeds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Count on Luck": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5389,6 +5399,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kimoyo Beads": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kindred Discovery": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7339,6 +7359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Plaza of Heroes": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ponder": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8959,6 +8989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spark Double": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spatial Contortion": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9135,6 +9175,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Stilt-Man, Towering Terror": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -10847,6 +10897,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Vandalblast": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Vanguard Seraph": {

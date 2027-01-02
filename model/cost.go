@@ -23,11 +23,11 @@ type Cost struct {
 
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents the payer names as they activate the ability or cast the spell, which are sacrificed as they pay (601.2h, 602.2b).
 	// "Sacrifice a [filter]", as a spell's additional cost says (118.8), has N 1. [View.Paid] is those sacrificed as it resolves. Its zero value is none.
-	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf too: it is sacrificed once.
+	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf or ExileSelf too: nothing leaves twice.
 	SacrificeN NamedCost
 	// Return is "Return N [filter] you control to their owner's hand" (118.3, 400.3): the permanents the payer names as they activate the ability or cast the spell, tapped ones too,
 	// which are returned as they pay (601.2h, 602.2b). [View.Paid] is those returned as it resolves. Its zero value is none.
-	// The permanent whose ability it is may be one of them, unless the cost has SacrificeSelf too: nothing leaves twice.
+	// The permanent whose ability it is may be one of them, unless the cost has SacrificeSelf or ExileSelf too: nothing leaves twice.
 	Return NamedCost
 	// Discard is "discard N [filter] cards" (701.9a): the cards of their hand the payer names as they activate the ability or cast the spell, which are discarded as they
 	// pay (601.2h, 602.2b). The card being cast, or whose ability it is, isn't one of them. [View.Paid] is those discarded as it resolves. Its zero value is none.
@@ -45,6 +45,8 @@ type Cost struct {
 	Tap bool
 	// SacrificeSelf is "Sacrifice [this permanent]" (701.21a).
 	SacrificeSelf bool
+	// ExileSelf is "Exile [this permanent]" (701.13a).
+	ExileSelf bool
 	// DiscardSelf is "Discard this card" (701.9a), which only a card in a hand can pay: an activated ability with it functions there alone (113.6j).
 	DiscardSelf bool
 	// Cycling marks the cost as that of a cycling ability: discarding the card to pay it is cycling it (702.29c, 702.29f).
@@ -123,9 +125,9 @@ func (c Cost) actsAsAnAbility() bool {
 	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 || c.TapPower.Least != 0 || c.LifePerCommanderColor
 }
 
-// actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.
+// actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps, sacrifices or exiles it, or puts counters on it or removes them from it.
 func (c Cost) actsOnItsPermanent() bool {
-	return c.Tap || c.SacrificeSelf || c.RemoveCounters.N != 0 || c.PutCounters.N != 0
+	return c.Tap || c.SacrificeSelf || c.ExileSelf || c.RemoveCounters.N != 0 || c.PutCounters.N != 0
 }
 
 // checkNamed returns why the engine can't play what the cost has the player name (601.2b, 602.2b), if it can't: it reads one list of it, so a cost has one part to name at most.

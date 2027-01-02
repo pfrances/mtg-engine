@@ -526,7 +526,7 @@ func preventing(g Asks, ways []manaOption, d model.ProposedDamage) {
 // appendWays appends the ways player p can activate the mana ability of the index: one for each color, or type of mana (106.1b), it lets them choose, or for each combination of colors for one that adds
 // mana in any combination of them, with the mana it then adds (605.3b), and one for an ability that makes no choice.
 func appendWays(ways []manaOption, w *world.State, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef, index int) []manaOption {
-	if !permitted(w, p, id, a) {
+	if !permitted(w, p, id, a) || a.Cost.SacrificeSelf && !rules.CanBeSacrificed(w, id) { // 101.2, 118.3
 		return ways
 	}
 	for choice := range manaChoices(w, p, id, a, index) {
@@ -616,6 +616,8 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 			return model.Mana{}, nil // 607.5a: it chose no color, so the ability adds nothing
 		}
 		return oneOf(colors, choice.Color)
+	case model.ManaAbilityKindColorAmong:
+		return oneOf(colorsAmong(w, p, id, ability.Among), choice.Color)
 	case model.ManaAbilityKindAnyCombination: // [manaAdded] reads the mana chosen, not a kind added several times over
 	}
 	return model.Mana{}, nil
@@ -625,6 +627,16 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 func chosenColor(w *world.State, p model.PlayerID, id model.ObjectID) manaTypes {
 	chosen := w.View(id, p).Object(id).Chosen.Color
 	return colorsWhere(func(c model.Color) bool { return c == chosen })
+}
+
+// colorsAmong returns the colors of the permanents that match the filter, for the ability of the permanent player p controls (105.2).
+func colorsAmong(w *world.State, p model.PlayerID, id model.ObjectID, f *model.ObjectFilter) manaTypes {
+	v := w.View(id, p)
+	var colors model.Colors
+	for _, permanent := range v.Permanents(*f) {
+		colors |= v.Object(permanent).Colors
+	}
+	return colorsWhere(colors.Has)
 }
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).

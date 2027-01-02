@@ -126,19 +126,32 @@ func (*Permanents) Destroy(w *world.State, g Asks, ids ...model.ObjectID) []mode
 	return g.MoveAll(Destroying(w, nil, ids...))
 }
 
-// Sacrificing appends to ms the moves that sacrifice the permanents (701.21a): each to its owner's graveyard, not destroyed.
+// Sacrificing appends to ms the moves that sacrifice the permanents that can be (701.21a): each to its owner's graveyard, not destroyed.
 // State-based actions list them among the other moves of their one event (704.3, 704.5s).
-func Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+func Sacrificing(w *world.State, ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
 	for _, id := range ids {
-		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}, Sacrifice: true})
+		if rules.CanBeSacrificed(w, id) { // 101.2
+			ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}, Sacrifice: true})
+		}
 	}
 	return ms
 }
 
 // Sacrifice has the permanents sacrificed at once, each moved by its controller from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put one elsewhere (614.1a). They aren't destroyed.
-func (*Permanents) Sacrifice(g Asks, ids ...model.ObjectID) []model.LeftZone {
-	return g.MoveAll(Sacrificing(make([]objects.ZoneChange, 0, len(ids)), ids...))
+func (*Permanents) Sacrifice(w *world.State, g Asks, ids ...model.ObjectID) []model.LeftZone {
+	return g.MoveAll(Sacrificing(w, make([]objects.ZoneChange, 0, len(ids)), ids...))
+}
+
+// Sacrificeable returns the permanents player p controls that match and can be sacrificed (701.21a): one that can't be can't be chosen to be (101.2).
+func Sacrificeable(w *world.State, p model.PlayerID, matches func(model.ObjectID) bool) []model.ObjectID {
+	var found []model.ObjectID
+	for _, id := range ControlledBy(w, p) {
+		if matches(id) && rules.CanBeSacrificed(w, id) {
+			found = append(found, id)
+		}
+	}
+	return found
 }
 
 // SacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
@@ -147,15 +160,10 @@ func (*Permanents) Sacrifice(g Asks, ids ...model.ObjectID) []model.LeftZone {
 func (pm *Permanents) SacrificeEach(w *world.State, g Asks, players []model.PlayerID, matches func(model.PlayerID, model.ObjectID) bool, n int, resolving model.ObjectID) []model.LeftZone {
 	var chosen []model.ObjectID
 	for _, p := range w.Players.APNAP(w.Turn.Active(), players) {
-		var candidates []model.ObjectID
-		for _, id := range ControlledBy(w, p) {
-			if matches(p, id) {
-				candidates = append(candidates, id)
-			}
-		}
+		candidates := Sacrificeable(w, p, func(id model.ObjectID) bool { return matches(p, id) })
 		chosen = append(chosen, pm.chooseToSacrifice(g, p, candidates, n, resolving)...)
 	}
-	return pm.Sacrifice(g, chosen...)
+	return pm.Sacrifice(w, g, chosen...)
 }
 
 // chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.

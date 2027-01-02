@@ -21,6 +21,8 @@ type ManaDef struct {
 	// Kind is how the mana it adds is chosen, and Mana the mana a [model.ManaAbilityKindFixed] one adds.
 	Kind model.ManaAbilityKind
 	Mana model.Mana
+	// Among are the permanents it takes its colors from ([model.ManaAbility.Among]); nil for another kind.
+	Among *model.ObjectFilter
 	// Damage is the damage it deals to its controller as it adds the mana.
 	Damage int
 	// Amount is how many times it adds that mana ([model.ManaAbility.Amount]); nil for once.
@@ -162,7 +164,7 @@ func (a Ability) ID() model.AbilityID { return a.Key.ID(a.GrantedAt) }
 func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	switch a := a.(type) {
 	case model.ManaAbility:
-		return &ManaDef{Cost: a.Cost, Kind: a.Kind, Mana: a.Mana, Damage: a.Damage, Amount: a.Amount, Terms: a.Terms, Condition: a.Condition}
+		return &ManaDef{Cost: a.Cost, Kind: a.Kind, Mana: a.Mana, Among: a.Among, Damage: a.Damage, Amount: a.Amount, Terms: a.Terms, Condition: a.Condition}
 	case model.TriggeredManaAbility:
 		return &TriggeredManaDef{a}
 	case model.ActivatedAbility:

@@ -7,7 +7,7 @@ func midgarCityOfMako() *model.OracleCard {
 	raid := model.Sorcery(face("Reactor Raid", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				if len(ctx.Permanents(youControl(artifactOrCreature()))) == 0 {
+				if len(ctx.Sacrificeable(artifactOrCreature())) == 0 {
 					return // 608.2d: what is impossible can't be chosen
 				}
 				if ctx.MayPay(ctx.You(), model.Purpose{Action: model.ActionSacrifice}) { // "If you do" (118.12)

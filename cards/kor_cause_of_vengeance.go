@@ -7,7 +7,7 @@ func korCauseOfVengeance() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Whenever(model.PlayerAttacks(model.You()), model.Do(func(ctx model.Ctx) {
 				fodder := another(creatureYouControl())
-				if len(ctx.Permanents(fodder)) == 0 {
+				if len(ctx.Sacrificeable(fodder)) == 0 {
 					return // 608.2d: what is impossible can't be chosen
 				}
 				if ctx.MayPay(ctx.You(), model.Purpose{Action: model.ActionSacrifice}) { // "If you do" (118.12)

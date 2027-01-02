@@ -208,6 +208,7 @@ Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
 Cosmic Crucible
+Council of Reeds
 Count on Luck
 Counterspell
 Court of Grace
@@ -537,6 +538,7 @@ Khenra Eternal
 Kher Keep
 Khorvath Brightflame
 Killmonger, Ruthless Usurper
+Kimoyo Beads
 Kindred Discovery
 Kindred Dominance
 Knight Luminary
@@ -732,6 +734,7 @@ Plan for All Outcomes
 Planet Killer
 Platinum Angel
 Platinum Emperion
+Plaza of Heroes
 Ponder
 Pongify
 Porcelain Legionnaire
@@ -894,6 +897,7 @@ Somberwald Alpha
 Sophina, Spearsage Deserter
 Soul-Guide Lantern
 Soulless One
+Spark Double
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
@@ -912,6 +916,7 @@ Steady Progress
 Steel Hellkite
 Steel Leaf Champion
 Steel Overseer
+Stilt-Man, Towering Terror
 Stonespeaker Crystal
 Stop Cold
 Storm, Queen of Wakanda
@@ -1083,6 +1088,7 @@ Valentin, Dean of the Vein
 Valeria Richards, Precocious
 Valorous Stance
 Vampire Nighthawk
+Vandalblast
 Vanguard Seraph
 Vanquish the Horde
 Vanquisher's Banner

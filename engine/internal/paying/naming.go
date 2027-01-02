@@ -219,7 +219,9 @@ func mayName(w *world.State, p model.PlayerID, source model.ObjectID, cost model
 	switch {
 	case payment.TapsNamed(cost):
 		pays = func(id model.ObjectID) bool { return w.Controller(id) == p && !w.Objects.Object(id).Tapped() }
-	case cost.SacrificeN.N > 0 || cost.Return.N > 0:
+	case cost.SacrificeN.N > 0:
+		pays = func(id model.ObjectID) bool { return w.Controller(id) == p && rules.CanBeSacrificed(w, id) }
+	case cost.Return.N > 0:
 		pays = func(id model.ObjectID) bool { return w.Controller(id) == p }
 	case cost.Discard.N > 0:
 		among = w.Objects.Hand(p)
@@ -230,7 +232,7 @@ func mayName(w *world.State, p model.PlayerID, source model.ObjectID, cost model
 	default:
 		return nil
 	}
-	if payment.TapsNamed(cost) && cost.Tap || (cost.SacrificeN.N > 0 || cost.Return.N > 0) && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or leaves twice
+	if payment.TapsNamed(cost) && cost.Tap || (cost.SacrificeN.N > 0 || cost.Return.N > 0) && (cost.SacrificeSelf || cost.ExileSelf) { // 107.5, 118.3: the cost taps, sacrifices or exiles the source besides, and nothing is tapped or leaves twice
 		among = slices.DeleteFunc(slices.Clone(among), func(id model.ObjectID) bool { return id == source })
 	}
 	matches := matcher(w, source, p)

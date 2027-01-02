@@ -188,6 +188,8 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "not_chosen_this_turn_spell", card: sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell)).NotChosenThisTurn()), wantErr: true},
 		{name: "not_chosen_this_turn_more_than_once", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).MoreThanOnce().NotChosenThisTurn())), wantErr: true},
 		{name: "more_than_once_not_chosen_this_turn", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).NotChosenThisTurn().MoreThanOnce())), wantErr: true},
+		{name: "not_chosen", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).NotChosen()))},
+		{name: "not_chosen_more_than_once", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).MoreThanOnce().NotChosen())), wantErr: true},
 		{name: "counts_resolutions", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nothingCounted)))},
 		{name: "counts_resolutions_twice", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nothingCounted).ThenCountingResolutions(nothingCounted))), wantErr: true},
 		{name: "counts_resolutions_without_instructions", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nil))), wantErr: true},
@@ -950,6 +952,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "player_hexproof", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordHexproof)}}))},
 		{name: "player_flying", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordFlying)}})), wantErr: true},
 		{name: "player_keywords_that_are_none", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You()}})), wantErr: true},
+		{name: "legend_rule_doesnt_apply_to_yours", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Controller: model.You()}}, Mod: model.LegendRuleDoesntApply{}}))},
+		{name: "legend_rule_doesnt_apply_to_these", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.LegendRuleDoesntApply{}})), wantErr: true},
+		{name: "this_cant_be_sacrificed", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBeSacrificed{}}))},
+		{name: "these_cant_be_sacrificed", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantBeSacrificed{}})), wantErr: true},
 		{name: "spells_that_cant_be_countered", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneStack), Filter: model.ObjectFilter{Controller: model.You()}}, Mod: model.CantBeCountered{}}))},
 		{name: "spells_that_cant_be_countered_on_the_battlefield", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantBeCountered{}})), wantErr: true},
 		{name: "spells_that_cant_be_countered_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeCountered{}})), wantErr: true},
@@ -1153,6 +1159,33 @@ func TestCheckRejectsAnEscalateCostItCantAsk(t *testing.T) {
 			t.Parallel()
 
 			card := model.Instant(model.CopiableValues{Name: "Card", Escalate: tc.cost, Abilities: []model.Ability{model.SpellAbility{Effect: tc.effect}}})
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want an error: %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule702_96b_CheckRejectsAnOverloadedSpellThatHasTargets checks 702.96b: an overloaded spell has no targets, so neither does what its cost has it do.
+func TestRule702_96b_CheckRejectsAnOverloadedSpellThatHasTargets(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		each    model.Effect
+		wantErr bool
+	}{
+		{name: "no_target", each: model.Do(nothing)},
+		{name: "a_target", each: model.On(model.TargetAPlayer(), func(model.Ctx, []model.PlayerID) {}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Instant(model.CopiableValues{
+				Name: "Card", Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(nothing)}},
+				AlternativeCosts: []model.AlternativeCost{model.Overload(model.Cost{}, tc.each)},
+			})
 			if err := card.Check(); (err != nil) != tc.wantErr {
 				t.Errorf("Check() = %v, want an error: %t", err, tc.wantErr)
 			}

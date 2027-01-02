@@ -38,6 +38,9 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 // ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
 var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
 
+// ErrCantBeSacrificed is returned when the cost sacrifices a permanent a rule in force keeps from being sacrificed.
+var ErrCantBeSacrificed = errors.New("a rule in force keeps the permanent the cost sacrifices from being sacrificed")
+
 // ErrUndefinedCost is returned when a player activates an ability whose cost refers to a number that is undefined for them: that of the colors of the color identity of a commander they don't have (903.4f).
 var ErrUndefinedCost = errors.New("the cost refers to the color identity of a commander the player doesn't have")
 
@@ -108,6 +111,9 @@ func checkUnnamed(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, p
 		if err := CheckTap(w, g, id); err != nil {
 			return err // 107.5, 302.6, 602.5a
 		}
+	}
+	if cost.SacrificeSelf && !rules.CanBeSacrificed(w, id) {
+		return ErrCantBeSacrificed // 101.2, 118.3
 	}
 	if cost.LifePerCommanderColor {
 		return ErrUndefinedCost // 903.4f
@@ -230,7 +236,7 @@ func PayCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay pa
 	}
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
 	g.ReturnToHand(pay.Returned()...)  // 400.3
-	if cost.ExileFromGraveyard {
+	if cost.ExileSelf || cost.ExileFromGraveyard {
 		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}}) // 701.13a
 	}
 	return spent

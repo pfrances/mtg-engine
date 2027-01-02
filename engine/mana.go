@@ -20,6 +20,8 @@ var (
 	ErrNotEnoughCounters = paying.ErrNotEnoughCounters
 	// ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
 	ErrCantPutCounters = paying.ErrCantPutCounters
+	// ErrCantBeSacrificed is returned when a player activates an ability whose cost sacrifices a permanent that can't be sacrificed (101.2, 118.3).
+	ErrCantBeSacrificed = paying.ErrCantBeSacrificed
 	// ErrUndefinedCost is returned when a player activates an ability whose cost refers to a number that is undefined for them: that of the colors of the color identity of a commander they don't have (903.4f).
 	ErrUndefinedCost = paying.ErrUndefinedCost
 	// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap, to sacrifice or to return, the cards to discard or the object to choose,

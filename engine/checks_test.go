@@ -221,7 +221,7 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 }
 
 // TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne checks that a game that checks its cards' data tells, as a resolving spell creates it, of a delayed triggered ability that lacks
-// its trigger event and its effect, or is a state trigger or one that remembers what it did this turn, which the engine keeps of objects' abilities alone.
+// its trigger event and its effect, or is a state trigger or one that remembers what it did earlier, which the engine keeps of objects' abilities alone.
 // A catalog could check neither, and the game doesn't create it (603.7, 603.8) (#248).
 func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 	t.Parallel()

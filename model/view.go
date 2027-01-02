@@ -362,6 +362,8 @@ type Ctx interface {
 	RemoveUpTo(n int, id ObjectID) int
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
 	ReturnToHand(ids ...ObjectID) []LeftZone
+	// Sacrificeable returns the permanents you control that match and can be sacrificed (701.21a, 101.2): what "you may sacrifice" and "sacrifice any number" offer.
+	Sacrificeable(f ObjectFilter) []ObjectID
 	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, for you, or all of them if there are fewer (701.21a):
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
 	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone

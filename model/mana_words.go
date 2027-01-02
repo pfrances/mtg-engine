@@ -138,4 +138,6 @@ const (
 	// ManaAbilityKindAnyCombination adds one mana of any color, its controller choosing the color of each mana it adds (105.4): "Add two mana in any combination of colors"
 	// is it with an Amount of two.
 	ManaAbilityKindAnyCombination
+	// ManaAbilityKindColorAmong adds one mana of any color that a permanent matching [ManaAbility].Among has (105.2), which its controller chooses.
+	ManaAbilityKindColorAmong
 )

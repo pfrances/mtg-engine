@@ -406,3 +406,23 @@ func TestRule106_12a_ATriggeredManaAbilityNeedsItsPermanentTapped(t *testing.T) 
 		t.Errorf("ManaInPool(0, G) = %d, want 1", got)
 	}
 }
+
+// TestRule118_3_APermanentItsCostExilesIsNotSacrificedForThatCostsMana checks 118.3, 601.2h: the permanent a cost exiles can't be sacrificed for mana to pay that
+// same cost, as it couldn't be exiled then.
+func TestRule118_3_APermanentItsCostExilesIsNotSacrificedForThatCostsMana(t *testing.T) {
+	t.Parallel()
+
+	lantern := model.Permanent(model.CopiableValues{
+		Name: "Test Lantern", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.Generic(1), ExileSelf: true}, Effect: model.Do(func(model.Ctx) {})},
+		},
+	})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, lantern)}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Test Lantern"}))
+	id := g.Permanents(0)[0]
+
+	if err := g.ActivateAbility(0, id, 1, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("ActivateAbility() error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+}

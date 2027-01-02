@@ -218,6 +218,7 @@ func generatedNames() []string {
 		"Coppercoat Vanguard",
 		"Corrupted Resolve",
 		"Cosmic Crucible",
+		"Council of Reeds",
 		"Count on Luck",
 		"Counterspell",
 		"Court of Grace",
@@ -547,6 +548,7 @@ func generatedNames() []string {
 		"Kher Keep",
 		"Khorvath Brightflame",
 		"Killmonger, Ruthless Usurper",
+		"Kimoyo Beads",
 		"Kindred Discovery",
 		"Kindred Dominance",
 		"Knight Luminary",
@@ -742,6 +744,7 @@ func generatedNames() []string {
 		"Planet Killer",
 		"Platinum Angel",
 		"Platinum Emperion",
+		"Plaza of Heroes",
 		"Ponder",
 		"Pongify",
 		"Porcelain Legionnaire",
@@ -904,6 +907,7 @@ func generatedNames() []string {
 		"Sophina, Spearsage Deserter",
 		"Soul-Guide Lantern",
 		"Soulless One",
+		"Spark Double",
 		"Spatial Contortion",
 		"Speaker of the Heavens",
 		"Spectacle Mage",
@@ -922,6 +926,7 @@ func generatedNames() []string {
 		"Steel Hellkite",
 		"Steel Leaf Champion",
 		"Steel Overseer",
+		"Stilt-Man, Towering Terror",
 		"Stonespeaker Crystal",
 		"Stop Cold",
 		"Storm, Queen of Wakanda",
@@ -1093,6 +1098,7 @@ func generatedNames() []string {
 		"Valeria Richards, Precocious",
 		"Valorous Stance",
 		"Vampire Nighthawk",
+		"Vandalblast",
 		"Vanguard Seraph",
 		"Vanquish the Horde",
 		"Vanquisher's Banner",
@@ -2765,6 +2771,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "At the beginning of your first main phase, add four mana in any combination of colors.\nWhenever you cast a noncreature spell, you may copy it. You may choose new targets for the copy. Do this only once each turn. (A copy of a permanent spell becomes a token.)"}, true
+	case "Council of Reeds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Council of Reeds",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scientist", "Hero"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "The \"legend rule\" doesn't apply to creatures you control.\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of Council of Reeds."}, true
 	case "Count on Luck":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Count on Luck",
@@ -5283,6 +5299,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Trample\nWhenever Killmonger attacks, he gets +1/+0 until end of turn for each artifact defending player controls.\nWhenever Killmonger deals combat damage to a player, that player sacrifices an artifact of their choice and you create a Treasure token."}, true
+	case "Kimoyo Beads":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kimoyo Beads",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "At the beginning of your end step, choose one that hasn't been chosen —\n• AV Bead — Draw a card.\n• Communication Bead — Create two 1/1 white Soldier creature tokens.\n• Prime Bead — You gain 3 life. Exile this artifact, then return it to the battlefield under its owner's control."}, true
 	case "Kindred Discovery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Kindred Discovery",
@@ -6828,6 +6850,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     8,
 			Toughness: 8,
 		}, Oracle: "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)"}, true
+	case "Plaza of Heroes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Plaza of Heroes",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.\n{T}: Add one mana of any color among legendary permanents you control.\n{3}, {T}, Exile this land: Target legendary creature gains hexproof and indestructible until end of turn."}, true
 	case "Ponder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Ponder",
@@ -8046,6 +8073,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Zombie", "Avatar"),
 		}, Oracle: "Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards."}, true
+	case "Spark Double":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Spark Double",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Illusion"),
+		}, Oracle: "You may have this creature enter as a copy of a creature or planeswalker you control, except it enters with an additional +1/+1 counter on it if it's a creature, it enters with an additional loyalty counter on it if it's a planeswalker, and it isn't legendary."}, true
 	case "Spatial Contortion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Spatial Contortion",
@@ -8183,6 +8217,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Put a +1/+1 counter on each artifact creature you control."}, true
+	case "Stilt-Man, Towering Terror":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Stilt-Man, Towering Terror",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Rogue", "Villain"),
+			Power:      4,
+			Toughness:  2,
+		}, Oracle: "Reach\nWhenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. It gains \"This permanent can't be sacrificed\" until the end of your next turn."}, true
 	case "Stomp":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Stomp",
@@ -9473,6 +9517,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)"}, true
+	case "Vandalblast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Vandalblast",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")"}, true
 	case "Vanguard Seraph":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Vanguard Seraph",
@@ -11492,6 +11542,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Cosmic Crucible"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
+	case "Council of Reeds":
+		return printed{
+			Name: "Council of Reeds", Layout: "normal",
+			Faces:         []string{"Council of Reeds"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Count on Luck":
 		return printed{
@@ -13855,6 +13912,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Treasure", "Trample"},
 		}, true
+	case "Kimoyo Beads":
+		return printed{
+			Name: "Kimoyo Beads", Layout: "normal",
+			Faces:     []string{"Kimoyo Beads"},
+			ManaValue: 4,
+			Keywords:  []string{"AV Bead", "Prime Bead", "Communication Bead"},
+		}, true
 	case "Kindred Discovery":
 		return printed{
 			Name: "Kindred Discovery", Layout: "normal",
@@ -15266,6 +15330,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Platinum Emperion"},
 			ManaValue: 8,
 		}, true
+	case "Plaza of Heroes":
+		return printed{
+			Name: "Plaza of Heroes", Layout: "normal",
+			Faces: []string{"Plaza of Heroes"},
+		}, true
 	case "Ponder":
 		return printed{
 			Name: "Ponder", Layout: "normal",
@@ -16427,6 +16496,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Spark Double":
+		return printed{
+			Name: "Spark Double", Layout: "normal",
+			Faces:         []string{"Spark Double"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Spatial Contortion":
 		return printed{
 			Name: "Spatial Contortion", Layout: "normal",
@@ -16553,6 +16629,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Steel Overseer", Layout: "normal",
 			Faces:     []string{"Steel Overseer"},
 			ManaValue: 2,
+		}, true
+	case "Stilt-Man, Towering Terror":
+		return printed{
+			Name: "Stilt-Man, Towering Terror", Layout: "normal",
+			Faces:         []string{"Stilt-Man, Towering Terror"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Reach"},
 		}, true
 	case "Stonespeaker Crystal":
 		return printed{
@@ -17792,6 +17876,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying", "Lifelink"},
+		}, true
+	case "Vandalblast":
+		return printed{
+			Name: "Vandalblast", Layout: "normal",
+			Faces:         []string{"Vandalblast"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Overload"},
 		}, true
 	case "Vanguard Seraph":
 		return printed{
