@@ -273,6 +273,7 @@ func generatedNames() []string {
 		"Dispatch",
 		"Disrupt Decorum",
 		"Dissenter's Deliverance",
+		"Divine Visitation",
 		"Docent of Perfection",
 		"Doctor Doom, King of Latveria",
 		"Doom's Time Platform",
@@ -476,6 +477,7 @@ func generatedNames() []string {
 		"Hercules, Olympian Hero",
 		"Hero's Blade",
 		"Heroic Intervention",
+		"Heroic Return",
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
@@ -663,6 +665,7 @@ func generatedNames() []string {
 		"Misleading Signpost",
 		"Mister Fantastic, Reed Richards",
 		"Moan of the Unhallowed",
+		"Molecule Man",
 		"Monologue Tax",
 		"Monstrous Onslaught",
 		"Moonstone, Harsh Mistress",
@@ -686,6 +689,7 @@ func generatedNames() []string {
 		"Necrogen Rotpriest",
 		"Necrotic Hex",
 		"Negate",
+		"Negative Zone Portal",
 		"Nettlecyst",
 		"Nevinyrral's Disk",
 		"Night's Whisper",
@@ -1153,6 +1157,7 @@ func generatedNames() []string {
 		"Windborn Muse",
 		"Windcrag Siege",
 		"Windfall",
+		"Winter Soldier, Reborn Avenger",
 		"Witch's Clinic",
 		"Witch's Cottage",
 		"Withering Torment",
@@ -3171,6 +3176,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target artifact.\nCycling {G} ({G}, Discard this card: Draw a card.)"}, true
+	case "Divine Visitation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Divine Visitation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "If one or more creature tokens would be created under your control, that many 4/4 white Angel creature tokens with flying and vigilance are created instead."}, true
 	case "Dizzying Swoop":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dizzying Swoop",
@@ -4712,6 +4723,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Permanents you control gain hexproof and indestructible until end of turn."}, true
+	case "Heroic Return":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heroic Return",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "This spell costs {2} less to cast if a creature is attacking you.\nReturn target creature card from your graveyard to the battlefield. If a Hero enters this way, it enters with two additional +1/+1 counters on it."}, true
 	case "Hill Giant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hill Giant",
@@ -6244,6 +6261,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Create two 2/2 black Zombie creature tokens.\nFlashback {5}{B}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
+	case "Molecule Man":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Molecule Man",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Nonland cards in your hand have miracle {0}. (You may cast a card for its miracle cost when you draw it if it's the first card you drew this turn.)"}, true
 	case "Monologue Tax":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Monologue Tax",
@@ -6412,6 +6439,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target noncreature spell."}, true
+	case "Negative Zone Portal":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Negative Zone Portal",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}, {T}: Exile target card from an opponent's graveyard. If it's a creature card, draw a card.\nAt the beginning of your upkeep, if there are four or more creature cards exiled with this artifact, flip a coin. If you lose the flip, sacrifice this artifact and return a card exiled with it at random to its owner's hand."}, true
 	case "Nettlecyst":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Nettlecyst",
@@ -9941,6 +9974,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Winter Soldier, Reborn Avenger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Winter Soldier, Reborn Avenger",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Soldier", "Hero"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Whenever Winter Soldier attacks, return target creature card with mana value less than or equal to Winter Soldier's power from your graveyard to the battlefield. If a Hero enters this way, it enters with an additional +1/+1 counter on it."}, true
 	case "Witch's Clinic":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Witch's Clinic",
@@ -11987,6 +12030,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Divine Visitation":
+		return printed{
+			Name: "Divine Visitation", Layout: "normal",
+			Faces:         []string{"Divine Visitation"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Docent of Perfection":
 		return printed{
 			Name: "Docent of Perfection // Final Iteration", Layout: "transform",
@@ -13433,6 +13483,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Heroic Return":
+		return printed{
+			Name: "Heroic Return", Layout: "normal",
+			Faces:         []string{"Heroic Return"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Hill Giant":
 		return printed{
 			Name: "Hill Giant", Layout: "normal",
@@ -14809,6 +14866,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Flashback"},
 		}, true
+	case "Molecule Man":
+		return printed{
+			Name: "Molecule Man", Layout: "normal",
+			Faces:     []string{"Molecule Man"},
+			ManaValue: 6,
+		}, true
 	case "Monologue Tax":
 		return printed{
 			Name: "Monologue Tax", Layout: "normal",
@@ -14966,6 +15029,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Negate"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Negative Zone Portal":
+		return printed{
+			Name: "Negative Zone Portal", Layout: "normal",
+			Faces:     []string{"Negative Zone Portal"},
+			ManaValue: 2,
 		}, true
 	case "Nettlecyst":
 		return printed{
@@ -18319,6 +18388,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Winter Soldier, Reborn Avenger":
+		return printed{
+			Name: "Winter Soldier, Reborn Avenger", Layout: "normal",
+			Faces:         []string{"Winter Soldier, Reborn Avenger"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Witch's Clinic":
 		return printed{

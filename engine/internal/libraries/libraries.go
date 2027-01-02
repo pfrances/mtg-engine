@@ -1,5 +1,5 @@
-// Package libraries draws cards from libraries (121), replaced draws included (614.11), puts cards into them at a position (401.4, 401.7), reveals them until a card
-// is found (701.20a), searches them for cards (701.23) and shuffles them (701.24).
+// Package libraries draws cards from libraries (121), replaced draws included (614.11) and miracle offered (702.94a), puts cards into them at a position (401.4, 401.7),
+// reveals them until a card is found (701.20a), searches them for cards (701.23) and shuffles them (701.24).
 // It keeps nothing: the libraries are the objects', and the random source is the game's.
 // It reads and writes the state the mechanics share, and asks for what is another's through [Asks].
 package libraries
@@ -37,6 +37,7 @@ type Asks interface {
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 	Choose(c choices.Choice) []choices.Option
 	Random() *rand.Rand // the game's random source
+	TriggerReflexive(source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering)
 }
 
 // Cards returns the objects in the player's library, the top one last (401.2); nil for an ID no player has.
@@ -89,7 +90,11 @@ func draw(w *world.State, g Asks, p model.PlayerID) (left model.LeftZone, ok boo
 	if left.To != model.ZoneHand { // one put elsewhere instead, as a commander may be (903.9b), isn't drawn (121.1)
 		return left, false
 	}
-	w.Record(model.Drawn{Player: p, Nth: w.Players.DrewCard(p), Card: left.Became}, g)
+	nth := w.Players.DrewCard(p)
+	w.Record(model.Drawn{Player: p, Nth: nth, Card: left.Became}, g)
+	if nth == 1 {
+		offerMiracle(w, g, p, left.Became)
+	}
 	return left, true
 }
 

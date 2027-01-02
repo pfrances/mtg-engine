@@ -60,7 +60,7 @@ A file of `model` holds one layer: `X_words.go` declares words, and every other 
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `knowing` (400.2, 401.4, 401.5, 401.6, 406.3, 701.20, 701.24a, 702.75a, 708.9): imports `layers`, `rules`, `world`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
-- `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
+- `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24, 702.94a): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 - `lifechange` (119.3, 119.7, 119.8, 614.1): the gain and loss of life; imports `eventbatch`, `layers`, `replacement`, `rules`, `world`.
 - `monarch` (726): imports `internal/cardtext`, `eventbatch`, `world`.
 - `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `world`; `engine` re-exports `ErrUnknownCard`.

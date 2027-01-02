@@ -636,12 +636,15 @@ func (w *writer) scopedReplacements(rs []model.ScopedReplacement) {
 	w.close()
 }
 
-// triggering writes the time an ability triggered as its first event, its causes and what is chosen for its effect, but not the code of its effect and its "if" clause.
+// triggering writes the time an ability triggered as its first event, whether its source stays revealed, its causes and what is chosen for its effect, but not the code of its effect and its "if" clause.
 func (w *writer) triggering(t *model.Triggering) {
 	if absent(w, t) {
 		return
 	}
 	w.num(t.First())
+	if t.KeepsSourceRevealed() {
+		w.text("keepsSourceRevealed")
+	}
 	w.open()
 	for _, e := range t.Causes() {
 		w.event(e)

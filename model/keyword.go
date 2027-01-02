@@ -22,7 +22,7 @@ func RulesOfKeyword(k Keyword) []ScopedRulesMod {
 	case KeywordFear:
 		return fearRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise, KeywordConvoke, KeywordMorph:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise, KeywordConvoke, KeywordMorph, KeywordMiracle:
 	}
 	return nil
 }

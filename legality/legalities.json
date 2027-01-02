@@ -2649,6 +2649,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Divine Visitation": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Docent of Perfection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4679,6 +4689,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Heroic Return": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hill Giant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6549,6 +6569,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Molecule Man": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Monologue Tax": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6777,6 +6807,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Negative Zone Portal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Nettlecyst": {
@@ -11448,6 +11488,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Winter Soldier, Reborn Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Witch's Clinic": {
 		"commander": "legal",

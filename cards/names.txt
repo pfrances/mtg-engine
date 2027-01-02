@@ -263,6 +263,7 @@ Dismember
 Dispatch
 Disrupt Decorum
 Dissenter's Deliverance
+Divine Visitation
 Docent of Perfection
 Doctor Doom, King of Latveria
 Doom's Time Platform
@@ -466,6 +467,7 @@ Heraldic Banner
 Hercules, Olympian Hero
 Hero's Blade
 Heroic Intervention
+Heroic Return
 Hill Giant
 Hinterland Harbor
 History of Benalia
@@ -653,6 +655,7 @@ Mire Triton
 Misleading Signpost
 Mister Fantastic, Reed Richards
 Moan of the Unhallowed
+Molecule Man
 Monologue Tax
 Monstrous Onslaught
 Moonstone, Harsh Mistress
@@ -676,6 +679,7 @@ Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex
 Negate
+Negative Zone Portal
 Nettlecyst
 Nevinyrral's Disk
 Night's Whisper
@@ -1143,6 +1147,7 @@ Willie Lumpkin, Postman
 Windborn Muse
 Windcrag Siege
 Windfall
+Winter Soldier, Reborn Avenger
 Witch's Clinic
 Witch's Cottage
 Withering Torment

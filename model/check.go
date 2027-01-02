@@ -154,7 +154,7 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 		case AlternativeCostKindFromAnotherEffect:
 			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
 		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending,
-			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph, AlternativeCostKindOverload:
+			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph, AlternativeCostKindOverload, AlternativeCostKindMiracle:
 			kinds = append(kinds, a.kind)
 		}
 		if err := a.checkOverload(); err != nil {
@@ -749,7 +749,7 @@ func (p CastPermission) checkCost() error {
 func isKeywordCost(k AlternativeCostKind) bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback,
-		AlternativeCostKindImpending, AlternativeCostKindMorph, AlternativeCostKindOverload:
+		AlternativeCostKindImpending, AlternativeCostKindMorph, AlternativeCostKindOverload, AlternativeCostKindMiracle:
 		return true
 	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
@@ -759,13 +759,13 @@ func isKeywordCost(k AlternativeCostKind) bool {
 // isCastableUsing reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
 // Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
 // Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b). Nor madness, whose cost only its triggered ability lets a card be cast for (702.35a).
-// Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a). Nor morph, which no permission names.
+// Nor miracle, whose cost only its triggered ability lets a card be cast for (702.94a). Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a). Nor morph, which no permission names.
 func isCastableUsing(k AlternativeCostKind) bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
 	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
-		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph, AlternativeCostKindOverload:
+		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph, AlternativeCostKindOverload, AlternativeCostKindMiracle:
 	}
 	return false
 }

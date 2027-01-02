@@ -41,12 +41,13 @@ func TestRule616_1_AProposedEventAffectsThePermanentItWouldHappenToOrThePlayer(t
 func TestMultiplyingProposedTokensLeavesTheProposalAsItIs(t *testing.T) {
 	t.Parallel()
 
-	proposed := model.ProposedTokens{Player: 1, Counts: []int{1, 3}}
+	sets := []model.ProposedTokenSet{{Count: 1}, {Count: 3}}
+	proposed := model.ProposedTokens{Player: 1, Sets: slices.Clone(sets)}
 	got := proposed.Times(2)
-	if got.Player != 1 || !slices.Equal(got.Counts, []int{2, 6}) {
+	if want := []model.ProposedTokenSet{{Count: 2}, {Count: 6}}; got.Player != 1 || !slices.Equal(got.Sets, want) {
 		t.Errorf("Times(2) = %+v, want 2 and 6 tokens of player 1", got)
 	}
-	if !slices.Equal(proposed.Counts, []int{1, 3}) {
-		t.Errorf("Times(2) left the proposal with %v, want [1 3]", proposed.Counts)
+	if !slices.Equal(proposed.Sets, sets) {
+		t.Errorf("Times(2) left the proposal with %+v, want %+v", proposed.Sets, sets)
 	}
 }

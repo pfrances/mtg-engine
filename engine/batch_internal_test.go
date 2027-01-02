@@ -45,7 +45,7 @@ func TestAPermanentThatEnteredSinceTheBattlefieldWasReadKeepsItsOwnReplacement(t
 		Name: "Fading Thing", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{model.ExileInsteadOfGraveyard()},
 	}))
 
-	rs := replacement.ForZoneChange(&g.world, (*asks)(g), late, layers.ObjectState{Zone: model.ZoneGraveyard}, model.Counters{})
+	rs := replacement.ForZoneChange(&g.world, (*asks)(g), late, layers.ObjectState{Zone: model.ZoneGraveyard}, model.Counters{}, nil)
 
 	g.world.End((*asks)(g))
 	if len(rs) != 1 || rs[0].Source != late {

@@ -157,6 +157,11 @@ func youOwn(f model.ObjectFilter) model.ObjectFilter {
 	return where(f, func(v model.View, o model.Object) bool { return o.Owner == v.You() })
 }
 
+// ownedByAnOpponent is what the filter says of a card "from an opponent's graveyard" (400.3).
+func ownedByAnOpponent(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(v model.View, o model.Object) bool { return slices.Contains(v.Opponents(), o.Owner) })
+}
+
 // withDeathtouch is what the filter says, "with deathtouch".
 func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
 	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)

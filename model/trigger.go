@@ -173,6 +173,8 @@ type Triggering struct {
 	onlyIf func(View) bool
 	effect *Effect
 	sample *Effect // what its ability was checked by
+
+	keepsSourceRevealed bool
 }
 
 // Check returns why its effect isn't one, or isn't one of the same modes, instances of the word "target", "once each turn", modes not chosen before and counting resolutions as the effect its ability was checked by, if it isn't:
@@ -216,6 +218,9 @@ func (t *Triggering) SourceLeftItsZone(source ObjectID) bool {
 		}
 	})
 }
+
+// KeepsSourceRevealed reports whether the source, revealed as the ability triggered, stays revealed in its owner's hand until the ability leaves the stack (701.20a, 702.94b).
+func (t *Triggering) KeepsSourceRevealed() bool { return t.keepsSourceRevealed }
 
 // If reports whether the condition of the intervening "if" clause holds (603.4); true without one.
 func (t *Triggering) If(v View) bool { return t.onlyIf == nil || t.onlyIf(v) }

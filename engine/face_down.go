@@ -19,7 +19,7 @@ func (r *resolution) ExileFaceDown(ids ...model.ObjectID) []model.LeftZone {
 	for _, left := range exiled {
 		if left.To == model.ZoneExile {
 			r.turn(left.Became, layers.ExiledFaceDown)
-			r.g.knowledge.TurnedFaceDown(&r.g.world, left.Became, left.From)
+			r.g.knowledge.TurnedFaceDown(&r.g.world, (*asks)(r.g), left.Became, left.From)
 		}
 	}
 	return exiled

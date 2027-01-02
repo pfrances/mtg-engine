@@ -2,6 +2,7 @@ package zonechange
 
 import (
 	"fmt"
+	"slices"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -70,10 +71,10 @@ func createReplacementTokens(w *world.State, g Asks, creations []model.TokenCrea
 func CreateTokens(w *world.State, g Asks, sets []Tokens) [][]model.ObjectID {
 	w.Batch.Begin()
 	defer w.End(g)
-	counts := replacedCounts(w, g, sets)
+	replaced := replacedSets(w, g, sets)
 	created := make([][]model.ObjectID, len(sets))
-	for i, set := range sets {
-		for range counts[i] {
+	for i, set := range replaced {
+		for range set.Count {
 			if id := createToken(w, g, set.Def, set.Move); id != 0 {
 				created[i] = append(created[i], id)
 			}
@@ -82,11 +83,14 @@ func CreateTokens(w *world.State, g Asks, sets []Tokens) [][]model.ObjectID {
 	return created
 }
 
-// replacedCounts returns how many tokens of each set are created, as the replacement effects make each player's creation.
-func replacedCounts(w *world.State, g Asks, sets []Tokens) []int {
+// replacedSets returns the sets as the replacement effects make each player's creation, in the same order: how many tokens of each are created, and of what definition.
+// The count is 0 for a set no token of which is.
+func replacedSets(w *world.State, g Asks, sets []Tokens) []Tokens {
 	var events []replacement.Process[model.ProposedTokens]
 	var theirs [][]int // the sets of each event, by index
+	replaced := slices.Clone(sets)
 	for i, set := range sets {
+		replaced[i].Count = 0
 		p := set.Move.Enters.Controller
 		if set.Count <= 0 || !w.Players.InGame(p) {
 			continue
@@ -99,20 +103,30 @@ func replacedCounts(w *world.State, g Asks, sets []Tokens) []int {
 			events = append(events, replacement.Process[model.ProposedTokens]{Event: model.ProposedTokens{Player: p}})
 			theirs = append(theirs, nil)
 		}
-		events[k].Event.Counts = append(events[k].Event.Counts, set.Count)
+		events[k].Event.Sets = append(events[k].Event.Sets, model.ProposedTokenSet{Count: set.Count, Types: set.Def.Types})
 		theirs[k] = append(theirs[k], i)
 	}
 	for k := range events {
 		events[k] = replacement.NewProcess(events[k].Event, replacement.For(w, events[k].Event))
 	}
 	replacement.ReplaceAll(w, g, events)
-	counts := make([]int, len(sets))
 	for k, indices := range theirs {
 		for j, i := range indices {
-			counts[i] = events[k].Event.Counts[j]
+			after := events[k].Event.Sets[j]
+			replaced[i].Count = after.Count
+			if after.Instead == nil {
+				continue
+			}
+			def, err := CompileToken(*after.Instead)
+			if err != nil {
+				g.KeepFault(fmt.Errorf("creating the tokens a replacement effect creates instead: %v", err))
+				replaced[i].Count = 0
+				continue
+			}
+			replaced[i].Def = def
 		}
 	}
-	return counts
+	return replaced
 }
 
 // createToken creates a token of the definition and has it enter the battlefield as the move says, which names no object: under the control of its controller, who

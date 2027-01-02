@@ -3,15 +3,16 @@ package model
 import "errors"
 
 // ParameterizedKeyword is a static keyword ability with a parameter, each instance of which is an ability of its own (702.1, 113.2c): toxic N (702.164a),
-// hexproof from [quality] (702.11d), landwalk (702.14a), protection from [quality] (702.16a), suspend N—[cost] (702.62a), morph (702.37a). Rules read it and no layer does: it functions on the battlefield,
-// but suspend, which functions in a hand, and morph, which functions wherever the card could be played from.
+// hexproof from [quality] (702.11d), landwalk (702.14a), protection from [quality] (702.16a), suspend N—[cost] (702.62a), morph (702.37a), miracle (702.94a). Rules read it and no layer does: it functions on the battlefield,
+// but suspend and miracle, which function in a hand, and morph, which functions wherever the card could be played from.
 // Equip, station and cycling are keyword abilities too, written as the [ActivatedAbility] they are, and ward, bushido, flanking, rampage and afflict
 // as the [TriggeredAbility] each is ([Ward], [Bushido], [Flanking], [Rampage], [Afflict]).
 type ParameterizedKeyword struct {
 	Keyword Keyword
 	// N is toxic's N or suspend's; 0 for another keyword.
 	N int
-	// Cost is what a player pays to suspend the card (702.62a), or to turn a permanent with morph face up (702.37e); zero for another keyword.
+	// Cost is what a player pays to suspend the card (702.62a), to turn a permanent with morph face up (702.37e), or to cast the card for its miracle cost
+	// (702.94a); zero for another keyword.
 	Cost ManaCost
 	// From is the quality of "hexproof from [quality]": colors, the only quality a card of the catalog names; none for another keyword.
 	From Colors
@@ -46,20 +47,24 @@ func Landwalk(land ObjectFilter) ParameterizedKeyword {
 }
 
 // check returns why the keyword isn't one the engine plays, if it isn't: a static keyword with a parameter, toxic with an N above 0 (702.164a, 107.1b),
-// hexproof from at least one color (702.11d), landwalk for a land (702.14a), protection from a quality (702.16a), or suspend or morph ([ParameterizedKeyword.checkCosted]).
+// hexproof from at least one color (702.11d), landwalk for a land (702.14a), protection from a quality (702.16a), miracle with a cost without X, or suspend or morph ([ParameterizedKeyword.checkCosted]).
 func (k ParameterizedKeyword) check() error {
 	switch {
 	case k.Keyword == KeywordSuspend || k.Keyword == KeywordMorph:
 		return k.checkCosted()
+	case k.Keyword == KeywordMiracle && k.Cost.X != 0:
+		return errors.New("a miracle with X in its cost (#718)")
+	case k.Keyword == KeywordMiracle && k.N == 0 && k.From == 0 && k.Quality == nil:
+		return nil
 	case k.Cost != (ManaCost{}):
-		return errors.New("a cost for a keyword other than suspend and morph")
+		return errors.New("a cost for a keyword other than suspend, morph and miracle")
 	case k.Keyword == KeywordToxic && k.N > 0 && k.From == 0 && k.Quality == nil,
 		k.Keyword == KeywordHexproofFrom && k.N == 0 && k.From != 0 && k.Quality == nil,
 		k.Keyword == KeywordProtection && k.N == 0 && k.From == 0 && k.Quality != nil && isQuality(*k.Quality),
 		k.Keyword == KeywordLandwalk && k.N == 0 && k.From == 0 && k.Quality != nil && isQuality(*k.Quality) && k.Quality.Types == NewTypeSet(CardTypeLand): // another card type is said through Where
 		return nil
 	default:
-		return errors.New("a keyword with a parameter that isn't toxic N, hexproof from colors, landwalk for a land, protection from a quality, suspend N—cost or morph cost (#439)") // 702.1
+		return errors.New("a keyword with a parameter that isn't toxic N, hexproof from colors, landwalk for a land, protection from a quality, suspend N—cost, morph cost or miracle cost (#439)") // 702.1
 	}
 }
 

@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // Replacement is a replacement effect (614.1) that watches for an event of type E, which it replaces in part or completely with another one:
 // "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedZoneChange]),
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
@@ -383,3 +385,54 @@ type RevealUntil struct{ Card ObjectFilter }
 
 // Affected returns the player who would draw (616.1).
 func (d ProposedDraw) Affected() (ObjectID, PlayerID) { return 0, d.Player }
+
+// ProposedTokens is a player creating tokens that would happen (111.2, 701.7a), as the replacements that apply to it so far have made it: "If an effect would create
+// one or more tokens under your control, it creates twice that many of those tokens instead". They apply to the tokens an effect of a spell or ability creates,
+// and to those a replacement effect does (614.16); a copy of a permanent spell isn't created (111.13).
+type ProposedTokens struct {
+	Player PlayerID
+	// Sets is what the player would create, all at once. Each set is of tokens that are alike and enter alike: copies of one object attacking one player
+	// and copies of it attacking another are two sets.
+	Sets []ProposedTokenSet
+}
+
+// Affected returns the player who would create the tokens (616.1).
+func (t ProposedTokens) Affected() (ObjectID, PlayerID) { return 0, t.Player }
+
+// Times returns the creation of n times as many tokens of each set, leaving this one as it is.
+func (t ProposedTokens) Times(n int) ProposedTokens {
+	t.Sets = slices.Clone(t.Sets)
+	for i := range t.Sets {
+		t.Sets[i].Count *= n
+	}
+	return t
+}
+
+// HasCreatures reports whether any of the tokens that would be created is a creature token.
+func (t ProposedTokens) HasCreatures() bool {
+	return slices.ContainsFunc(t.Sets, ProposedTokenSet.creatures)
+}
+
+// CreaturesBecome returns the creation with, instead of each set of creature tokens, as many tokens of the definition, which enter as theirs would have,
+// leaving this one as it is.
+func (t ProposedTokens) CreaturesBecome(token Token) ProposedTokens {
+	t.Sets = slices.Clone(t.Sets)
+	for i, s := range t.Sets {
+		if s.creatures() {
+			t.Sets[i].Instead, t.Sets[i].Types = &token, token.values.Types
+		}
+	}
+	return t
+}
+
+// ProposedTokenSet is one set of tokens alike that a player would create.
+type ProposedTokenSet struct {
+	Count int
+	// Types are those of the tokens as they would be defined: a replacement effect applies to a token being created before any continuous effect modifying
+	// its characteristics is considered (701.7b).
+	Types TypeSet
+	// Instead is the definition of the tokens created instead of those the set was of (614.6); nil if no replacement effect changed it.
+	Instead *Token
+}
+
+func (s ProposedTokenSet) creatures() bool { return s.Types.Has(CardTypeCreature) }

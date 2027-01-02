@@ -449,13 +449,14 @@ linters:
             - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/world$
-        # The libraries move cards from and to zones and name the choice of a search.
+        # The libraries move cards from and to zones, read miracle among characteristics, and name the choice of a search.
         "libraries mechanic":
           files:
             - "${base-path}/engine/internal/libraries/**"
           list-mode: strict
           allow:
             - $gostd
+            - mtg-engine/internal/cardtext$
             - mtg-engine/model$
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$

@@ -107,26 +107,3 @@ type ProposedLifeLoss struct {
 
 // Affected returns the player who would lose the life (616.1).
 func (l ProposedLifeLoss) Affected() (ObjectID, PlayerID) { return 0, l.Player }
-
-// ProposedTokens is a player creating tokens that would happen (111.2, 701.7a), as the replacements that apply to it so far have made it: "If an effect would create
-// one or more tokens under your control, it creates twice that many of those tokens instead". They apply to the tokens an effect of a spell or ability creates,
-// and to those a replacement effect does (614.16); a copy of a permanent spell isn't created (111.13).
-type ProposedTokens struct {
-	Player PlayerID
-	// Counts is how many tokens of each set the player would create, all at once. Each set is of tokens that are alike and enter alike: copies of one object
-	// attacking one player and copies of it attacking another are two sets.
-	Counts []int
-}
-
-// Affected returns the player who would create the tokens (616.1).
-func (t ProposedTokens) Affected() (ObjectID, PlayerID) { return 0, t.Player }
-
-// Times returns the creation of n times as many tokens of each set, leaving this one as it is.
-func (t ProposedTokens) Times(n int) ProposedTokens {
-	counts := make([]int, len(t.Counts))
-	for i, c := range t.Counts {
-		counts[i] = c * n
-	}
-	t.Counts = counts
-	return t
-}

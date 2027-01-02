@@ -13,6 +13,9 @@ type Entering struct {
 	// Counters are the counters the permanents enter with, besides those the rules give them (122.6): "put it onto the battlefield with a +1/+1 counter on it".
 	// Their controller puts them (122.6a), through the replacement effects of counters put.
 	Counters Counters
+	// AlsoIf are the counters a permanent of a kind enters with besides: "If a Hero enters this way, it enters with an additional +1/+1 counter on it".
+	// Its zero value gives none.
+	AlsoIf CountersIf
 	// ThatIs are the modifications of the continuous effect that says the permanents put "[are] [characteristic]", "[have] [characteristic]" or don't have one (611.2e):
 	// "That creature is a black Zombie in addition to its other colors and types." The effect applies simultaneously with their entering (611.2e), so what triggers
 	// on their entering sees them with it (611.3c), and the effects of their own static abilities have an earlier timestamp (613.7n). The modifications, with fixed values
@@ -22,4 +25,27 @@ type Entering struct {
 	// Attached is what the permanents enter attached to (303.4, 301.5), if the instruction says: "attached to that creature". An Aura then enchants that or stays where it is,
 	// and nobody chooses what it enchants (303.4f, 303.4i); what isn't an Aura or an Equipment, or can't be attached there, enters unattached (303.4h, 301.5e).
 	Attached Attachment
+}
+
+// CountersIf are counters a permanent enters with if it is of a kind, as it would exist on the battlefield (614.12).
+type CountersIf struct {
+	Is       ObjectFilter
+	Counters Counters
+}
+
+// SelfReplacement returns the self-replacement effect of the spell or ability whose instruction says them (614.15).
+func (c CountersIf) SelfReplacement() Replacement[ProposedZoneChange] {
+	return Replacement[ProposedZoneChange]{
+		Text: "If it is of the kind said as it enters, it enters with the additional counters.",
+		Kind: ReplacementKindSelf,
+		Applies: func(v View, m ProposedZoneChange) bool {
+			return m.To == ZoneBattlefield && c.Is.Matches(v, v.Object(m.Object))
+		},
+		Modify: func(_ Replacing, m ProposedZoneChange) ProposedZoneChange {
+			for kind, n := range c.Counters.All() {
+				m.Counters = m.Counters.With(kind, m.Counters.Of(kind)+n)
+			}
+			return m
+		},
+	}
 }
