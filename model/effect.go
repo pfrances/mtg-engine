@@ -34,12 +34,16 @@ type Announcement struct {
 	NotChosenThisTurn bool
 	Modes             []AnnouncedMode
 	least, most       count
+	randomUnless      func(View) bool // [Effect.AtRandomUnless]
 }
 
 // NotModal returns what is chosen for what isn't modal and has the instances of the word "target".
 func NotModal(targets ...TargetInstance) Announcement {
 	return Announcement{least: count{fixed: 1}, most: count{fixed: 1}, Modes: []AnnouncedMode{{Targets: targets}}}
 }
+
+// ModesAtRandom reports whether the game chooses the mode at random, as the view sees it as the mode is chosen ([Effect.AtRandomUnless]).
+func (a Announcement) ModesAtRandom(v View) bool { return a.randomUnless != nil && !a.randomUnless(v) }
 
 // Number returns at least and at most how many modes are chosen, as the view sees it as they are; a mode counts each time it is chosen.
 func (a Announcement) Number(v View) (least, most int) { return a.least.in(v), a.most.in(v) }
@@ -179,6 +183,16 @@ func (e Effect) NotChosenThisTurn() Effect {
 		return e.failing(errors.New("modes not chosen this turn of an effect without modes, or whose modes can be chosen more than once"))
 	}
 	e.announcement.NotChosenThisTurn = true
+	return e
+}
+
+// AtRandomUnless returns the modal effect of a triggered ability with "choose one at random. If [something], you choose one instead": the game chooses the mode with its
+// random source as the ability is put on the stack (603.3c), unless youChoose holds then.
+func (e Effect) AtRandomUnless(youChoose func(View) bool) Effect {
+	if !e.announcement.Modal || youChoose == nil {
+		return e.failing(errors.New("a mode chosen at random of an effect without modes, or with no time at which you choose it"))
+	}
+	e.announcement.randomUnless = youChoose
 	return e
 }
 

@@ -265,6 +265,8 @@ type Ctx interface {
 	MayCast(id ObjectID) bool
 	// MayCastExilingInstead is [Ctx.MayCast] for a spell that, if it would be put into your graveyard, is exiled instead.
 	MayCastExilingInstead(id ObjectID) bool
+	// MayCastWithoutPayingExilingInstead is [Ctx.MayCastWithoutPaying] for a card of any mana value, for a spell that is exiled instead if it would be put into your graveyard.
+	MayCastWithoutPayingExilingInstead(id ObjectID) bool
 	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
 	// the mana value of the resulting spell must be among the values, and the X of its mana cost is 0 (107.3b). No timing restriction applies and no player receives priority:
 	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, the division among them, optional costs, additional cost and the X of that cost (107.3a),

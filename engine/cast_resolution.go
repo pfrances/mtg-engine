@@ -34,6 +34,11 @@ func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Number
 	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values)})
 }
 
+// MayCastWithoutPayingExilingInstead is [resolution.MayCastWithoutPaying] for a spell of any mana value that is exiled if it would be put into a graveyard.
+func (r *resolution) MayCastWithoutPayingExilingInstead(id model.ObjectID) bool {
+	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ExileInstead: true})
+}
+
 // MayCastFor has the player you choose whether to cast the card for the cost, if they can begin to, then cast it, as [resolution.MayCastWithoutPaying] does.
 func (r *resolution) MayCastFor(id model.ObjectID, instead model.AlternativeCost) bool {
 	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: instead})

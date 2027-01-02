@@ -734,6 +734,7 @@ Ponder
 Pongify
 Porcelain Legionnaire
 Port Town
+Power Pack
 Praetor's Counsel
 Prairie Stream
 Preordain
@@ -1051,6 +1052,7 @@ Twilight Mire
 Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
+Typhoid Mary, Fractured
 Typhoid Rats
 Tyrant's Familiar
 U.S.S. Defiant, Mirror Migrant

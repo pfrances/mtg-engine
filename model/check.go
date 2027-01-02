@@ -761,6 +761,14 @@ func (e Effect) check() error {
 	if e.remembersThisTurn() {
 		return errors.New("an effect that remembers what it did this turn on what isn't a triggered ability of an object (#711)")
 	}
+	if e.announcement.randomUnless != nil {
+		return errors.New("modes chosen at random by what isn't a triggered ability, which the engine has its player choose (#743)")
+	}
+	for _, m := range e.announcement.Modes {
+		if slices.ContainsFunc(m.Targets, TargetInstance.AtRandom) {
+			return errors.New("a target chosen at random by what isn't a triggered ability, which the engine has its player choose (#743)")
+		}
+	}
 	return e.checkTriggered()
 }
 
@@ -777,6 +785,9 @@ func (e Effect) checkTriggered() error {
 	}
 	if a := e.announcement; (count{fixed: len(a.Modes)}).isLess(a.least) && !a.MoreThanOnce {
 		return fmt.Errorf("a choice of %d modes among %d", a.least.fixed, len(a.Modes)) // 700.2d
+	}
+	if a := e.announcement; a.randomUnless != nil && (!a.least.isFixed(1) || !a.most.isFixed(1) || a.MoreThanOnce) {
+		return errors.New("a number of modes chosen at random other than one (#743)") // no card says it, and the pick is of one
 	}
 	for _, m := range e.announcement.Modes {
 		for i, t := range m.Targets {

@@ -744,6 +744,7 @@ func generatedNames() []string {
 		"Pongify",
 		"Porcelain Legionnaire",
 		"Port Town",
+		"Power Pack",
 		"Praetor's Counsel",
 		"Prairie Stream",
 		"Preordain",
@@ -1061,6 +1062,7 @@ func generatedNames() []string {
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
+		"Typhoid Mary, Fractured",
 		"Typhoid Rats",
 		"Tyrant's Familiar",
 		"U.S.S. Defiant, Mirror Migrant",
@@ -6837,6 +6839,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Port Town",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}."}, true
+	case "Power Pack":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Power Pack",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorRed: 1, model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Hero"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Flying, vigilance, trample, haste\nWhenever Power Pack deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. If that spell would be put into your graveyard, exile it instead."}, true
 	case "Praetor's Counsel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Praetor's Counsel",
@@ -9222,6 +9234,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Spacecraft"),
 		}, Oracle: "Artifact spells you cast cost {1} less to cast.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying\nWhenever you cast a spell, create a 1/1 colorless Borg artifact creature token."}, true
+	case "Typhoid Mary, Fractured":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Typhoid Mary, Fractured",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Mutant", "Villain"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever Typhoid Mary attacks, choose one at random. If you discarded a card this turn, you choose one instead.\n• Mary — Create a Treasure token.\n• Typhoid Mary — Draw a card.\n• Bloody Mary — Each opponent loses 2 life and you gain 2 life."}, true
 	case "Typhoid Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Typhoid Rats",
@@ -15242,6 +15264,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Port Town"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Power Pack":
+		return printed{
+			Name: "Power Pack", Layout: "normal",
+			Faces:         []string{"Power Pack"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed, model.ColorGreen),
+			Keywords:      []string{"Flying", "Vigilance", "Haste", "Trample"},
+		}, true
 	case "Praetor's Counsel":
 		return printed{
 			Name: "Praetor's Counsel", Layout: "normal",
@@ -17517,6 +17547,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Station"},
 			PTBox:         &model.PT{Power: 5, Toughness: 5},
+		}, true
+	case "Typhoid Mary, Fractured":
+		return printed{
+			Name: "Typhoid Mary, Fractured", Layout: "normal",
+			Faces:         []string{"Typhoid Mary, Fractured"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Mary", "Typhoid Mary", "Bloody Mary", "Treasure"},
 		}, true
 	case "Typhoid Rats":
 		return printed{
