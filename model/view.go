@@ -260,6 +260,9 @@ type Ctx interface {
 	// MayPayAnyAmount has the player pay an amount of mana of the color they choose, if they choose to, "you may pay any amount of {R}", and reports the amount and
 	// whether they pay it (118.12): 0 is an amount. They pay it as [Ctx.MayPayMana] does, and choose among the amounts they can pay.
 	MayPayAnyAmount(p PlayerID, color Color) (n int, paid bool)
+	// MayCast has you choose whether to cast the card from the zone it is in, paying its cost, if you can begin to (601.3), then cast it as part of this resolution,
+	// without timing restrictions and with nobody receiving priority (608.2g): "you may cast that card". It reports whether the spell was cast.
+	MayCast(id ObjectID) bool
 	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
 	// the mana value of the resulting spell must be among the values, and the X of its mana cost is 0 (107.3b). No timing restriction applies and no player receives priority:
 	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, the division among them, optional costs, additional cost and the X of that cost (107.3a),

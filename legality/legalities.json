@@ -1959,6 +1959,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Conduit of Worlds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Confiscate": {
 		"commander": "legal",
 		"legacy": "legal",

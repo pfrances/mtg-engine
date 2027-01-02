@@ -204,6 +204,7 @@ func All() []*model.OracleCard {
 		commandersSphere(),
 		concertedEffort(),
 		conclaveMentor(),
+		conduitOfWorlds(),
 		confiscate(),
 		conquestMission(),
 		consider(),

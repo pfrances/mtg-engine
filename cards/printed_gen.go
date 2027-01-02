@@ -204,6 +204,7 @@ func generatedNames() []string {
 		"Commander's Sphere",
 		"Concerted Effort",
 		"Conclave Mentor",
+		"Conduit of Worlds",
 		"Confiscate",
 		"Conquest Mission",
 		"Consider",
@@ -2660,6 +2661,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.\nWhen this creature dies, you gain life equal to its power."}, true
+	case "Conduit of Worlds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Conduit of Worlds",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery."}, true
 	case "Confiscate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Confiscate",
@@ -11335,6 +11342,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Conclave Mentor"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
+	case "Conduit of Worlds":
+		return printed{
+			Name: "Conduit of Worlds", Layout: "normal",
+			Faces:         []string{"Conduit of Worlds"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Confiscate":
 		return printed{

@@ -19,6 +19,11 @@ import (
 // TODO(#125, 707.13, 707.14): the copy of a card defined by name, or as it last existed in a graveyard (Garth One-Eye, Magar of the Magic Strings).
 // TODO(#125, 707.10): the copy of a card that another player owns is owned by that player here, and not by the player who casts it, as the copy of a spell is.
 
+// MayCast has the player you choose whether to cast the card, paying its cost, if they can begin to (601.3), then cast it (608.2g).
+func (r *resolution) MayCast(id model.ObjectID) bool {
+	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell})
+}
+
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Numbers) bool {
 	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values)})
