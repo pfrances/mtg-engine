@@ -62,3 +62,32 @@ func TestRule700_4_OnlyAPermanentPutIntoAGraveyardDies(t *testing.T) {
 		})
 	}
 }
+
+// TestRule508_3d_APlayerAttacksOnceForAllTheirCreatures checks 508.3a and 508.3d: three creatures declared attacking trigger "a creature attacks" three times and
+// "you attack" once, and "an opponent attacks" not at all.
+func TestRule508_3d_APlayerAttacksOnceForAllTheirCreatures(t *testing.T) {
+	t.Parallel()
+
+	view := board{players: []model.PlayerID{0, 1}}
+	var events []model.Event
+	for id := range model.ObjectID(3) {
+		events = append(events, model.AttackerDeclared{Attacker: id + 1, Player: 0, Attacked: model.RecipientPlayer(1), Defending: 1})
+	}
+	for _, tt := range []struct {
+		name    string
+		ability model.TriggeredAbility
+		want    int
+	}{
+		{name: "a_creature_attacks", ability: model.Whenever(model.Attacks(model.A(model.ObjectFilter{})), model.Do(nothing)), want: 3},
+		{name: "you_attack", ability: model.Whenever(model.PlayerAttacks(model.You()), model.Do(nothing)), want: 1},
+		{name: "an_opponent_attacks", ability: model.Whenever(model.PlayerAttacks(model.AnOpponent()), model.Do(nothing))},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := len(tt.ability.Triggers(view, model.Batch{Events: events})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
