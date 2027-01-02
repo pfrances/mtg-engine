@@ -24,7 +24,7 @@ type PlayOptions struct {
 	RolloutEvery int
 }
 
-// Play has the agent play every player of the game until it ends, the turn after StopAfter begins or more permanents than MostPermanents are on the battlefield, answering as [engine.DefaultChooser] would the choices the game waits for,
+// Play has the agent play every player of the game until it ends, the turn after StopAfter begins or more permanents than MostPermanents are on the battlefield, the choices the game waits for made as [engine.DefaultChooser] would,
 // and adds to stats what the agent did, up to an error or a panic of the game too; a nil stats counts nothing. A game that neither ends nor lets a player act is an error, in a clone as in the game,
 // and so is a StopAfter less than 1, before anything is played.
 // The game is left at its first fault too ([engine.Game.Fault]), which Play returns wrapped, a clone's as the game's.
@@ -59,11 +59,11 @@ func newSimulation(seed uint64, stopAfter, rolloutEvery int) *simulation {
 }
 
 // play has the agent play the game until it ends, the turn is past stopAfter or the battlefield holds more than mostPermanents; a game that neither ends nor lets a player act is an error, in a clone as in the game.
-// It does what [engine.Game.Question] asks, one question at a time, until the game has a fault, which it returns. The choices the act before led to are answered before the game is left at a limit.
+// It does what [engine.Game.Question] asks, one question at a time, until the game has a fault, which it returns. The choices the act before led to are made before the game is left at a limit.
 func (s *simulation) play(g *engine.Game) error {
 	for q, ok := g.Question(); ok && g.Fault() == nil; q, ok = g.Question() {
 		if q.Kind == engine.QuestionKindChoice {
-			if err := s.answer(g, q.Choice); err != nil {
+			if err := s.choose(g, q.Choice); err != nil {
 				return err
 			}
 			continue
@@ -107,13 +107,13 @@ func (s *simulation) crowded(g *engine.Game) bool {
 	return permanents > s.mostPermanents
 }
 
-// answer answers the choice the game waits for, as the default chooser would.
-func (s *simulation) answer(g *engine.Game, c choices.Choice) error {
+// choose makes the choice the game waits for, as the default chooser would.
+func (s *simulation) choose(g *engine.Game, c choices.Choice) error {
 	chosen, _ := engine.DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
-	if err := g.Answer(chosen); err != nil {
-		return fmt.Errorf("answering a choice the game waits for with %v: %v", chosen, err)
+	if err := g.Choose(c.Player, chosen); err != nil {
+		return fmt.Errorf("choosing %v for player %d: %v", chosen, c.Player, err)
 	}
-	s.stats.Answers++
+	s.stats.Choices++
 	return nil
 }
 

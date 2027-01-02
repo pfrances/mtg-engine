@@ -13,7 +13,7 @@ func emissaryGame(t *testing.T, cardType model.CardType, opposing ...string) *en
 
 	s := mainPhase([]string{"Serra's Emissary"}, append(permanentsNamed("Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"), opponents(opposing...)...)...)
 	s.Players[1].Hand = []string{"Lightning Bolt"}
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseCardType, text: cardType.String()}, s)
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseCardType, text: cardType.String()}, s)
 	mustCastFromHandAndResolve(t, g)
 	return g
 }

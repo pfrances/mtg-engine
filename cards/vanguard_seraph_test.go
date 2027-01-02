@@ -15,7 +15,7 @@ type surveilCounter struct {
 	asked *int
 }
 
-func (s surveilCounter) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (s surveilCounter) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionSurveil {
 		*s.asked++
 	}

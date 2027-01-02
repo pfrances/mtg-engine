@@ -29,7 +29,7 @@ func benchOutput(runs ...run) string {
 			acts = "      " + r.acts + " acts/game\t"
 		}
 		fmt.Fprintf(&b, "BenchmarkGame/%s \t       8\t 463092337 ns/op\t        31.00 activations/game\t%s"+
-			"         0 answers/game\t        %s turns/game\t         0.1250 unpayableChoices/game\t60985673 B/op\t  %d allocs/op\n",
+			"         0 choices/game\t        %s turns/game\t         0.1250 unpayableChoices/game\t60985673 B/op\t  %d allocs/op\n",
 			r.variant, acts, r.turns, r.allocs)
 		fmt.Fprintf(&b, "--- BENCH: BenchmarkGame/%s\n    bench_test.go:340: seed 0: the game refused: declaring blockers\n", r.variant)
 	}

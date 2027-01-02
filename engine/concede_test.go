@@ -169,7 +169,7 @@ func TestRule104_3a_OnlyAPlayerInTheGameConcedes(t *testing.T) {
 func TestConcedeIsRefusedWhileTheGameWaitsForAChoice(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, &arbitrary{waits: true})
+	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)

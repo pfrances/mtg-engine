@@ -30,7 +30,7 @@ func TestLibraryOfLengKeepsAHandOfEight(t *testing.T) {
 // onTop is a chooser whose players put every card they may on top of their library instead of into their graveyard, and aim at player 1.
 type onTop struct{ engine.DefaultChooser }
 
-func (p onTop) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p onTop) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionPutDiscardOnTop {
 		return []int{0}, true
 	}

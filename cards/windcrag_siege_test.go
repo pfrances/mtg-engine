@@ -13,7 +13,7 @@ func windcragGame(t *testing.T, word string, others ...engine.Permanent) *engine
 
 	s := siegeStart("Windcrag Siege", "Grave Titan")
 	s.Battlefield = append(append(s.Battlefield[len(s.Battlefield)-1:], s.Battlefield[:len(s.Battlefield)-1]...), others...)
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseAnchorWord, text: word}, s)
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseAnchorWord, text: word}, s)
 	mustCastFromHandAndResolve(t, g)
 	return g
 }
@@ -42,7 +42,7 @@ func TestWindcragSiegeMardusDoesntDoubleAnEntersTrigger(t *testing.T) {
 
 	s := siegeStart("Windcrag Siege", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp")
 	s.Players[0].Hand = append(s.Players[0].Hand, "Grave Titan")
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseAnchorWord, text: "Mardu"}, s)
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseAnchorWord, text: "Mardu"}, s)
 	mustCastFromHandAndResolve(t, g)
 
 	mustCast(t, g, "Grave Titan")
@@ -59,7 +59,7 @@ func TestWindcragSiegeMardusDoesntDoubleABecomesTappedTrigger(t *testing.T) {
 	t.Parallel()
 
 	s := siegeStart("Windcrag Siege", "Lieutenant Hikaru Sulu")
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseAnchorWord, text: "Mardu"}, s)
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseAnchorWord, text: "Mardu"}, s)
 	mustCastFromHandAndResolve(t, g)
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
 

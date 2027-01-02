@@ -10,16 +10,16 @@ import (
 	"mtg-engine/model"
 )
 
-// faultingPlayers answers illegally the choices of player 0, and leaves player 1's for later.
+// faultingPlayers chooses illegally for player 0, and leaves player 1's choices for later.
 type faultingPlayers struct{}
 
-func (faultingPlayers) Choose(_ engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (faultingPlayers) Choose(_ engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	return []int{-1}, c.Player == 0
 }
 
-// TestFaultOutlivesAnAnswerAndAClone checks that a game keeps its first fault ([engine.Game.Fault], #607) as it does its acts again for an answer, though the illegal one isn't asked for again,
-// and that a clone has it: each player, with nine Forests, is asked at cleanup to discard down to seven (514.1), player 0 answering illegally and player 1 later.
-func TestFaultOutlivesAnAnswerAndAClone(t *testing.T) {
+// TestFaultOutlivesAChoiceAndAClone checks that a game keeps its first fault ([engine.Game.Fault], #607) as it does its acts again for a choice, though the illegal one isn't asked for again,
+// and that a clone has it: each player, with nine Forests, is asked at cleanup to discard down to seven (514.1), player 0 choosing illegally and player 1 later.
+func TestFaultOutlivesAChoiceAndAClone(t *testing.T) {
 	t.Parallel()
 
 	forests := []string{"Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}
@@ -46,15 +46,15 @@ func TestFaultOutlivesAnAnswerAndAClone(t *testing.T) {
 		t.Errorf("Fault() of a clone = %v, want %v", got, fault)
 	}
 
-	if err := g.Answer([]int{0, 1, 2}); err != nil {
-		t.Fatalf("Answer(three Forests) returned unexpected error: %v", err)
+	if err := g.Choose(waitedOn(g), []int{0, 1, 2}); err != nil {
+		t.Fatalf("Choose(three Forests) returned unexpected error: %v", err)
 	}
 	if got := g.Fault(); !errors.Is(got, fault) {
-		t.Errorf("Fault() once the choice is answered = %v, want %v", got, fault)
+		t.Errorf("Fault() once the choice is made = %v, want %v", got, fault)
 	}
-	passUntilAChoice() // player 0 answers illegally again on turn 5
+	passUntilAChoice() // player 0 chooses illegally again on turn 5
 	if got := g.Fault(); !errors.Is(got, fault) || g.Turn() != 6 {
-		t.Errorf("Fault() on turn %d, after a second illegal answer, = %v, want the first, %v, on turn 6", g.Turn(), got, fault)
+		t.Errorf("Fault() on turn %d, after a second illegal choice, = %v, want the first, %v, on turn 6", g.Turn(), got, fault)
 	}
 }
 

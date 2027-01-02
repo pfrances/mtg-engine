@@ -16,7 +16,6 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
-	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
@@ -35,20 +34,13 @@ func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits
 
 	cfg := engine.Config{Format: model.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Checks: checks}
 	if waits {
-		cfg.Chooser = deferring{}
+		cfg.Chooser = engine.Declining{}
 	}
 	g, err := engine.NewGame(cfg, decks)
 	if err != nil {
 		tb.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
 	return g
-}
-
-// deferring has every choice waited for, as a simulator that answers them itself does: the game then does again the acts it kept (see [engine.Game.Answer]).
-type deferring struct{}
-
-func (deferring) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
-	return nil, false
 }
 
 // The kinds of what goes wrong in a simulated game, each the first word of its fault: the daily simulation's reporter (cmd/simulation-report) titles its issues with it.
@@ -150,7 +142,7 @@ func playAlone(play func(checkEvery int) simulatedRun, checkEvery int) simulated
 	return alone
 }
 
-// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, the Chooser's answers checked, and one read in checkEvery
+// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, the Chooser's choices checked, and one read in checkEvery
 // from each cache and fast path ([engine.Checks.RecomputeEvery]), none if checkEvery is 0; and returns what stopped it, what the checks told first, as a fault of kind check, ahead of a panic or an error after it,
 // nil if the play went to its end with nothing told.
 func checkedPlay(tb testing.TB, variant string, checkEvery int, play func(engine.Checks) error) *simulationFault {
@@ -326,8 +318,8 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	if stats.Clones == 0 || stats.CloneActs == 0 {
 		t.Errorf("played %d clones for %d acts, want some", stats.Clones, stats.CloneActs)
 	}
-	if stats.Answers == 0 {
-		t.Errorf("answered %d choices, want the game to have waited for some", stats.Answers)
+	if stats.Choices == 0 {
+		t.Errorf("made %d choices, want the game to have waited for some", stats.Choices)
 	}
 }
 

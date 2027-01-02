@@ -4,8 +4,8 @@ package engine
 
 // Fault returns the first fault of the game, nil if it has had none, whether it checks anything or not ([Checks]). A clone has its game's, and keeps its own from then on.
 //
-// An answer of the game's [Chooser] that isn't legal is one, wrapping [ErrIllegalChoice] with the answer and the choice: [DefaultChooser]'s is played in its place.
-// [Game.Answer] returns its error to the caller instead.
+// A choice of the game's [Chooser] that isn't legal is one, wrapping [ErrIllegalChoice] with what it chose and the choice: [DefaultChooser]'s is played in its place.
+// [Game.Choose] returns its error to the caller instead.
 // So is a token or an emblem an effect was to create that can't be ([model.Token.Check], [model.Emblem.Check]), and a token of a card's name whose card can't
 // be ([model.OracleCard.Check]) or is an instant or sorcery card (111.5): it isn't created.
 func (g *Game) Fault() error { return g.driver.fault }

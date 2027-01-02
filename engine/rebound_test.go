@@ -166,7 +166,7 @@ func mustCastRebounder(t *testing.T, g *engine.Game) model.ObjectID {
 // noCastChooser is [engine.DefaultChooser], which declines to cast anything it is offered.
 type noCastChooser struct{ engine.DefaultChooser }
 
-func (c noCastChooser) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, now bool) {
+func (c noCastChooser) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, ok bool) {
 	if choice.Purpose.Action == model.ActionCast {
 		return nil, true
 	}

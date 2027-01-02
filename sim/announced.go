@@ -8,15 +8,15 @@ import (
 	"mtg-engine/model"
 )
 
-// answered is a choice the game asked of an announcement, and the indexes of what it chose.
-type answered struct {
+// announcedChoice is a choice the game asked of an announcement, and the indexes of what it chose.
+type announcedChoice struct {
 	choice choices.Choice
 	chosen []int
 }
 
 // note keeps what the announcement chose, and returns it.
 func (n *announcement) note(c choices.Choice, chosen []int) []int {
-	n.asked = append(n.asked, answered{c, chosen})
+	n.asked = append(n.asked, announcedChoice{c, chosen})
 	return chosen
 }
 
@@ -27,7 +27,7 @@ func (n *announcement) payable(v engine.PlayerView) bool {
 	return err != nil || total.Payable
 }
 
-// castChoices returns what the last try chose as [engine.PlayerView.CastCost] takes it. The game doesn't ask for a choice that has one answer, which is filled in here.
+// castChoices returns what the last try chose as [engine.PlayerView.CastCost] takes it. The game doesn't ask for a choice that can be made one way only, which is filled in here.
 // What is named for the cost is left out, CastCost not checking it.
 func (n *announcement) castChoices(v engine.PlayerView) engine.CastChoices {
 	cast := engine.CastChoices{Proposal: n.action.Proposal, X: n.x, GiftTo: n.giftTo}
@@ -57,7 +57,7 @@ func (n *announcement) castChoices(v engine.PlayerView) engine.CastChoices {
 		}
 		for _, t := range m.Targets {
 			t.Candidates = t.Open(cast.Targets)
-			targets := t.Candidates[:t.Least] // the one answer
+			targets := t.Candidates[:t.Least] // the only ones
 			chosen, ok := next(func(c choices.Choice) bool {
 				return c.Purpose.Action == model.ActionTarget && c.Text == m.Text && c.Least == t.Least && areTargets(c.Options, t.Candidates)
 			})

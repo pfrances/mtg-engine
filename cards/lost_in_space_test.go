@@ -18,7 +18,7 @@ type positionPicker struct {
 	asked *[]choices.Choice
 }
 
-func (p positionPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p positionPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionChooseLibraryPosition {
 		*p.asked = append(*p.asked, c)
 		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {

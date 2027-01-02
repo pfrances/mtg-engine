@@ -103,20 +103,20 @@ func TestCloneKeepsItselfAsOftenAsItsOriginal(t *testing.T) {
 	}
 }
 
-// TestAnsweredGameKeepsItselfAsBefore checks #104: answering a choice, which does the acts again from the game kept, leaves the game keeping itself as often as it did, not as the game kept did.
-func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
+// TestAGameKeepsItselfAsBeforeOnceAChoiceIsMade checks #104: making a choice, which does the acts again from the game kept, leaves the game keeping itself as often as it did, not as the game kept did.
+func TestAGameKeepsItselfAsBeforeOnceAChoiceIsMade(t *testing.T) {
 	t.Parallel()
 
 	library := slices.Repeat([]string{"Island"}, 10)
-	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
+	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: Declining{}}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
 	KeepEvery(g, 100) // once the game kept, which keeps itself every actsKept acts, waits for the mulligans
 	for c, ok := Waiting(g); ok; c, ok = Waiting(g) {
 		chosen, _ := DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
-		if err := g.Answer(chosen); err != nil {
-			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
+		if err := g.Choose(c.Player, chosen); err != nil {
+			t.Fatalf("Choose(%v) returned unexpected error: %v", chosen, err)
 		}
 	}
 
@@ -125,14 +125,9 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 	}
 
 	if got := len(g.driver.journal.acts); got <= actsKept {
-		t.Errorf("the game was kept again %d acts ago, want it kept every 100 acts as it was before the choice was answered", got)
+		t.Errorf("the game was kept again %d acts ago, want it kept every 100 acts as it was before the choice was made", got)
 	}
 }
-
-// waitingChooser has the game wait for every choice.
-type waitingChooser struct{}
-
-func (waitingChooser) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // TestCloneSharesNoMemoryWithItsOriginal checks #104: a clone of a game shares no slice, map or pointer with it, field by field and into what they hold,
 // but the memory nothing changes in place, which both reach through the fields sharedByClones names, and what isn't the game's state (outsideTheGame);
@@ -458,7 +453,7 @@ func mustCloningConfig(t *testing.T, chooser Chooser) Config {
 var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game.catalog": "the cards the decks can name, which never change",
 	"world.State.viewer":  "the game the state is part of, as it asks it for the cards' views, which each copy binds to its own ([world.State.Bind])",
-	"engine.Game.driver": "the replay driver and its chooser, which holds no mutable state that affects its answers ([Chooser]), not the game's state: its journal's game kept is lent to the clone, which keep replaces from then on, and its acts and answers are clipped " +
+	"engine.Game.driver": "the replay driver and its chooser, which holds no mutable state that affects what it chooses ([Chooser]), not the game's state: its journal's game kept is lent to the clone, which keep replaces from then on, and its acts and choices made are clipped " +
 		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy keeps the fault of the play, not why doing the acts again diverged, and has no observer ([driver.forCopy])",
 }
 
@@ -521,7 +516,7 @@ type comparison struct {
 	shared []sharing
 }
 
-func (c *cloningChooser) Choose(v PlayerView, choice choices.Choice) (chosen []int, now bool) {
+func (c *cloningChooser) Choose(v PlayerView, choice choices.Choice) (chosen []int, ok bool) {
 	c.compare(v.g, fmt.Sprintf("choosing for %+v", choice.Purpose))
 	return DefaultChooser{}.Choose(v, choice)
 }

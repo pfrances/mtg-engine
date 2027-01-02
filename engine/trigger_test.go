@@ -109,7 +109,7 @@ func TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder(t *testing.T) {
 }
 
 // TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder checks 603.3b: a chooser that clones the game while a player orders their triggered abilities
-// gets a game in which the abilities to be ordered wait to be put on the stack, whichever player is choosing, and answering it puts them all there, in the order answered.
+// gets a game in which the abilities to be ordered wait to be put on the stack, whichever player is choosing, and making it puts them all there, in the order chosen.
 func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +142,7 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.
 				t.Errorf("Triggered() = %+v as player %d orders theirs, want it to hold %+v", waiting, p, o)
 			}
 		}
-		mustAnswer(t, clones[p], 1, 0)
+		mustChoose(t, clones[p], 1, 0)
 
 		var sources []model.ObjectID
 		for _, id := range clones[p].Stack() {

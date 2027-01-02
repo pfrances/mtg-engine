@@ -174,12 +174,12 @@ func TestNewGameAtListsTheZonesAsTheStartDoes(t *testing.T) {
 }
 
 // TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard checks that a start at the cleanup step has its active player discard to their maximum hand size (514.1),
-// a choice the game waits for and goes on from when it is answered, the start's act done again from the game as built (#248).
+// a choice the game waits for and goes on from when it is made, the start's act done again from the game as built (#248).
 func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 	t.Parallel()
 
 	hand := []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Forest"}
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{Turn: 4, Active: 0, Step: model.StepCleanup, Players: []engine.PlayerStart{
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{Turn: 4, Active: 0, Step: model.StepCleanup, Players: []engine.PlayerStart{
 		{Life: 20, Hand: hand, Library: engine.NewLibrary("Island")},
 		{Life: 20, Library: engine.NewLibrary("Island")},
 	}})
@@ -189,7 +189,7 @@ func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's discard", c, ok)
 	}
 	forest := g.Hand(0)[7]
-	mustAnswer(t, g, indexes(c, forest)...)
+	mustChoose(t, g, indexes(c, forest)...)
 
 	if got := names(g, g.Graveyard(0)); !cmp.Equal(got, []string{"Forest"}) {
 		t.Errorf("Graveyard(0) = %v, want [Forest]", got)

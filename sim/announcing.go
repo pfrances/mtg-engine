@@ -19,7 +19,7 @@ type announcement struct {
 	x, least int                   // the value of X to announce, and the least the player can pay
 	avoid    map[model.Target]bool // the targets of choices the player couldn't pay for, chosen last
 	// What the last try chose.
-	asked      []answered // the modes, targets and divisions the game asked for, in order
+	asked      []announcedChoice // the modes, targets and divisions the game asked for, in order
 	targets    []model.Target
 	otherModes int            // modes past the first ones needed
 	giftTo     model.PlayerID // the opponent promised a gift, their first one until the game asks which
@@ -70,7 +70,7 @@ func (n *announcement) count() {
 }
 
 // Choose makes the choices announced for the action, and has the chooser it stands in for make the others.
-func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	switch action := c.Purpose.Action; {
 	case c.Object != n.action.Object: // of another spell or ability, or of a permanent activated to pay for this one
 	case action == model.ActionCast && c.Options[0].Kind == choices.OptionKindPlayer: // whom to promise a gift

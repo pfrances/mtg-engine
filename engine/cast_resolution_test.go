@@ -551,11 +551,11 @@ func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
 }
 
 // TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame checks 608.2d, 601.2b-c: in a game whose players choose later, the resolution of cascade waits for each choice
-// casting needs, whether to cast, then the target, and goes on from there once it is answered.
+// casting needs, whether to cast, then the target, and goes on from there once it is made.
 func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, waiter{})
+	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
 	engine.PutOnTopOfLibrary(g, 0, "Swords to Plowshares")
 	creature := engine.PutOntoBattlefield(g, 1, bears)
 	engine.PutOntoBattlefield(g, 2, bears)
@@ -568,8 +568,8 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 			break
 		}
 		purposes = append(purposes, c.Purpose.Action)
-		if err := g.Answer([]int{0}); err != nil {
-			t.Fatalf("Answer([0]) returned unexpected error: %v", err)
+		if err := g.Choose(waitedOn(g), []int{0}); err != nil {
+			t.Fatalf("Choose([0]) returned unexpected error: %v", err)
 		}
 	}
 	if want := []model.Action{model.ActionCast, model.ActionTarget}; !slices.Equal(purposes, want) {

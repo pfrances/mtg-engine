@@ -229,7 +229,7 @@ type conniveLast struct {
 	offered *[][]string
 }
 
-func (c conniveLast) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, now bool) {
+func (c conniveLast) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, ok bool) {
 	if choice.Purpose.Action != model.ActionConnive {
 		return c.DefaultChooser.Choose(v, choice)
 	}

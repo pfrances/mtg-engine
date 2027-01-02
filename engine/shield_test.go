@@ -315,9 +315,9 @@ func TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents(t *testing
 	}
 }
 
-// TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault checks 615.7: the Rats' 1 damage can't be prevented 3 times, so the answer is illegal and
+// TestRule615_7_AChoicePreventingMoreThanADamageFallsBackToTheDefault checks 615.7: the Rats' 1 damage can't be prevented 3 times, so the choice is illegal and
 // the default one is made, the Rats' 1 and 2 of the Giant's: the Giant is dealt 1 damage and survives.
-func TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault(t *testing.T) {
+func TestRule615_7_AChoicePreventingMoreThanADamageFallsBackToTheDefault(t *testing.T) {
 	t.Parallel()
 
 	var asked []choices.Choice
@@ -758,7 +758,7 @@ func damageDoubler() *model.OracleCard {
 }
 
 // orderingTheSecondShieldFirstOn returns a chooser that applies the second of two shields first to the damage whose orderings, by the order asked, are listed, and the
-// first one first to the other damage, one more than those listed; after those, it applies what isn't a shield first. It answers the first shield's choice with
+// first one first to the other damage, one more than those listed; after those, it applies what isn't a shield first. It makes the first shield's choice with
 // the amounts, and records each such choice.
 func orderingTheSecondShieldFirstOn(asked *[]choices.Choice, second []int, amounts []int) engine.Chooser {
 	var ordered int
@@ -1025,8 +1025,8 @@ func TestCreateRefusesAShieldThatIsNotTheWholeOfItsEffect(t *testing.T) {
 }
 
 // orderingThenPreventing returns a chooser that orders the other effect first on every damage but those of shieldFirst, by the order they are asked, where it orders the shield first,
-// and records the choices of which damage a shield prevents, each answered with the amounts of the same index among answers: with none left, the default choice.
-func orderingThenPreventing(asked *[]choices.Choice, other string, shieldFirst []int, answers ...[]int) engine.Chooser {
+// and records the choices of which damage a shield prevents, each made with the amounts of the same index among splits: with none left, the default choice.
+func orderingThenPreventing(asked *[]choices.Choice, other string, shieldFirst []int, splits ...[]int) engine.Chooser {
 	var ordered int
 	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
@@ -1041,11 +1041,11 @@ func orderingThenPreventing(asked *[]choices.Choice, other string, shieldFirst [
 			return nil
 		}
 		*asked = append(*asked, c)
-		if len(*asked) > len(answers) {
+		if len(*asked) > len(splits) {
 			return nil
 		}
 		var chosen []int
-		for i, n := range answers[len(*asked)-1] {
+		for i, n := range splits[len(*asked)-1] {
 			chosen = append(chosen, slices.Repeat([]int{i}, n)...)
 		}
 		return chosen

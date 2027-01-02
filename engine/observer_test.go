@@ -158,20 +158,20 @@ func TestObserverIsToldNothingOfARefusedAct(t *testing.T) {
 	}
 }
 
-// TestObserverIsToldOnceOfAnActThatWaitedForAChoice checks that the act done again from the game kept, as each choice is answered, is told once, when it is done.
+// TestObserverIsToldOnceOfAnActThatWaitedForAChoice checks that the act done again from the game kept, as each choice is made, is told once, when it is done.
 func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
 	t.Parallel()
 
 	atOnce, waited := &observed{}, &observed{}
 	castStrike(t, observedStrike(t, engine.Config{Observer: atOnce}))
-	g := observedStrike(t, engine.Config{Observer: waited, Chooser: waiter{}})
+	g := observedStrike(t, engine.Config{Observer: waited, Chooser: engine.Declining{}})
 
 	castStrike(t, g)
 	for q, _ := g.Question(); q.Kind == engine.QuestionKindChoice; q, _ = g.Question() {
 		if got := len(waited.tellings); got != 1 {
 			t.Fatalf("observer was told %d times while the game waits, want only of the start", got)
 		}
-		mustAnswer(t, g, 0)
+		mustChoose(t, g, 0)
 	}
 
 	if got, want := waited.tellings, atOnce.tellings; !reflect.DeepEqual(got, want) {
@@ -202,7 +202,7 @@ func TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame(t *testing.T) {
 		ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(model.ObjectFilter{}))
 	}))
 	o := &observed{}
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: o, Chooser: waiter{}}, attackStart())
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: o, Chooser: engine.Declining{}}, attackStart())
 
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
 	passAll(g)
@@ -210,6 +210,26 @@ func TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame(t *testing.T) {
 	resolved := slices.ContainsFunc(o.events(), func(e model.Event) bool { left, ok := e.(model.LeftZone); return ok && left.From == model.ZoneStack })
 	if !g.IsOver() || !resolved {
 		t.Errorf("IsOver() = %t, observer told of the spell leaving the stack = %t, want both", g.IsOver(), resolved)
+	}
+}
+
+// TestRule104_1_AnActFromTheObserverOnceTheGameIsOverIsToldSo checks 104.1: the game ends as the spell that has its controller win it resolves, and an act from the observer told of that gets [engine.ErrGameOver].
+func TestRule104_1_AnActFromTheObserverOnceTheGameIsOverIsToldSo(t *testing.T) {
+	t.Parallel()
+
+	triumph := instant("Hollow Triumph", model.Do(func(ctx model.Ctx) { ctx.WinGame(ctx.You()) }))
+	var refused []error
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: observing(func(g *engine.Game) {
+		if g.IsOver() {
+			refused = append(refused, g.Concede(0))
+		}
+	})}, attackStart())
+
+	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
+	passAll(g)
+
+	if len(refused) != 1 || !errors.Is(refused[0], engine.ErrGameOver) {
+		t.Errorf("Concede(0) from inside Observe, the game over, = %v, want %v once", refused, engine.ErrGameOver)
 	}
 }
 

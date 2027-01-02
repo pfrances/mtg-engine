@@ -284,12 +284,12 @@ func TestRule704_5j_TwoLegendsOfAStartAreOneAsItsStepBegins(t *testing.T) {
 }
 
 // TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep checks that the choice the legend rule asks of a start's player is waited for in the start's step and turn (704.5j, #248),
-// and that the game goes on from its answer, the start's act done again from the game as built: the Jin-Gitaxias kept is the one chosen.
+// and that the game goes on from that choice, the start's act done again from the game as built: the Jin-Gitaxias kept is the one chosen.
 func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 	t.Parallel()
 
 	jin := engine.Permanent{Card: "Jin-Gitaxias, Core Augur", Owner: 0, EnteredUnder: 0}
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(model.StepEnd, jin, jin))
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, startAt(model.StepEnd, jin, jin))
 
 	c, ok := engine.Waiting(g)
 	if !ok || c.Player != 0 {
@@ -298,9 +298,9 @@ func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 	if g.Step() != model.StepEnd || g.Turn() != 3 || g.ActivePlayer() != 0 {
 		t.Errorf("Step(), Turn(), ActivePlayer() = %v, %d, %d while waiting, want %v, 3, 0", g.Step(), g.Turn(), g.ActivePlayer(), model.StepEnd)
 	}
-	mustAnswer(t, g, indexes(c, 2)...)
+	mustChoose(t, g, indexes(c, 2)...)
 	if c, ok := engine.Waiting(g); ok && c.Purpose.Action == model.ActionKeepLegendary {
-		t.Fatalf("Waiting() = %+v after the answer, want the legend rule's choice made", c)
+		t.Fatalf("Waiting() = %+v after the choice, want the legend rule's choice made", c)
 	}
 
 	if got := g.Permanents(0); !cmp.Equal(got, []model.ObjectID{2}) {

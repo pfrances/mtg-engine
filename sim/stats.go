@@ -7,7 +7,7 @@ type Stats struct {
 	Acts               int   // acts of the agent in the game
 	Clones             int   // clones of the game played ahead ([PlayOptions].RolloutEvery)
 	CloneActs          int   // acts of the agent in the clones
-	Answers            int   // choices answered, those the chooser waited for
+	Choices            int   // choices the game waited for, which Play made
 	Casts              int   // spells cast
 	RefusedCasts       int   // casts the game refused for anything but a total cost the player can't pay the mana of, as [engine.PlayerView.CastCost] says (#134)
 	UnpayableChoices   int   // casts the game refused as the player couldn't pay the cost of what the agent chose (601.2h), which it then chooses again, up to chooseTries times (#222)
@@ -37,7 +37,7 @@ func (s *Stats) Add(o Stats) {
 	s.Acts += o.Acts
 	s.Clones += o.Clones
 	s.CloneActs += o.CloneActs
-	s.Answers += o.Answers
+	s.Choices += o.Choices
 	s.Casts += o.Casts
 	s.RefusedCasts += o.RefusedCasts
 	s.UnpayableChoices += o.UnpayableChoices

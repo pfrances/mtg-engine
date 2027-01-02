@@ -12,7 +12,7 @@ import (
 // burner pays the most it can of any amount of mana, and targets player 1.
 type burner struct{ engine.DefaultChooser }
 
-func (b burner) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (b burner) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	switch {
 	case c.Purpose.Action == model.ActionPayMana && c.Options[0].Kind == choices.OptionKindNumber:
 		return []int{len(c.Options) - 1}, true

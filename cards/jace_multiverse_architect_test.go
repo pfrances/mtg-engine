@@ -195,7 +195,7 @@ type decliningTheFirstPayment struct {
 	declined bool
 }
 
-func (d *decliningTheFirstPayment) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (d *decliningTheFirstPayment) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionPayMana && !d.declined {
 		d.declined = true
 		return nil, true

@@ -156,9 +156,9 @@ func TestPlayRefusesAGameWithoutATurnToStopAfter(t *testing.T) {
 	}
 }
 
-// TestPlayAnswersTheChoicesOfItsLastActBeforeItStops checks that a game left at a limit waits for no choice of the act that reached it: passing priority in the end step of the turn
-// to stop after leads to the next upkeep, where a triggered ability waits for its target (603.3d), which Play answers before it stops.
-func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
+// TestPlayMakesTheChoicesOfItsLastActBeforeItStops checks that a game left at a limit waits for no choice of the act that reached it: passing priority in the end step of the turn
+// to stop after leads to the next upkeep, where a triggered ability waits for its target (603.3d), which Play makes before it stops.
+func TestPlayMakesTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 	t.Parallel()
 
 	shrine := model.Permanent(model.CopiableValues{Name: "Shrine of Greetings", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
@@ -170,28 +170,28 @@ func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 	}
 	s := agentStart(model.StepEnd, owned(1, "Shrine of Greetings")...)
 	g := agentGameOf(t, catalog, s)
-	g.SetChooser(waitingChooser{})
+	g.SetChooser(engine.Declining{})
 
 	var stats sim.Stats
 	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn}, &stats); err != nil {
 		t.Fatalf("Play() returned unexpected error: %v", err)
 	}
 	q, _ := g.Question()
-	if g.Turn() != s.Turn+1 || q.Kind != engine.QuestionKindPriority || stats.Answers != 1 {
-		t.Errorf("after Play() on turn %d, Question() = %+v with %d answers, want a question of priority on turn %d after 1 answer", g.Turn(), q, stats.Answers, s.Turn+1)
+	if g.Turn() != s.Turn+1 || q.Kind != engine.QuestionKindPriority || stats.Choices != 1 {
+		t.Errorf("after Play() on turn %d, Question() = %+v with %d choices made, want a question of priority on turn %d after 1 choice", g.Turn(), q, stats.Choices, s.Turn+1)
 	}
 }
 
-// illegalChooser answers every choice with an option there is none of.
+// illegalChooser chooses for every choice an option there is none of.
 type illegalChooser struct{}
 
-func (illegalChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
+func (illegalChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, ok bool) {
 	return []int{-1}, true
 }
 
-// TestPlayReturnsAChoosersIllegalAnswer checks that a game played with no check of its Chooser's answers ([engine.Checks.Choices]) returns the first that isn't legal (#607):
-// player 0, with nine Counterspells they can't cast, is asked at cleanup to discard down to seven (514.1). A clone played ahead meets the answer before the game does.
-func TestPlayReturnsAChoosersIllegalAnswer(t *testing.T) {
+// TestPlayReturnsAChoosersIllegalChoice checks that a game played with no check of its Chooser's choices ([engine.Checks.Choices]) returns the first that isn't legal (#607):
+// player 0, with nine Counterspells they can't cast, is asked at cleanup to discard down to seven (514.1). A clone played ahead meets that choice before the game does.
+func TestPlayReturnsAChoosersIllegalChoice(t *testing.T) {
 	t.Parallel()
 
 	for name, rolloutEvery := range map[string]int{"in the game": 0, "in a clone played ahead": 1} {
@@ -207,18 +207,11 @@ func TestPlayReturnsAChoosersIllegalAnswer(t *testing.T) {
 
 			err = sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn + 2, RolloutEvery: rolloutEvery}, nil)
 			if !errors.Is(err, engine.ErrIllegalChoice) {
-				t.Errorf("Play(a game whose chooser answers illegally) = %v, want %v", err, engine.ErrIllegalChoice)
+				t.Errorf("Play(a game whose chooser chooses illegally) = %v, want %v", err, engine.ErrIllegalChoice)
 			}
 			if g.Turn() > s.Turn+1 {
 				t.Errorf("after Play, turn %d, want the game left at the fault, on turn %d at the latest", g.Turn(), s.Turn+1)
 			}
 		})
 	}
-}
-
-// waitingChooser makes no choice at once: the game waits for each.
-type waitingChooser struct{}
-
-func (waitingChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
-	return nil, false
 }

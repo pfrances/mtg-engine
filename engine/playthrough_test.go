@@ -13,24 +13,20 @@ import (
 	"mtg-engine/model"
 )
 
-// arbitrary makes every choice arbitrarily, always the same one for the same choice, or waits for it.
+// arbitrary makes every choice arbitrarily, always the same one for the same choice.
 type arbitrary struct {
-	waits   bool
 	watches func(g *engine.Game) // is given the game as each choice is made
 }
 
-func (a *arbitrary) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
-	if a.waits {
-		return nil, false
-	}
+func (a *arbitrary) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if a.watches != nil {
 		a.watches(engine.Referee(v))
 	}
-	return arbitraryAnswer(c), true
+	return arbitraryOptions(c), true
 }
 
-// arbitraryAnswer returns legal options of the choice, the same ones for the same choice.
-func arbitraryAnswer(c choices.Choice) []int {
+// arbitraryOptions returns legal options of the choice, the same ones for the same choice.
+func arbitraryOptions(c choices.Choice) []int {
 	h := fnv.New64a()
 	fmt.Fprintf(h, "%+v", c)
 	r := rand.New(rand.NewPCG(h.Sum64(), 1))
@@ -45,15 +41,15 @@ func arbitraryAnswer(c choices.Choice) []int {
 	return chosen
 }
 
-// answered answers every choice the game waits for, in a clone each time or not, and returns the game it comes to.
-func answered(t *testing.T, g *engine.Game, inClones bool) *engine.Game {
+// playedOut makes every choice the game waits for, in a clone each time or not, and returns the game it comes to.
+func playedOut(t *testing.T, g *engine.Game, inClones bool) *engine.Game {
 	t.Helper()
 
 	for c, ok := engine.Waiting(g); ok; c, ok = engine.Waiting(g) {
 		if inClones {
 			g = g.Clone()
 		}
-		mustAnswer(t, g, arbitraryAnswer(c)...)
+		mustChoose(t, g, arbitraryOptions(c)...)
 	}
 	return g
 }
@@ -152,7 +148,7 @@ func actArbitrarily(g *engine.Game, r *rand.Rand) {
 }
 
 // TestGamesComeToTheSameHoweverTheirChoicesAreMade checks that games in which players do the same come to the same, whole, whether choices are made at once, replayable or not, or waited for,
-// in the game or in a clone each time, as do the clones made in choices, answered then or much later; however often a game is kept.
+// in the game or in a clone each time, as do the clones made in choices, made then or much later; however often a game is kept.
 func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 	t.Parallel()
 
@@ -171,10 +167,10 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 			}}, false)
 			others := map[string]*engine.Game{
 				"unreplayable": newChoosyGame(t, catalog, seed, every, &arbitrary{}, true),
-				"waiting":      newChoosyGame(t, catalog, seed, every, &arbitrary{waits: true}, false),
-				"in clones":    newChoosyGame(t, catalog, seed, every, &arbitrary{waits: true}, false),
+				"waiting":      newChoosyGame(t, catalog, seed, every, engine.Declining{}, false),
+				"in clones":    newChoosyGame(t, catalog, seed, every, engine.Declining{}, false),
 			}
-			var late *engine.Game // a clone made in a choice, answered at the end
+			var late *engine.Game // a clone made in a choice, played out at the end
 			var wantLate engine.Fingerprint
 			for i := range uint64(60) {
 				random := func() *rand.Rand { return rand.New(rand.NewPCG(seed, i)) }
@@ -184,7 +180,7 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 				want := atOnce.Fingerprint()
 				for name, g := range others {
 					actArbitrarily(g, random())
-					others[name] = answered(t, g, name == "in clones")
+					others[name] = playedOut(t, g, name == "in clones")
 					if got := others[name].Fingerprint(); got != want {
 						t.Fatalf("act %d, %s: the game came to\n%s, want\n%s", i, name, got, want)
 					}
@@ -194,7 +190,7 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 						late, wantLate = clone, want
 						continue
 					}
-					if got := answered(t, clone, n%2 == 0).Fingerprint(); got != want {
+					if got := playedOut(t, clone, n%2 == 0).Fingerprint(); got != want {
 						t.Fatalf("act %d: clone %d came to\n%s, want\n%s", i, n, got, want)
 					}
 				}
@@ -202,8 +198,8 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 			if late == nil {
 				t.Fatal("no clone was made in a choice, want one")
 			}
-			if got := answered(t, late, false).Fingerprint(); got != wantLate {
-				t.Errorf("clone answered at the end came to\n%s, want\n%s", got, wantLate)
+			if got := playedOut(t, late, false).Fingerprint(); got != wantLate {
+				t.Errorf("clone played out at the end came to\n%s, want\n%s", got, wantLate)
 			}
 		})
 	}

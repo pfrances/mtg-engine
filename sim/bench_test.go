@@ -9,7 +9,7 @@ import (
 )
 
 // BenchmarkGame plays whole Commander games to their end, one per iteration, each of the next seed, by the agent of package sim, the way a simulator that judges decks does (#106):
-// with the game cloned as every third turn begins and the clone played to the end of that turn, with the choices made at once or waited for and answered.
+// with the game cloned as every third turn begins and the clone played to the end of that turn, with the choices made at once or waited for and then made.
 // An iteration is a game, from the opening hands to the last player left or the turn cap; the metrics are per game. Only the game is timed, not the decks.
 // The games are those of seeds 0 to N-1 with the decks of simulatedDecks, the seed of a game also being that of the agent's choices: compare two runs at the same -benchtime=Nx,
 // where equal acts/game and turns/game show the same games were played. The metrics after refusedCasts/game are, per game, the choices of spells the game refused as the player couldn't pay their mana (unpayableChoices, #222), the abilities activated and those the game refused (activations, refusedActivations), the cards suspended and those the game refused (suspends, refusedSuspends), the acts made with a spell or ability on the stack (responses),
@@ -53,7 +53,7 @@ func BenchmarkGame(b *testing.B) {
 			b.ReportMetric(float64(finished)/games, "finished/game")
 			b.ReportMetric(float64(total.Clones)/games, "clones/game")
 			b.ReportMetric(float64(total.CloneActs)/games, "cloneActs/game")
-			b.ReportMetric(float64(total.Answers)/games, "answers/game")
+			b.ReportMetric(float64(total.Choices)/games, "choices/game")
 			b.ReportMetric(float64(total.RefusedCasts)/games, "refusedCasts/game")
 			b.ReportMetric(float64(total.UnpayableChoices)/games, "unpayableChoices/game")
 			b.ReportMetric(float64(total.Activations)/games, "activations/game")

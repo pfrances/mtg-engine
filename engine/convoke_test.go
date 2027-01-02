@@ -232,7 +232,7 @@ type convokeFirst struct {
 	least   int
 }
 
-func (c *convokeFirst) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, now bool) {
+func (c *convokeFirst) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, ok bool) {
 	if choice.Purpose.Action != model.ActionConvoke {
 		return c.DefaultChooser.Choose(v, choice)
 	}

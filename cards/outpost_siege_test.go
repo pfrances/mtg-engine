@@ -15,7 +15,7 @@ func TestOutpostSiegeChoosingKhansExilesTheTopCardToPlayAtYourUpkeep(t *testing.
 	t.Parallel()
 
 	s := siegeStart("Outpost Siege", "Grizzly Bears")
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseAnchorWord, text: "Khans"}, s)
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseAnchorWord, text: "Khans"}, s)
 	mustCastFromHandAndResolve(t, g)
 
 	mustPassTo(t, g, g.Turn()+2, model.StepUpkeep)
@@ -75,5 +75,5 @@ func (dragons) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 			return []int{i}, true
 		}
 	}
-	return answering{action: model.ActionChooseAnchorWord, text: "Dragons"}.Choose(v, c)
+	return choosingText{action: model.ActionChooseAnchorWord, text: "Dragons"}.Choose(v, c)
 }

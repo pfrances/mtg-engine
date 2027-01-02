@@ -25,7 +25,7 @@ func mustCatalog(tb testing.TB) *engine.Catalog {
 }
 
 // agentGame starts the game at the start, with the cards of package cards and every check: each act done again, the cards' data checked as their abilities create it,
-// the Chooser's answers checked,
+// the Chooser's choices checked,
 // and every cache and fast path computed again at each read, told to [testReport].
 func agentGame(t *testing.T, s engine.Start) *engine.Game {
 	t.Helper()

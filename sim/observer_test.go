@@ -53,8 +53,8 @@ func TestObserverIsToldTheSameOfAGameHoweverItIsPlayed(t *testing.T) {
 		cfg          engine.Config
 		rolloutEvery int
 	}{
-		{name: "each choice waited for", cfg: engine.Config{Chooser: deferring{}}},
-		{name: "waited for with clones played ahead", cfg: engine.Config{Chooser: deferring{}}, rolloutEvery: simulationRolloutEvery},
+		{name: "each choice waited for", cfg: engine.Config{Chooser: engine.Declining{}}},
+		{name: "waited for with clones played ahead", cfg: engine.Config{Chooser: engine.Declining{}}, rolloutEvery: simulationRolloutEvery},
 		{name: "unreplayable", cfg: engine.Config{Unreplayable: true}},
 	}
 	for _, tc := range tests {

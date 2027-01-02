@@ -14,7 +14,7 @@ import (
 )
 
 // Fingerprint is a check of determinism: what a game has come to, written so that two games compare. A game and its clone have the same, and keep it as they play on
-// with the same acts and answers; a game that came to another fingerprint than its twin didn't play deterministically. It isn't equality: it leaves out what the game is made of
+// with the same acts and choices; a game that came to another fingerprint than its twin didn't play deterministically. It isn't equality: it leaves out what the game is made of
 // beyond what it has come to (its catalog, its chooser), and holds the state of its random source, so two games alike at the table may have different ones.
 // The zero Fingerprint is no game's.
 type Fingerprint struct{ s string }

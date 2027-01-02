@@ -182,7 +182,7 @@ type colorsInTurn struct {
 	colors []model.Color
 }
 
-func (p *colorsInTurn) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p *colorsInTurn) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionAddMana {
 		color := p.colors[0]
 		p.colors = p.colors[1:]

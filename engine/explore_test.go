@@ -187,7 +187,7 @@ type exploreChoice struct {
 	asked *[]model.PlayerID
 }
 
-func (e exploreChoice) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (e exploreChoice) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action != model.ActionExplore {
 		return e.DefaultChooser.Choose(v, c)
 	}

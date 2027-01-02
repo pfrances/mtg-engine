@@ -11,7 +11,7 @@ import (
 
 // scriptedTargets chooses, for each choice of targets in turn, the players and objects named, and records what each offered.
 type scriptedTargets struct {
-	answers [][]choices.Option
+	picks   [][]choices.Option
 	offered *[][]choices.Option
 }
 
@@ -19,10 +19,10 @@ func (tg scriptedTargets) Choose(v engine.PlayerView, c choices.Choice) ([]int, 
 	if c.Purpose.Action != model.ActionTarget {
 		return engine.DefaultChooser{}.Choose(v, c)
 	}
-	answer := tg.answers[len(*tg.offered)]
+	pick := tg.picks[len(*tg.offered)]
 	*tg.offered = append(*tg.offered, c.Options)
 	var chosen []int
-	for _, o := range answer {
+	for _, o := range pick {
 		chosen = append(chosen, slices.Index(c.Options, o))
 	}
 	return chosen, true
@@ -37,7 +37,7 @@ func TestDrakusethDealsDamageToAnyTargetAndUpToTwoOthers(t *testing.T) {
 	opponent := choices.Option{Kind: choices.OptionKindPlayer, Player: 1}
 	you := choices.Option{Kind: choices.OptionKindPlayer, Player: 0}
 	offered := [][]choices.Option{}
-	g.SetChooser(scriptedTargets{answers: [][]choices.Option{{opponent}, {you}}, offered: &offered})
+	g.SetChooser(scriptedTargets{picks: [][]choices.Option{{opponent}, {you}}, offered: &offered})
 
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	mustAttack(t, g, drakuseth)

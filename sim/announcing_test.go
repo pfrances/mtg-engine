@@ -15,7 +15,7 @@ import (
 // recordingChooser makes choices as [engine.DefaultChooser] does, and keeps what each was for.
 type recordingChooser struct{ asked []model.Action }
 
-func (r *recordingChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (r *recordingChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	r.asked = append(r.asked, c.Purpose.Action)
 	return engine.DefaultChooser{}.Choose(v, c)
 }
@@ -48,7 +48,7 @@ func TestAgentLeavesTheOtherChoicesToTheGamesChooser(t *testing.T) {
 // noMana makes choices as [engine.DefaultChooser] does, but activates no mana ability.
 type noMana struct{}
 
-func (noMana) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (noMana) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionActivateMana {
 		return nil, true
 	}

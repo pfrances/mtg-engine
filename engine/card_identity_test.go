@@ -40,7 +40,7 @@ func TestRule402_3_AViewDoesntNameTheCardDrawnInTheCausesOfATrigger(t *testing.T
 
 	s := discardStart("Careful Study", nil, []string{"Forest", "Forest"}, nil, nil)
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Niv-Mizzet, the Firemind"})
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, s)
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, s)
 	drawn := func(causes []model.Event) model.ObjectID {
 		if len(causes) == 1 {
 			if d, ok := causes[0].(model.Drawn); ok {
@@ -54,7 +54,7 @@ func TestRule402_3_AViewDoesntNameTheCardDrawnInTheCausesOfATrigger(t *testing.T
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell() returned unexpected error: %v", err)
 	}
-	mustAnswer(t, g, 0) // the land that pays for it
+	mustChoose(t, g, 0) // the land that pays for it
 	passAll(g)          // Careful Study draws two cards, which it has them discard, and the game asks how to order the two triggers
 
 	read := func(triggered []engine.TriggeredAbility) (cards []model.ObjectID) {
@@ -73,8 +73,8 @@ func TestRule402_3_AViewDoesntNameTheCardDrawnInTheCausesOfATrigger(t *testing.T
 		}
 	}
 
-	mustAnswer(t, g, 0, 1) // order the two triggers
-	mustAnswer(t, g, 0)    // the target of the first one put on the stack
+	mustChoose(t, g, 0, 1) // order the two triggers
+	mustChoose(t, g, 0)    // the target of the first one put on the stack
 
 	for p, want := range []model.ObjectID{cards[0], 0} {
 		o, _ := g.ViewOf(model.PlayerID(p)).Object(g.Stack()[0])

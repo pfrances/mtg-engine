@@ -9,11 +9,11 @@ import (
 )
 
 // Checks are checks a game runs as it is played: each tells Report of what it finds as it finds it. Those of the engine itself compare what it did by a cache, a fast path or once only
-// with what it does the long way or again; [Checks.Choices] checks what the game's [Chooser] is asked and answers. They observe the game: as long as the engine's caches and fast paths are right, which they are there to tell,
+// with what it does the long way or again; [Checks.Choices] checks what the game's [Chooser] is asked and chooses. They observe the game: as long as the engine's caches and fast paths are right, which they are there to tell,
 // a game comes to the same game, by its [Game.Fingerprint], with any checks as with none.
 // The zero value checks nothing and costs nothing. A clone of the game has its checks, as the game it keeps to do its acts again from does.
 type Checks struct {
-	// Replay has each act, as it ends, done again from the game as it keeps itself to do its acts again from (see [Game.Answer]), with the answers given,
+	// Replay has each act, as it ends, done again from the game as it keeps itself to do its acts again from (see [Game.Choose]), with the choices made,
 	// and a game it comes to with another fingerprint, or an act the game accepted that it refuses, reported, wrapping [ErrNotDeterministic]: the effect of a card
 	// isn't deterministic, or keeps a state of its own.
 	// It sees only what the fingerprint writes, and only the acts since the game last kept itself: a divergence that converges again before is not told.
@@ -25,10 +25,10 @@ type Checks struct {
 	// The last two are left out, checked or not, the rest of what creates them created all the same. It moves to the catalog with #114.
 	Cards bool
 	// Choices has the game tell of a choice that offers a player a card they don't see, wrapping [ErrUnseenOption] with the choice, as whoever chooses for them must be able to from
-	// what they see alone ([PlayerView]), and of an answer of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with the answer and the choice.
-	// For such an answer, the game plays [DefaultChooser]'s answer in its place and keeps it as its fault ([Game.Fault]), checked or not, as an act can't always be undone.
-	// A choice the Chooser leaves for later is no answer,
-	// and [Game.Answer] returns the error itself.
+	// what they see alone ([PlayerView]), and of a choice of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with what it chose and the choice.
+	// For such a choice, the game plays [DefaultChooser]'s in its place and keeps it as its fault ([Game.Fault]), checked or not, as an act can't always be undone.
+	// A choice the Chooser leaves for later is none it made,
+	// and [Game.Choose] returns the error itself.
 	Choices bool
 	// RecomputeEvery has one read in RecomputeEvery from each of the engine's caches and fast paths computed again the long way and compared,
 	// a difference reported; less than 1 checks none, 1 each read. Each counts its reads from the game's start, in its clones too, so that a game
@@ -53,7 +53,7 @@ func (g *Game) setChecks(c Checks) {
 // errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it (layers.Layers.Changed).
 var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
 
-// checkAct has the game's report told, as an act ends, if the game is unsettled, then, if the game replays, does the acts of the journal again, with the answers given,
+// checkAct has the game's report told, as an act ends, if the game is unsettled, then, if the game replays, does the acts of the journal again, with the choices made,
 // and has it told if they come to another game, to another choice waited for, or to the last act refused.
 func (g *Game) checkAct() {
 	if g.checks.Report == nil {
@@ -67,7 +67,7 @@ func (g *Game) checkAct() {
 	}
 }
 
-// replay does the acts of the journal again, with the answers given, in a copy of the game kept, and has the game's report told if they come to another game,
+// replay does the acts of the journal again, with the choices made, in a copy of the game kept, and has the game's report told if they come to another game,
 // to another choice waited for, or to the last act refused. The copy runs no checks: done as they were, the acts make the reads the game checked as it made them, and a read only the copy makes
 // is one of acts that came to something else, which is told.
 func (g *Game) replay() {
@@ -78,8 +78,8 @@ func (g *Game) replay() {
 	again := &Game{}
 	j.kept.game.copyTo(again)
 	again.setChecks(Checks{})
-	again.driver.chooser = unanswering{}
-	again.driver.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
+	again.driver.chooser = Declining{}
+	again.driver.journal = journal{kept: j.kept, acts: j.acts, made: j.made}
 	if err := again.redo(); refused(err) {
 		if !errors.Is(err, ErrNotDeterministic) { // the last act refused as it is done again, which the game accepted: it came to something else
 			err = fmt.Errorf("doing the last act again: %w: %w", ErrNotDeterministic, err)
@@ -102,11 +102,6 @@ func (g *Game) replay() {
 		was, is = wasRest, isRest
 	}
 }
-
-// unanswering has the game wait for every choice.
-type unanswering struct{}
-
-func (unanswering) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // checkSeen has the game's report told, if the game checks its choices, of the first option of the choice that is a card the player asked doesn't see (400.2).
 func (g *Game) checkSeen(c *choices.Choice) {

@@ -332,7 +332,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					return nil
 				}}
 				if waits {
-					chooser = waiter{}
+					chooser = engine.Declining{}
 				}
 				lands := len(tc.permanents)
 				g := mustStartAt(t, engine.Config{Chooser: chooser}, topCardStart(append(slices.Clone(tc.permanents),
@@ -351,7 +351,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					}
 					hidden(g)
 					hidden(g.Clone())
-					mustAnswer(t, g, 0)
+					mustChoose(t, g, 0)
 				}
 
 				if asked == 0 {
@@ -532,7 +532,7 @@ func topCardStart(permanents ...engine.Permanent) engine.Start {
 func TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Forest", "Island", "Swamp"}}},
 	})
@@ -589,7 +589,7 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 		driver = "read by what drives the game"
 	)
 	leftOut := map[string]string{
-		"ActivateAbility": act, "Answer": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
+		"ActivateAbility": act, "Choose": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
 		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
 		"Clone": hidden, "Fingerprint": hidden,
 		"SetChooser": driver, "IsOver": driver, "Winner": driver, "Fault": driver,

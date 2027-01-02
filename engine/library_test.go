@@ -534,7 +534,7 @@ func TestRule401_4_BrainstormPutsTwoCardsFromHandOnTopInTheOrderChosen(t *testin
 }
 
 // TestLibraryChoicesAreWaitedForAndCloned checks that a game that waits for the choice of a scry, a surveil or the card to put into a hand, rather than have it made at once,
-// comes to what making it at once does, and so does a clone made as it waits, given the same answer; another answer has it come to something else.
+// comes to what making it at once does, and so does a clone made as it waits, given the same options; other options have it come to something else.
 // Issue 53 decided that every choice of a resolution is waited for.
 func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
@@ -542,21 +542,21 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 	for _, test := range []struct {
 		card   string
 		action model.Action
-		answer string // what the options chosen are named
+		chosen string // what the options chosen are named
 		other  []string
 	}{
-		{card: "Opt", action: model.ActionScry, answer: "Forest"},
-		{card: "Consider", action: model.ActionSurveil, answer: "Forest"},
-		{card: "Sleight of Hand", action: model.ActionPutIntoHand, answer: "Forest", other: []string{"Mountain"}},
+		{card: "Opt", action: model.ActionScry, chosen: "Forest"},
+		{card: "Consider", action: model.ActionSurveil, chosen: "Forest"},
+		{card: "Sleight of Hand", action: model.ActionPutIntoHand, chosen: "Forest", other: []string{"Mountain"}},
 	} {
 		t.Run(test.card, func(t *testing.T) {
 			t.Parallel()
 
-			atOnce := newLibraryGame(t, pickByAction{{test.action, picking(test.answer)}}, scryTop())
+			atOnce := newLibraryGame(t, pickByAction{{test.action, picking(test.chosen)}}, scryTop())
 			atOnce.cast(t, test.card, blue()...)
 
 			cfg, decks := testConfig(t)
-			cfg.Chooser = waiter{}
+			cfg.Chooser = engine.Declining{}
 			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 			engine.EmptyLibrary(g, 1)
@@ -571,9 +571,9 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 				t.Fatalf("Waiting() = %+v, %t, want player 1's choice for %v", c, ok, test.action)
 			}
 			clone, other := g.Clone(), g.Clone()
-			mustAnswer(t, g, byName(g.ViewOf(c.Player), c, test.answer)...)
-			mustAnswer(t, clone, byName(clone.ViewOf(c.Player), c, test.answer)...)
-			mustAnswer(t, other, byName(other.ViewOf(c.Player), c, test.other...)...)
+			mustChoose(t, g, byName(g.ViewOf(c.Player), c, test.chosen)...)
+			mustChoose(t, clone, byName(clone.ViewOf(c.Player), c, test.chosen)...)
+			mustChoose(t, other, byName(other.ViewOf(c.Player), c, test.other...)...)
 
 			if got, want := summary(g), summary(atOnce.Game); got != want {
 				t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
@@ -582,7 +582,7 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 				t.Errorf("clone came to\n%s, want\n%s", got, want)
 			}
 			if got, notWant := summary(other), summary(g); got == notWant {
-				t.Errorf("clone given another answer came to the same:\n%s", got)
+				t.Errorf("clone given other options came to the same:\n%s", got)
 			}
 		})
 	}
