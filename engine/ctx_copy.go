@@ -24,6 +24,13 @@ func (r *resolution) CreateTokenCopies(of model.ObjectID, except func(v *model.C
 	return r.createTokens(model.Entering{}, sets...)
 }
 
+func (r *resolution) CreateTokenCopiesAs(how model.Entering, of model.ObjectID, except func(v *model.CopiableValues), n int) []model.ObjectID {
+	if r.over {
+		return nil
+	}
+	return r.createTokensAs(how, cardtext.CompileCopy(layers.Copied(r.g.characteristics(of), except)), n)
+}
+
 func (r *resolution) CreateTokenCopiesAttacking(of model.ObjectID, defending ...model.PlayerID) []model.ObjectID {
 	if r.over {
 		return nil

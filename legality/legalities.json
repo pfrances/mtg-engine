@@ -5709,6 +5709,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Loki, the Deceiver": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lonely Sandbar": {
 		"commander": "legal",
 		"legacy": "legal",

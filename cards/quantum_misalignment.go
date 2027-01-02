@@ -8,7 +8,7 @@ func quantumMisalignment() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creatureYouControl()), func(ctx model.Ctx, targets []model.ObjectID) {
 				for _, target := range targets {
-					ctx.CreateTokenCopies(target, func(v *model.CopiableValues) { v.Supertypes &^= model.NewSupertypeSet(model.SupertypeLegendary) })
+					ctx.CreateTokenCopies(target, nonlegendary)
 				}
 			})},
 		},

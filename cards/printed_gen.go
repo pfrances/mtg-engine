@@ -579,6 +579,7 @@ func generatedNames() []string {
 		"Locutus of Borg",
 		"Locutus, the One Who Speaks",
 		"Loki's Scepter",
+		"Loki, the Deceiver",
 		"Lonely Sandbar",
 		"Loot, Exuberant Explorer",
 		"Loran of the Third Path",
@@ -5556,6 +5557,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "When Loki's Scepter enters, gain control of target creature until end of turn. Untap that creature. Until end of turn, it becomes a Villain in addition to its other types and gains haste.\n{T}: Add one mana of any color."}, true
+	case "Loki, the Deceiver":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Loki, the Deceiver",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("God", "Sorcerer", "Villain"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Whenever Loki attacks, create a tapped and attacking token that's a copy of another target Villain you control, except it isn't legendary and it's an Illusion in addition to its other types. Sacrifice that token at the beginning of the next end step.\nWhenever one or more Villains you control deal combat damage to a player, draw a card."}, true
 	case "Lonely Sandbar":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Lonely Sandbar",
@@ -14000,6 +14011,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Loki's Scepter"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Loki, the Deceiver":
+		return printed{
+			Name: "Loki, the Deceiver", Layout: "normal",
+			Faces:         []string{"Loki, the Deceiver"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
 		}, true
 	case "Lonely Sandbar":
 		return printed{

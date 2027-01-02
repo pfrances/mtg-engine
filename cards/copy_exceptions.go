@@ -6,9 +6,14 @@ import (
 	"mtg-engine/model"
 )
 
+// nonlegendary makes copiable values "except it isn't legendary" (707.9).
+func nonlegendary(v *model.CopiableValues) {
+	v.Supertypes &^= model.NewSupertypeSet(model.SupertypeLegendary)
+}
+
 // nonlegendaryArtifact makes copiable values "except it isn't legendary and it's an artifact of that subtype in addition to its other types" (707.9a-b).
 func nonlegendaryArtifact(v *model.CopiableValues, subtype string) {
-	v.Supertypes &^= model.NewSupertypeSet(model.SupertypeLegendary)
+	nonlegendary(v)
 	v.Types |= model.NewTypeSet(model.CardTypeArtifact)
 	addSubtypes(v, subtype)
 }

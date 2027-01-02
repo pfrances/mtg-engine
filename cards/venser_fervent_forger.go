@@ -1,10 +1,6 @@
 package cards
 
-import (
-	"slices"
-
-	"mtg-engine/model"
-)
+import "mtg-engine/model"
 
 func venserFerventForger() *model.OracleCard {
 	return creatureCard(face("Venser, Fervent Forger", model.CopiableValues{
@@ -34,8 +30,5 @@ func venserFerventForger() *model.OracleCard {
 func copyTwiceForATurn(ctx model.Ctx, of model.ObjectID) {
 	tokens := ctx.CreateTokenCopies(of, nil, ctx.You(), ctx.You())
 	ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(tokens), Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordHaste)}}})
-	those := where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return slices.Contains(tokens, o.ID) })
-	ctx.CreateDelayedTrigger(model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) {
-		ctx.SacrificeChosen(len(tokens), those, ctx.You())
-	})))
+	sacrificeAtTheNextEndStep(ctx, tokens)
 }

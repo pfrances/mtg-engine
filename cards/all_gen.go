@@ -579,6 +579,7 @@ func All() []*model.OracleCard {
 		locutusOfBorg(),
 		locutusTheOneWhoSpeaks(),
 		lokisScepter(),
+		lokiTheDeceiver(),
 		lonelySandbar(),
 		lootExuberantExplorer(),
 		loranOfTheThirdPath(),

@@ -379,6 +379,10 @@ type Ctx interface {
 	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
 	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).
 	CreateTokenCopies(of ObjectID, except func(v *CopiableValues), players ...PlayerID) []ObjectID
+	// CreateTokenCopiesAs has you create n tokens that are copies of the object, as [Ctx.CreateTokenCopies] would, that enter as how says of them:
+	// "create a tapped and attacking token that's a copy of [it], except it isn't legendary". The player who creates them is the one [ControlOf] names, you
+	// otherwise (111.2). You choose what each one that enters attacking attacks (508.4).
+	CreateTokenCopiesAs(how Entering, of ObjectID, except func(v *CopiableValues), n int) []ObjectID
 	// CreateTokenCopiesAttacking has you create, for each of the players, a token that's a copy of the object, or as many as the replacement effects of its creation
 	// have you create, as [Ctx.CreateTokenCopies] would, tapped and attacking
 	// that player or a planeswalker they control, which you choose as it enters (508.4): all at once, and returns those that entered.
