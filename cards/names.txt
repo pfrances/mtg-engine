@@ -262,6 +262,7 @@ Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
 Doctor Doom, King of Latveria
+Doom's Time Platform
 Door of Destinies
 Door to Nothingness
 Dora Milaje Elite
@@ -518,6 +519,7 @@ Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kalitas, Traitor of Ghet
+Kang Prime
 Kang, Suspicious Captain
 Kang, Temporal Tyrant
 Kappa Cannoneer

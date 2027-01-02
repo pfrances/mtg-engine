@@ -272,6 +272,7 @@ func generatedNames() []string {
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
 		"Doctor Doom, King of Latveria",
+		"Doom's Time Platform",
 		"Door of Destinies",
 		"Door to Nothingness",
 		"Dora Milaje Elite",
@@ -528,6 +529,7 @@ func generatedNames() []string {
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
 		"Kalitas, Traitor of Ghet",
+		"Kang Prime",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
 		"Kappa Cannoneer",
@@ -3155,6 +3157,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Whenever you discard one or more land cards, each opponent loses 2 life.\nAt the beginning of combat on your turn, target Villain you control gains menace until end of turn. It connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)"}, true
+	case "Doom's Time Platform":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Doom's Time Platform",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Whenever you attack, exile target nonland card from your graveyard with two time counters on it. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)"}, true
 	case "Door of Destinies":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Door of Destinies",
@@ -5110,6 +5118,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Lifelink\nIf a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.\n{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas."}, true
+	case "Kang Prime":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kang Prime",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Flying\nWhenever Kang Prime enters or attacks, exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)"}, true
 	case "Kang, Suspicious Captain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kang, Suspicious Captain",
@@ -11807,6 +11825,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"Connive"},
 		}, true
+	case "Doom's Time Platform":
+		return printed{
+			Name: "Doom's Time Platform", Layout: "normal",
+			Faces:     []string{"Doom's Time Platform"},
+			ManaValue: 4,
+		}, true
 	case "Door of Destinies":
 		return printed{
 			Name: "Door of Destinies", Layout: "normal",
@@ -13640,6 +13664,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Lifelink"},
+		}, true
+	case "Kang Prime":
+		return printed{
+			Name: "Kang Prime", Layout: "normal",
+			Faces:         []string{"Kang Prime"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Kang, Suspicious Captain":
 		return printed{

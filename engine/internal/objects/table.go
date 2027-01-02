@@ -218,20 +218,36 @@ func (t *Table) NoteCopy(id model.ObjectID, f *cardtext.Face) {
 	t.noteTriggers(&t.cards[t.byID[id].card], f)
 }
 
+// NoteGrant notes the triggered abilities an effect has the card in exile gain, which the card has from then on, as far as looking for them goes: a card in exile
+// is looked through only for what its card's abilities can trigger on, unlike a permanent or a spell, for which the layers say what may be granted (613.1f).
+func (t *Table) NoteGrant(id model.ObjectID, parts *cardtext.Parts) {
+	card := &t.cards[t.byID[id].card]
+	for _, m := range parts.Mods {
+		if g, ok := m.(cardtext.Grant); ok {
+			t.noteTrigger(card, g.Def)
+		}
+	}
+}
+
 // noteTriggers notes where the triggered abilities of the face function (113.6), and what they can trigger on, for the card that may have it up, or be a copy of it (707.5).
 func (t *Table) noteTriggers(c *Card, f *cardtext.Face) {
 	for _, ab := range f.Abilities {
-		a, ok := ab.Def.(*cardtext.TriggeredDef)
-		if !ok {
-			continue
-		}
-		zones, kinds := a.Zones, a.Ability.Kinds()
-		c.triggerZones |= zones
-		c.triggerKinds |= kinds
-		for z := range model.Zone(len(t.triggerKinds)) {
-			if zones.Has(z) {
-				t.triggerKinds[z] |= kinds
-			}
+		t.noteTrigger(c, ab.Def)
+	}
+}
+
+// noteTrigger is [Table.noteTriggers] for one ability, which notes nothing of one that isn't triggered.
+func (t *Table) noteTrigger(c *Card, def cardtext.AbilityDef) {
+	a, ok := def.(*cardtext.TriggeredDef)
+	if !ok {
+		return
+	}
+	zones, kinds := a.Zones, a.Ability.Kinds()
+	c.triggerZones |= zones
+	c.triggerKinds |= kinds
+	for z := range model.Zone(len(t.triggerKinds)) {
+		if zones.Has(z) {
+			t.triggerKinds[z] |= kinds
 		}
 	}
 }

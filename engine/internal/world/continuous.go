@@ -31,3 +31,6 @@ func (w *State) LayersChanged() { w.Layers.Changed() }
 
 // Begin starts a single event (704.3): every event recorded until the matching [State.End] is part of one batch.
 func (w *State) Begin() { w.Batch.Begin() }
+
+// NoteGrant notes the triggered abilities the parts of an effect have the card in exile gain ([objects.Table.NoteGrant]).
+func (w *State) NoteGrant(id model.ObjectID, parts *cardtext.Parts) { w.Objects.NoteGrant(id, parts) }
