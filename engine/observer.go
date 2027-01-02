@@ -17,7 +17,7 @@ type Observed struct {
 
 // Observer is told what happens in a game, see [Config.Observer] and docs/adr/0003-events-told-per-act.md.
 type Observer interface {
-	// Observe is told what happened in the act just done, in order. It reads the game: an act from inside it returns [ErrWaiting]. It is not told of an act that was refused, nor of one the game waits for a choice in, until it is answered.
+	// Observe is told what happened in the act just done, in order. It reads the game: an act from inside it returns [ErrWaiting], or [ErrGameOver] once the game is over (104.1). It is not told of an act that was refused, nor of one the game waits for a choice in, until it is made.
 	// The objects the events name are read through g, as they are once the act is done, or as they last were (608.2h).
 	// happened is the game's memory, which holds until Observe returns, and nothing of an event is to be modified.
 	Observe(g *Game, happened []Observed)

@@ -125,10 +125,11 @@ func (d *driver) stop() {
 // act does the act: every exported method that changes the game does what it does through it.
 // An act that isn't possible, which returns an error, has changed nothing, unless the error is [ErrNotReversed]: then it has changed what that says, and is an act of the journal as any other.
 func (g *Game) act(a act) error {
+	underWay := g.driver.acting || g.waiting != nil
 	switch {
-	case g.waiting != nil && g.outcome.Over():
-		return ErrGameOver // 104.1: a Chooser asked once the game has ended is told so
-	case g.driver.acting || g.waiting != nil:
+	case underWay && g.outcome.Over():
+		return ErrGameOver // 104.1: a Chooser or an Observer called once the game has ended is told so
+	case underWay:
 		return ErrWaiting
 	case g.driver.unreplayable:
 		err := g.driver.run(g, a)

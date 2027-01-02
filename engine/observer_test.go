@@ -213,6 +213,26 @@ func TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame(t *testing.T) {
 	}
 }
 
+// TestRule104_1_AnActFromTheObserverOnceTheGameIsOverIsToldSo checks 104.1: the game ends as the spell that has its controller win it resolves, and an act from the observer told of that gets [engine.ErrGameOver].
+func TestRule104_1_AnActFromTheObserverOnceTheGameIsOverIsToldSo(t *testing.T) {
+	t.Parallel()
+
+	triumph := instant("Hollow Triumph", model.Do(func(ctx model.Ctx) { ctx.WinGame(ctx.You()) }))
+	var refused []error
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: observing(func(g *engine.Game) {
+		if g.IsOver() {
+			refused = append(refused, g.Concede(0))
+		}
+	})}, attackStart())
+
+	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
+	passAll(g)
+
+	if len(refused) != 1 || !errors.Is(refused[0], engine.ErrGameOver) {
+		t.Errorf("Concede(0) from inside Observe, the game over, = %v, want %v once", refused, engine.ErrGameOver)
+	}
+}
+
 func TestObserverIsToldNothingOfAClone(t *testing.T) {
 	t.Parallel()
 
