@@ -31,9 +31,16 @@ type Replacement[E Proposed] struct {
 	// PreventsAll reports whether it is a prevention effect that prevents all of any damage it applies to (615.1), as [PreventDamage] builds it: what the engine reads
 	// to tell, before the damage is dealt, that none of it would be. A shield's effect is one too, which prevents no more than what is left of it (615.7).
 	PreventsAll bool
+	// additional is the additional effect of a prevention effect (615.5), which only [PreventDamageAndThen] gives it.
+	additional func(a AdditionalEffect, to Recipient, prevented int)
 }
 
 func (Replacement[E]) isReplacementEffect() {}
+
+// Additional returns the additional effect of a prevention effect (615.5), nil if it has none.
+func (r Replacement[E]) Additional() func(a AdditionalEffect, to Recipient, prevented int) {
+	return r.additional
+}
 
 // WatchesItself reports whether it watches for the events of its own object only (This).
 func (r Replacement[E]) WatchesItself() bool { return r.This }
@@ -123,6 +130,15 @@ func SkipStep(text string, whose PlayerFilter, step Step) Replacement[ProposedSt
 // PreventDamage returns the prevention effect "Prevent all damage that would be dealt [as applies says]" (615.1), with its text.
 func PreventDamage(text string, applies func(v View, d ProposedDamage) bool) Replacement[ProposedDamage] {
 	return Replacement[ProposedDamage]{Text: text, Kind: ReplacementKindPrevention, Applies: applies, Modify: preventAll, PreventsAll: true}
+}
+
+// PreventDamageAndThen returns the prevention effect "... prevent that damage and [then]" (615.1, 615.5), with its text: then takes place immediately after the damage
+// it applied to, once for each recipient of the damage dealt at once (as 615.13 has a prevention effect applied to simultaneous damage), given that recipient and how much
+// of its damage was prevented, 0 for damage that can't be prevented (615.12).
+func PreventDamageAndThen(text string, applies func(v View, d ProposedDamage) bool, then func(a AdditionalEffect, to Recipient, prevented int)) Replacement[ProposedDamage] {
+	r := PreventDamage(text, applies)
+	r.additional = then
+	return r
 }
 
 // PreventTheNext returns "Prevent the next n damage that would be dealt to [the recipient] this turn" (615.7), with its text: the continuous effect of a resolution that is

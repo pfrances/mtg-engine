@@ -974,16 +974,12 @@ func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kin
 	if !counters.IsKind(kind) {
 		return
 	}
-	var proposed []model.ProposedCounters
 	for _, id := range ids {
-		switch {
-		case r.g.world.Objects.Permanent(id) != nil:
-			proposed = append(proposed, model.ProposedCounters{Putter: putter(id), Object: id, Counters: model.CountersOf(kind, n)})
-		case r.g.world.Objects.InZone(id, model.ZoneExile, 0):
+		if r.g.world.Objects.InZone(id, model.ZoneExile, 0) {
 			counters.Add(&r.g.world, (*asks)(r.g), id, kind, n)
 		}
 	}
-	counters.PutAll(&r.g.world, (*asks)(r.g), proposed)
+	counters.PutAll(&r.g.world, (*asks)(r.g), counters.OnPermanents(&r.g.world, putter, kind, n, ids))
 }
 
 // PutOntoBattlefield puts the cards onto the battlefield, under the control, tapped, with the counters and attached to what how says, then creates the effect of [model.Entering.ThatIs], if it says anything.

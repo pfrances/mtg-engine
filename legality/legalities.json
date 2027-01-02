@@ -7229,6 +7229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Panther Habit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Panther Robot": {
 		"commander": "legal",
 		"legacy": "legal",

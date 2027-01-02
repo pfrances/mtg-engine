@@ -27,6 +27,11 @@ func (g *asks) PutCounters(ps []model.ProposedCounters) {
 	counters.PutAll(&g.world, g, ps)
 }
 
+func (g *asks) PutCountersOnEach(putter model.PlayerID, kind model.CounterKind, n int, ids []model.ObjectID) {
+	by := func(model.ObjectID) model.PlayerID { return putter }
+	counters.PutAll(&g.world, g, counters.OnPermanents(&g.world, by, kind, n, ids))
+}
+
 func (g *asks) RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) {
 	counters.Remove(&g.world, g, id, kind, n)
 }

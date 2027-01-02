@@ -44,7 +44,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 	"code, or what it works out, but for whether there is any where writtenInPart says so": {
 		"model.ManaTerms.Only", "model.ManaTerms.Spent", "model.ManaTerms.Grant", "model.ManaAbility.Terms", "model.ManaAbility.Amount", "model.ManaAbility.Condition",
 		"model.ActivatedAbility.CostChange", "model.ActivatedAbility.Condition", "model.Effect.resolve", "model.Effect.once", "model.Effect.counting", "model.count.of", "model.Value.of",
-		"model.Announcement.randomUnless", "model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
+		"model.Announcement.randomUnless", "model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Replacement.additional", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
 		"model.ObjectFilter.Where", "model.Static.Condition", "continuous.duration.asLongAs",
 		"model.CastPermission.Spells", "model.CastPermission.ManaValue", "model.CastProhibition.Spells", "model.CastProhibition.ManaValue", "model.AsThoughFlash.Spells",
 		"model.LandPermission.Lands", "model.SpellCostEffect.Spells", "model.SpellCostEffect.ForEach", "model.TotalCostEffect.Spells", "model.ActivationProhibition.Activations",

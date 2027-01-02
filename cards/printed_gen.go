@@ -731,6 +731,7 @@ func generatedNames() []string {
 		"Palace Jailer",
 		"Palladium Myr",
 		"Panharmonicon",
+		"Panther Habit",
 		"Panther Robot",
 		"Paradise Druid",
 		"Parapet Thrasher",
@@ -6757,6 +6758,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."}, true
+	case "Panther Habit":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Panther Habit",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it.\nEquip {2}"}, true
 	case "Panther Robot":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Panther Robot",
@@ -15330,6 +15338,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Panharmonicon", Layout: "normal",
 			Faces:     []string{"Panharmonicon"},
 			ManaValue: 4,
+		}, true
+	case "Panther Habit":
+		return printed{
+			Name: "Panther Habit", Layout: "normal",
+			Faces:     []string{"Panther Habit"},
+			ManaValue: 4,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Panther Robot":
 		return printed{

@@ -107,3 +107,9 @@ type ProposedLifeLoss struct {
 
 // Affected returns the player who would lose the life (616.1).
 func (l ProposedLifeLoss) Affected() (ObjectID, PlayerID) { return 0, l.Player }
+
+// AdditionalEffect is what the additional effect of a prevention effect may do (615.5), immediately after the damage the effect applied to.
+type AdditionalEffect interface {
+	// PutCounters puts n counters of the kind on each of the objects, as [Ctx.PutCounters] does, the effect's controller putting them.
+	PutCounters(kind CounterKind, n int, ids ...ObjectID)
+}

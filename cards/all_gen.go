@@ -731,6 +731,7 @@ func All() []*model.OracleCard {
 		palaceJailer(),
 		palladiumMyr(),
 		panharmonicon(),
+		pantherHabit(),
 		pantherRobot(),
 		paradiseDruid(),
 		parapetThrasher(),

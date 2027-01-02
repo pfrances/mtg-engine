@@ -141,6 +141,21 @@ func replaced(w *world.State, g Asks, p model.ProposedCounters, entering asEnter
 	return replacement.Replace(w, g, process(p))
 }
 
+// OnPermanents returns n counters of the kind to be put on each of the objects that is a permanent, by the player putter returns for it (122.6, 122.6a);
+// none if the value is no kind of counter ([IsKind]).
+func OnPermanents(w *world.State, putter func(model.ObjectID) model.PlayerID, kind model.CounterKind, n int, ids []model.ObjectID) []model.ProposedCounters {
+	if !IsKind(kind) {
+		return nil
+	}
+	var proposed []model.ProposedCounters
+	for _, id := range ids {
+		if w.Objects.Permanent(id) != nil {
+			proposed = append(proposed, model.ProposedCounters{Putter: putter(id), Object: id, Counters: model.CountersOf(kind, n)})
+		}
+	}
+	return proposed
+}
+
 // PutAll puts the counters on each permanent or player at once, as [put] puts them on one: the replacement effects of all of them are applied
 // before any is put, the choices players make for them in APNAP order (616.1, 101.4), as a proliferating puts counters on permanents of several players.
 func PutAll(w *world.State, g Asks, ps []model.ProposedCounters) {
