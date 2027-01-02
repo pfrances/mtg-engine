@@ -158,6 +158,7 @@ func All() []*model.OracleCard {
 		shieldmatesBlessing(),
 		eerieInterference(),
 		serrasEmissary(),
+		unstableMoleculeSuit(),
 	}
 }
 
@@ -2633,6 +2634,27 @@ func akromaAngelOfFury() *model.OracleCard {
 				}),
 			},
 			model.Morph(model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 3}}),
+		},
+	})
+}
+
+func unstableMoleculeSuit() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Unstable Molecule Suit",
+		ManaCost: model.ManaCost{Generic: 3},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf(model.SubtypeEquipment),
+		Oracle:   "Equipped creature gets +2/+2 and has indestructible.\nEquip commander {2}\nEquip {4}",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods: []model.Mod{
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})},
+					model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordIndestructible)},
+				},
+			}},
+			model.EquipQuality(model.Cost{Mana: model.ManaCost{Generic: 2}}, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Commander }}),
+			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 4}}),
 		},
 	})
 }

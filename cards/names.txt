@@ -469,6 +469,7 @@ Horta
 Hostage Taker
 Howling Mine
 Hugh, First of Many
+Hulkbuster Armor
 Hulking Raptor
 Hull Breach
 Hullbreaker Horror
@@ -1063,6 +1064,7 @@ Underground River
 Unexpected Windfall
 Unification
 Unnatural Growth
+Unstable Molecule Suit
 Unwinding Clock
 Utvara Hellkite
 Valentin, Dean of the Vein

@@ -7,12 +7,18 @@ func EnchantCreature() *ObjectFilter { return &ObjectFilter{Types: NewTypeSet(Ca
 
 // Equip returns "Equip [cost]" (702.6a): "[Cost]: Attach this permanent to target creature you control. Activate only as a sorcery."
 // Whose creature it is matters only as the ability is activated and as it resolves (301.5b).
-func Equip(cost Cost) ActivatedAbility {
+func Equip(cost Cost) ActivatedAbility { return EquipQuality(cost, ObjectFilter{}) }
+
+// EquipQuality returns "Equip [quality] [cost]" (702.6c), such as "Equip Hero {3}": [Equip], which can target only a creature with the quality.
+// The quality restricts what the ability targets, not what the Equipment may be attached to (702.6c). It is what the filter says of a creature besides
+// its being one you control, which is set here: it says no card type and no controller.
+func EquipQuality(cost Cost, quality ObjectFilter) ActivatedAbility {
+	quality.Types, quality.Controller = NewTypeSet(CardTypeCreature), You()
 	return ActivatedAbility{
 		Cost:         cost,
 		Keyword:      KeywordEquip,
 		SorcerySpeed: true,
-		Effect: On(TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature), Controller: You()}), func(ctx Ctx, targets []ObjectID) {
+		Effect: On(TargetPermanent(quality), func(ctx Ctx, targets []ObjectID) {
 			ctx.Attach(ctx.Source(), targets[0])
 		}),
 	}

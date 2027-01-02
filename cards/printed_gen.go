@@ -479,6 +479,7 @@ func generatedNames() []string {
 		"Hostage Taker",
 		"Howling Mine",
 		"Hugh, First of Many",
+		"Hulkbuster Armor",
 		"Hulking Raptor",
 		"Hull Breach",
 		"Hullbreaker Horror",
@@ -1073,6 +1074,7 @@ func generatedNames() []string {
 		"Unexpected Windfall",
 		"Unification",
 		"Unnatural Growth",
+		"Unstable Molecule Suit",
 		"Unwinding Clock",
 		"Utvara Hellkite",
 		"Valentin, Dean of the Vein",
@@ -4706,6 +4708,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Artifact spells you cast have replicate {2}{U}. (Whenever you cast an artifact spell, copy it for each time you paid its replicate cost. Each copy becomes a token.)"}, true
+	case "Hulkbuster Armor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hulkbuster Armor",
+			ManaCost:   model.ManaCost{Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature has base power and toughness 9/9 and has flying.\nEquip Hero {3}\nEquip {6}"}, true
 	case "Hulking Raptor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hulking Raptor",
@@ -9294,6 +9304,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 4}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "At the beginning of each combat, double the power and toughness of each creature you control until end of turn."}, true
+	case "Unstable Molecule Suit":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Unstable Molecule Suit",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +2/+2 and has indestructible.\nEquip commander {2}\nEquip {4}"}, true
 	case "Unwinding Clock":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Unwinding Clock",
@@ -13221,6 +13238,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Hugh, First of Many"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
+		}, true
+	case "Hulkbuster Armor":
+		return printed{
+			Name: "Hulkbuster Armor", Layout: "normal",
+			Faces:     []string{"Hulkbuster Armor"},
+			ManaValue: 4,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Hulking Raptor":
 		return printed{
@@ -17517,6 +17541,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Double"},
+		}, true
+	case "Unstable Molecule Suit":
+		return printed{
+			Name: "Unstable Molecule Suit", Layout: "normal",
+			Faces:     []string{"Unstable Molecule Suit"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Unwinding Clock":
 		return printed{
