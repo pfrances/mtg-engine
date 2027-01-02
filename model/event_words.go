@@ -91,6 +91,14 @@ type SpellCast struct {
 	Spell ObjectID
 }
 
+// CardPlayed is a player having played a card: cast it as a spell, as it became cast (601.2i), or played it as a land (305.1, 701.18b). A copy of a card
+// is no card (707.12).
+type CardPlayed struct {
+	Player PlayerID
+	Card   ObjectID // the spell or the land it became
+	From   Zone
+}
+
 // Proliferated is a player having proliferated (701.34a), whatever they chose.
 type Proliferated struct {
 	Player PlayerID
@@ -276,6 +284,7 @@ const (
 	eventKindLostLife
 	eventKindCycled
 	eventKindTokenCreated
+	eventKindCardPlayed
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -286,6 +295,7 @@ func (EnteredZone) kind() EventKinds      { return eventKindEnteredZone }
 func (DamageDealt) kind() EventKinds      { return eventKindDamageDealt }
 func (BecameTarget) kind() EventKinds     { return eventKindBecameTarget }
 func (SpellCast) kind() EventKinds        { return eventKindSpellCast }
+func (CardPlayed) kind() EventKinds       { return eventKindCardPlayed }
 func (Proliferated) kind() EventKinds     { return eventKindProliferated }
 func (Connived) kind() EventKinds         { return eventKindConnived }
 func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }

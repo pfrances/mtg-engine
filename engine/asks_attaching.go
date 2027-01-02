@@ -6,7 +6,7 @@ import (
 	"mtg-engine/model"
 )
 
-func (g *asks) AttachingAsItEnters(m objects.ZoneChange) (attachTo model.ObjectID, left model.LeftZone, enters bool) {
+func (g *asks) AttachingAsItEnters(m objects.ZoneChange) (attachTo model.Recipient, left model.LeftZone, enters bool) {
 	left, enters = attaching.AsItEnters(&g.world, g, &m)
 	return m.AttachTo, left, enters
 }
@@ -15,7 +15,7 @@ func (g *asks) Bestowed(id model.ObjectID) bool {
 	return attaching.Bestowed(&g.world, id)
 }
 
-func (g *asks) EnterAttached(id, to model.ObjectID) {
+func (g *asks) EnterAttached(id model.ObjectID, to model.Recipient) {
 	attaching.EnterAttached(&g.world, g, id, to)
 }
 

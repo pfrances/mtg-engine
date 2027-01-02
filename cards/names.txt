@@ -42,6 +42,7 @@ Archangel Avacyn
 Archangel of Tithes
 Archfiend of Despair
 Archmage's Charm
+Archnemesis
 Archon of Cruelty
 Ardenvale Tactician
 Ares, God of War
@@ -328,6 +329,7 @@ Explore
 Expressive Iteration
 Exquisite Blood
 Exsanguinate
+Extract Power
 Extraction Integrant
 Ezri Dax, Newly Joined
 Ezuri's Predation
@@ -550,6 +552,7 @@ Kimoyo Beads
 Kindred Discovery
 Kindred Dominance
 King Solomon's Frogs
+Klaw, Master of Sound
 Knight Luminary
 Kodama's Reach
 Koloth, Tribble Hunter
@@ -833,6 +836,7 @@ Sai, Master Thopterist
 Sam Kirk, Xenoanthropologist
 Sarkhan, Dragon Ascendant
 Satyr Wayfinder
+Scarlet Witch, Chaotic Avenger
 Scattered Groves
 Scavenger Grounds
 Scavenging Ooze

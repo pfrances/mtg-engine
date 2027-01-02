@@ -23,7 +23,10 @@ func (r *Resolving) resolveAura(w *world.State, g Asks, id model.ObjectID) bool 
 		return false
 	}
 	m := asPermanent(w, id)
-	m.AttachTo = w.Objects.Object(id).Cast().Targets[0][0].Object
+	m.AttachTo = model.RecipientObject(w.Objects.Object(id).Cast().Targets[0][0].Object)
+	if w.Characteristics(id).EnchantPlayer != nil {
+		m.AttachTo = model.RecipientPlayer(w.Objects.Object(id).Cast().Targets[0][0].Player)
+	}
 	g.Move(m)
 	return true
 }

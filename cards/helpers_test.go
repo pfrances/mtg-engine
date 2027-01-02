@@ -144,6 +144,16 @@ func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
 	mustResolveStack(t, g)
 }
 
+// mustConnectWithFirst attacks player 1 with the first permanent, unblocked, and resolves what its combat damage triggers.
+func mustConnectWithFirst(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	mustAttackWithFirstAndResolve(t, g)
+	passRound(g) // declare attackers
+	passRound(g) // declare blockers
+	mustResolveStack(t, g)
+}
+
 // passRound has every player still in the game pass priority once.
 func passRound(g *engine.Game) {
 	for p := range model.PlayerID(g.PlayerCount()) {
@@ -441,4 +451,27 @@ func wantStunCounters(t *testing.T, g *engine.Game, id model.ObjectID, want int)
 	if got := o.Counters.Of(model.CounterKindStun); got != want {
 		t.Errorf("stun counters on object %d = %d, want %d", id, got, want)
 	}
+}
+
+// seenName is the name the player sees on the exiled card of the owner, "" for a card they can't look at.
+func seenName(g *engine.Game, player, owner model.PlayerID) string {
+	for _, id := range g.Exile() {
+		if o, ok := g.ViewOf(player).Object(id); ok && o.Owner == owner {
+			return o.Name
+		}
+	}
+	return ""
+}
+
+// mustExiledOf is the exiled card of the owner.
+func mustExiledOf(t *testing.T, g *engine.Game, owner model.PlayerID) model.ObjectID {
+	t.Helper()
+
+	for _, id := range g.Exile() {
+		if mustObject(t, g, id).Owner == owner {
+			return id
+		}
+	}
+	t.Fatalf("Exile() holds no card of player %d", owner)
+	return 0
 }

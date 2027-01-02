@@ -408,7 +408,7 @@ func putPermanent(g *Game, permanent Permanent) error {
 	}
 	g.world.Objects.SetTapped(id, permanent.Tapped)
 	g.world.Objects.MarkDamage(id, permanent.Damage)
-	g.world.Objects.SetAttachedTo(id, permanent.AttachedTo) // its timestamp, after its host's, is that of its attachment (613.7e)
+	g.world.Objects.SetAttachedTo(id, model.RecipientObject(permanent.AttachedTo)) // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
 }
 

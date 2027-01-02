@@ -22,8 +22,8 @@ import (
 // entering is how what enters is settled before it moves, and what it then gets (303.4f, 614.12, 122.6).
 type entering interface {
 	// AttachingAsItEnters settles what the object enters attached to (303.4f-h), and returns it, what happened to an Aura that doesn't enter, and whether it does.
-	AttachingAsItEnters(m objects.ZoneChange) (attachTo model.ObjectID, left model.LeftZone, enters bool)
-	EnterAttached(id, to model.ObjectID) // to what AttachingAsItEnters settled
+	AttachingAsItEnters(m objects.ZoneChange) (attachTo model.Recipient, left model.LeftZone, enters bool)
+	EnterAttached(id model.ObjectID, to model.Recipient) // to what AttachingAsItEnters settled
 	// CountersItEntersWith returns those the object, which would enter in the state st, its controller having paid life for that many Phyrexian mana symbols of its cost,
 	// enters with, c being those the replacement effects of its entering gave it.
 	CountersItEntersWith(id model.ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters
@@ -442,7 +442,7 @@ func performZoneChange(w *world.State, g Asks, s settledZoneChange) model.LeftZo
 	}
 	if to == model.ZoneBattlefield {
 		g.PutEntersWith(m.Enters.Controller, moved, s.counters)
-		if m.AttachTo != 0 {
+		if m.AttachTo != (model.Recipient{}) {
 			g.EnterAttached(moved, m.AttachTo) // 303.4b, 701.3a. It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 		}
 	}

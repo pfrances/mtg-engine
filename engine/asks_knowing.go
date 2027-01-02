@@ -16,6 +16,10 @@ func (g *asks) Reordered(id model.ObjectID) model.ObjectID { return g.knowledge.
 
 func (g *asks) Look(p model.PlayerID, ids []model.ObjectID) { g.knowledge.Look(p, ids) }
 
+func (g *asks) MayLookAt(p model.PlayerID, id model.ObjectID) bool {
+	return g.knowledge.MayLookInExile(p, id)
+}
+
 func (g *asks) PutInRandomOrder(cards []model.ObjectID) { g.knowledge.PutInRandomOrder(cards) }
 
 func (g *asks) Shuffled(p model.PlayerID) { g.knowledge.Shuffled(&g.world, p) }

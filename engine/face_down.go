@@ -50,21 +50,11 @@ func (r *resolution) Manifest(p model.PlayerID) {
 	})
 }
 
-// MayPlayWithoutPaying has you play the card, casting it (608.2g) or playing it as a land (305.1), if you choose to and can. A face-down card is turned face up
-// just before, and turned down again if you don't play it (406.3a).
+// MayPlayWithoutPaying has you play the card, casting it (608.2g) or playing it as a land (305.1), if you choose to and can. A card face down in exile is one
+// only who may look at it can play (406.3b).
 func (r *resolution) MayPlayWithoutPaying(id model.ObjectID) bool {
 	if r.over || !r.g.world.Objects.Exists(id) || r.g.world.Objects.IsAbility(id) {
 		return false
 	}
-	down := r.g.world.Objects.Object(id).Facing == layers.ExiledFaceDown
-	if down {
-		r.turn(id, layers.FaceUp)
-	}
-	if r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}) || special.PlayByInstruction(&r.g.world, (*asks)(r.g), r.you, id) {
-		return true
-	}
-	if down {
-		r.turn(id, layers.ExiledFaceDown)
-	}
-	return false
+	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}) || special.PlayByInstruction(&r.g.world, (*asks)(r.g), r.you, id)
 }

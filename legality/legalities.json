@@ -439,6 +439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Archnemesis": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Archon of Cruelty": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3299,6 +3309,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Extract Power": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Extraction Integrant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5510,6 +5530,16 @@
 		"vintage": "legal"
 	},
 	"King Solomon's Frogs": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Klaw, Master of Sound": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -8345,6 +8375,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Scarlet Witch, Chaotic Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

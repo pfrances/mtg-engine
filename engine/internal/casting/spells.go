@@ -33,6 +33,9 @@ func (c *Casting) CanBegin(w *world.State, g Asks, p model.PlayerID, id model.Ob
 // canBegin returns what the player may begin to cast the card as (601.3): every candidate that passes stages 1 to 3 for some value of X, with those values;
 // err is why, from the stage furthest along, if none does.
 func (c *Casting) canBegin(w *world.State, g Asks, cc *castCtx) (candidates []candidate, err error) {
+	if HiddenFrom(w, g, cc.p, cc.id) {
+		return nil, refused(spellcast.StagePermission, ErrNoPermission)
+	}
 	if len(c.spellForms(w, cc)) == 0 {
 		return nil, refused(spellcast.StageProhibition, ErrCantCastLand) // 305.9: it is a land in every form it could be cast in
 	}
@@ -77,7 +80,7 @@ func (c *Casting) Cost(w *world.State, g Asks, p model.PlayerID, id model.Object
 // if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
 func (c *Casting) Perform(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, proposal spellcast.Proposal) error {
 	var announced spellcast.Announced
-	if g.HasPriority(p) && w.Objects.Exists(id) {
+	if g.HasPriority(p) && w.Objects.Exists(id) && !HiddenFrom(w, g, p, id) {
 		cc := newCastCtx(p, id)
 		if begun, _, _ := c.matching(w, g, cc, proposal, 0); len(begun) > 0 {
 			announced, _ = c.ask(w, g, announcement{cc: cc, cand: begun[0], proposal: proposal, about: id}) // with too few modes to choose from, the cast says why
@@ -191,6 +194,9 @@ func (c *Casting) Cast(w *world.State, g Asks, p model.PlayerID, id model.Object
 func (c *Casting) propose(w *world.State, g Asks, cc *castCtx, proposal spellcast.Proposal, announced spellcast.Announced) (candidate, spellcast.Announced, error) {
 	if announced.X < 0 {
 		return candidate{}, spellcast.Announced{}, refused(spellcast.StageCost, rules.ErrIllegalX) // 107.1b, 107.3a
+	}
+	if HiddenFrom(w, g, cc.p, cc.id) {
+		return candidate{}, spellcast.Announced{}, refused(spellcast.StagePermission, ErrNoPermission)
 	}
 	way := c.wayOf(w, cc, proposal)
 	if c.castAs(w, cc, spellcast.Way{Form: way.Form}).Types.Has(model.CardTypeLand) {
@@ -353,7 +359,10 @@ func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate
 		g.UseUp(e) // 611.2f
 	}
 	w.Record(model.SpellCast{Spell: spell}, g) // 601.2i
-	g.RetainPriority()                         // 117.3c; as another spell or ability resolves, it gives none (608.2g)
+	if !w.Objects.IsCopy(spell) {
+		w.Record(model.CardPlayed{Player: p, Card: spell, From: cand.Way.From}, g) // 701.18b
+	}
+	g.RetainPriority() // 117.3c; as another spell or ability resolves, it gives none (608.2g)
 	return spell
 }
 
@@ -366,7 +375,7 @@ func (c *Casting) canAffordCast(w *world.State, cc *castCtx, cand candidate, tot
 // Options lists what can be chosen for the card a player would cast that way (601.2b-d).
 func (c *Casting) Options(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, proposal spellcast.Proposal, announced spellcast.Announced,
 ) choices.Options {
-	if !w.Objects.Exists(id) || w.Objects.IsAbility(id) {
+	if !w.Objects.Exists(id) || w.Objects.IsAbility(id) || HiddenFrom(w, g, p, id) {
 		return choices.Options{}
 	}
 	cc := newCastCtx(p, id)

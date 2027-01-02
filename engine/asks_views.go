@@ -59,6 +59,10 @@ func (v *attachingView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
 	return (*view)(v).matches(f, id)
 }
 
+func (g *asks) ViewOfAttachment(source model.ObjectID, st layers.ObjectState) model.View {
+	return (*Game)(g).viewAs(source, st, st.Controller, 0)
+}
+
 func (g *asks) ViewToAttach(source model.ObjectID, st layers.ObjectState) layers.Matcher {
 	return (*attachingView)((*Game)(g).viewAs(source, st, st.Controller, 0))
 }

@@ -188,3 +188,30 @@ func mustActivateBridge(t *testing.T, g *engine.Game) {
 
 	mustActivateHideaway(t, g, "Mosswort Bridge")
 }
+
+// TestMosswortBridgeCastsTheCardWithItsAdditionalCost checks 406.3a: Thrill of Possibility, cast from face down in exile, still has you discard a card.
+func TestMosswortBridgeCastsTheCardWithItsAdditionalCost(t *testing.T) {
+	t.Parallel()
+
+	g := mustHideAway(t, nil, "Thrill of Possibility", "Colossal Dreadmaw", "Colossal Dreadmaw")
+	before := len(g.Hand(0))
+
+	mustActivateBridge(t, g)
+
+	if got := len(g.Hand(0)) - before; before < 1 || got != 1 || len(g.Exile()) != 0 {
+		t.Errorf("hand of %d changed by %+d with %d cards exiled, want one discarded, two drawn and none exiled", before, got, len(g.Exile()))
+	}
+}
+
+// TestMosswortBridgeCantCastACardThatProhibitsIt checks 406.3a and 601.3: Serra Avenger can't be cast before your fourth turn, from face down in exile either.
+func TestMosswortBridgeCantCastACardThatProhibitsIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustHideAway(t, nil, "Serra Avenger", "Colossal Dreadmaw", "Colossal Dreadmaw")
+
+	mustActivateBridge(t, g)
+
+	if got := len(g.Exile()); got != 1 {
+		t.Errorf("len(Exile()) = %d, want Serra Avenger still there", got)
+	}
+}

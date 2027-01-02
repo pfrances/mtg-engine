@@ -24,6 +24,7 @@ func (k *Knowledge) noteControllers(w *world.State) {
 	for _, e := range k.granted {
 		if w.Objects.Permanent(e.source) != nil && w.Objects.Object(e.card).Facing == layers.ExiledFaceDown {
 			k.learn(w.Controller(e.source), e.card)
+			k.allow(w.Controller(e.source), e.card)
 		}
 	}
 }

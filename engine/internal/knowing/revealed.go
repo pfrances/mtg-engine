@@ -119,10 +119,13 @@ func (k *Knowledge) topRevealed(w *world.State, p model.PlayerID) model.ObjectID
 }
 
 // rename has what the players know of the card be of the new object it became where it is.
-func (k *Knowledge) rename(was, now model.ObjectID) {
-	for i := range k.known {
-		if k.known[i].card == was {
-			k.known[i].card = now
+func (k *Knowledge) rename(was, now model.ObjectID) { rename(k.known, was, now) }
+
+// rename has the entries of the card, was, be of the object now.
+func rename(entries []known, was, now model.ObjectID) {
+	for i := range entries {
+		if entries[i].card == was {
+			entries[i].card = now
 		}
 	}
 }

@@ -5,6 +5,12 @@ import "errors"
 // EnchantCreature returns "Enchant creature" (702.5a): what an Aura with it can target and enchant.
 func EnchantCreature() *ObjectFilter { return &ObjectFilter{Types: NewTypeSet(CardTypeCreature)} }
 
+// EnchantOpponent returns "Enchant opponent" (702.5d): an Aura with it targets and enchants a player other than its controller.
+func EnchantOpponent() *PlayerFilter {
+	f := AnOpponent()
+	return &f
+}
+
 // Equip returns "Equip [cost]" (702.6a): "[Cost]: Attach this permanent to target creature you control. Activate only as a sorcery."
 // Whose creature it is matters only as the ability is activated and as it resolves (301.5b).
 func Equip(cost Cost) ActivatedAbility { return EquipQuality(cost, ObjectFilter{}) }
@@ -33,9 +39,13 @@ func Bestow(cost Cost) AlternativeCost {
 	return a
 }
 
-// checkAura returns why the card isn't an Aura the rules know, if it isn't: an Aura has an enchant ability (303.4a), and only an Aura has one.
+// checkAura returns why the card isn't an Aura the rules know, if it isn't: an Aura has one enchant ability, of permanents or of players (303.4a, 702.5d), and only
+// an Aura has one.
 func (v *CopiableValues) checkAura() error {
-	if v.Subtypes.Has(SubtypeAura) != (v.Enchant != nil) {
+	if v.Enchant != nil && v.EnchantPlayer != nil {
+		return errors.New("an Aura that enchants both permanents and players") // 702.5c: it can enchant only what matches all of its enchant abilities
+	}
+	if v.Subtypes.Has(SubtypeAura) != (v.Enchant != nil || v.EnchantPlayer != nil) {
 		return errors.New("an Aura without an enchant ability, or an enchant ability on what isn't an Aura") // 303.4a, 702.5a
 	}
 	return nil

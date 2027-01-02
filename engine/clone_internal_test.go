@@ -182,6 +182,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	knowing.knowledge.Reveal(&knowing.world, knowing.Library(0))
 	knowing.knowledge.LetControllerLook(knowing.Library(0)[0], 0)
 	chooser.compare(knowing, "a player knows cards of a library")
+	exiled := zonechange.Move(&knowing.world, (*asks)(knowing), objects.ZoneChange{ID: knowing.Library(0)[0], Enters: layers.ObjectState{Zone: model.ZoneExile}})
+	knowing.knowledge.TurnedFaceDown(&knowing.world, (*asks)(knowing), exiled.Became, model.ZoneLibrary)
+	chooser.compare(knowing, "a player may look at a card in exile")
 	PutOntoBattlefield(knowing, 0, "Garruk's Horde")
 	chooser.compare(knowing, "an effect reveals the top card of a library")
 

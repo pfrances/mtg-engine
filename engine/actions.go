@@ -76,7 +76,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	affords := paying.AffordingWith(&g.world, (*asks)(g), p, allows)                          // each offer counts on the same mana to be paid (601.2g)
 	listing := g.casting.List(&g.world, p, effects)                                           // the lands each card may be played as and the spells it may be cast as share what they read of it
 	if g.world.CanActAtSorcerySpeed(p) && special.HasLandPlayLeft(&g.world, effects, p) {
-		g.casting.Lands(&g.world, listing, func(id model.ObjectID, face model.Form) {
+		g.casting.Lands(&g.world, (*asks)(g), listing, func(id model.ObjectID, face model.Form) {
 			actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
 		})
 	}

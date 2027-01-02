@@ -140,6 +140,21 @@ func (s SomePlayers) recipient(v View, r Recipient) (Recipient, bool) {
 	return playerRecipient(s, v, r)
 }
 
+// EnchantedPlayer is "enchanted player" (303.4b, 303.4m): the player the source is attached to.
+func EnchantedPlayer() Players { return enchantedPlayer{} }
+
+type enchantedPlayer struct{}
+
+func (enchantedPlayer) player(v View, p PlayerID) (Recipient, bool) {
+	return RecipientPlayer(p), v.Object(v.Source()).AttachedPlayer.Is(p)
+}
+
+func (enchantedPlayer) check() error { return nil }
+
+func (e enchantedPlayer) recipient(v View, r Recipient) (Recipient, bool) {
+	return playerRecipient(e, v, r)
+}
+
 // playerRecipient is what the players say of the recipient: nothing of an object.
 func playerRecipient(s Players, v View, r Recipient) (Recipient, bool) {
 	if p, ok := r.Player(); ok {
@@ -378,6 +393,14 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 		c = c.TriggeringFrom(zones...)
 	}
 	return c
+}
+
+// Plays is "[players] play a card from [zone]": cast it from there, or play it as a land from there (701.18b).
+func Plays(who Players, from Zone) TriggerCondition[List[CardPlayed]] {
+	return occurrences(func(v View, e CardPlayed) (k key, _ CardPlayed, ok bool) {
+		k[0], ok = who.player(v, e.Player)
+		return k, e, ok && e.From == from
+	}, who)
 }
 
 // CastNth is "[players] cast their [n]th [spell] each turn" (603.2): "your first noncreature spell each turn" is CastNth(You(), 1, noncreature).

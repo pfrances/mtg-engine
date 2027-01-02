@@ -43,9 +43,11 @@ func TestObjectReadsTheCharacteristicsAsTheLayersMakeThemWithTheStatus(t *testin
 	}
 }
 
-// objectValues has cmp compare the values of [engine.Object] that hide their elements, its counters and its subtypes, by what they hold.
+// objectValues has cmp compare the values of [engine.Object] that hide their elements, its counters and its subtypes, by what they hold, and the player it is
+// attached to by its fields.
 func objectValues() cmp.Options {
 	return cmp.Options{
+		cmp.AllowUnexported(model.Recipient{}),
 		cmp.Transformer("counters", func(c model.Counters) map[model.CounterKind]int { return maps.Collect(c.All()) }),
 		cmp.Transformer("subtypes", func(l model.List[string]) []string { return slices.Collect(l.All) }),
 	}

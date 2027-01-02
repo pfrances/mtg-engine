@@ -23,7 +23,7 @@ type Tokens struct {
 // NewTokens returns the set of n tokens of the definition the player would create, which enter as how says.
 func NewTokens(def *cardtext.Entry, p model.PlayerID, n int, how model.Entering) Tokens {
 	attachTo, said := how.Attached.To()
-	move := objects.ZoneChange{Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: attachTo, AttachSaid: said}
+	move := objects.ZoneChange{Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: model.RecipientObject(attachTo), AttachSaid: said}
 	return Tokens{Def: def, Move: move, Count: n}
 }
 

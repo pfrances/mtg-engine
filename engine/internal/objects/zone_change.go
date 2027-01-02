@@ -42,8 +42,8 @@ type ZoneChange struct {
 	Counters model.Counters // it enters the battlefield with them, as the instruction says (122.6)
 	// SelfReplacement is the self-replacement effect of the spell or ability that moves it (614.15), which applies to this move before others (616.1a); nil for none.
 	SelfReplacement *replacement.Of[model.ProposedZoneChange]
-	AttachTo        model.ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0, unless AttachSaid, has the player of an Aura choose (303.4f)
-	// AttachSaid reports that the instruction says what it enters attached to, AttachTo, which is 0 for an object that is undefined: nobody chooses it then (303.4i).
+	AttachTo        model.Recipient // it enters the battlefield attached to that permanent or player, as an Aura spell resolving does (303.4b, 608.3c); nothing, unless AttachSaid, has the player of an Aura choose (303.4f)
+	// AttachSaid reports that the instruction says what it enters attached to, AttachTo, which is nothing for an object that is undefined: nobody chooses it then (303.4i).
 	AttachSaid bool
 	// Position is where in its owner's library it is put (401.4, 401.7).
 	Position model.LibraryPosition

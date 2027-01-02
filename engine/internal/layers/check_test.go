@@ -31,6 +31,7 @@ func TestSameCharacteristicsComparesEveryField(t *testing.T) {
 		"Colors":         func(c *layers.Characteristics) { c.Colors = model.NewColors(model.ColorGreen) },
 		"ColorIndicator": func(c *layers.Characteristics) { c.ColorIndicator = model.NewColors(model.ColorGreen) },
 		"Enchant":        func(c *layers.Characteristics) { c.Enchant = &model.ObjectFilter{} },
+		"EnchantPlayer":  func(c *layers.Characteristics) { c.EnchantPlayer = new(model.PlayerFilter) },
 	}
 	for _, f := range reflect.VisibleFields(reflect.TypeFor[layers.Characteristics]()) {
 		change, ok := changes[f.Name]

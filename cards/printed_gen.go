@@ -52,6 +52,7 @@ func generatedNames() []string {
 		"Archangel of Tithes",
 		"Archfiend of Despair",
 		"Archmage's Charm",
+		"Archnemesis",
 		"Archon of Cruelty",
 		"Ardenvale Tactician",
 		"Ares, God of War",
@@ -338,6 +339,7 @@ func generatedNames() []string {
 		"Expressive Iteration",
 		"Exquisite Blood",
 		"Exsanguinate",
+		"Extract Power",
 		"Extraction Integrant",
 		"Ezri Dax, Newly Joined",
 		"Ezuri's Predation",
@@ -560,6 +562,7 @@ func generatedNames() []string {
 		"Kindred Discovery",
 		"Kindred Dominance",
 		"King Solomon's Frogs",
+		"Klaw, Master of Sound",
 		"Knight Luminary",
 		"Kodama's Reach",
 		"Koloth, Tribble Hunter",
@@ -843,6 +846,7 @@ func generatedNames() []string {
 		"Sam Kirk, Xenoanthropologist",
 		"Sarkhan, Dragon Ascendant",
 		"Satyr Wayfinder",
+		"Scarlet Witch, Chaotic Avenger",
 		"Scattered Groves",
 		"Scavenger Grounds",
 		"Scavenging Ooze",
@@ -1522,6 +1526,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less."}, true
+	case "Archnemesis":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Archnemesis",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant opponent\nWhenever you attack enchanted player, that player loses 2 life. You draw a card and gain 2 life.\nWhenever a player attacks you, you may attach this Aura to that player."}, true
 	case "Archon of Cruelty":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Archon of Cruelty",
@@ -3662,6 +3673,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each opponent loses X life. You gain life equal to the life lost this way."}, true
+	case "Extract Power":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Extract Power",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Look at the top card of each player's library, then exile those cards face down. You may play them without paying their mana costs for as long as they remain exiled."}, true
 	case "Extraction Integrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Extraction Integrant",
@@ -5397,6 +5414,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Flash\nWhen King Solomon's Frogs enters, if you cast it, for each opponent, exile up to one target permanent that player controls with mana value 3 or greater. For each permanent exiled this way, its controller draws a card.\n{3}, {T}, Exile King Solomon's Frogs: You become the monarch."}, true
+	case "Klaw, Master of Sound":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Klaw, Master of Sound",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elemental", "Rogue", "Villain"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Deathtouch\nWhenever you play a card from exile, Klaw gains indestructible until end of turn.\nWhenever Klaw deals combat damage to a player, look at the top card of that player's library, then exile it face down. You may play it for as long as it remains exiled. Mana of any type can be spent to cast a spell this way."}, true
 	case "Knight Luminary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Knight Luminary",
@@ -7604,6 +7631,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "When this creature enters, reveal the top four cards of your library. You may put a land card from among them into your hand. Put the rest into your graveyard."}, true
+	case "Scarlet Witch, Chaotic Avenger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Scarlet Witch, Chaotic Avenger",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Mutant", "Warlock", "Hero"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Flying\nWhenever Scarlet Witch deals combat damage to a player, look at the top two cards of your library, then exile them face down. Then you may cast a Hero or noncreature spell from among cards exiled with Scarlet Witch without paying its mana cost."}, true
 	case "Scattered Groves":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Scattered Groves",
@@ -10486,6 +10523,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Archnemesis":
+		return printed{
+			Name: "Archnemesis", Layout: "normal",
+			Faces:         []string{"Archnemesis"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Enchant"},
+		}, true
 	case "Archon of Cruelty":
 		return printed{
 			Name: "Archon of Cruelty", Layout: "normal",
@@ -12535,6 +12580,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Extract Power":
+		return printed{
+			Name: "Extract Power", Layout: "normal",
+			Faces:         []string{"Extract Power"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Extraction Integrant":
 		return printed{
 			Name: "Extraction Integrant", Layout: "normal",
@@ -14138,6 +14190,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Klaw, Master of Sound":
+		return printed{
+			Name: "Klaw, Master of Sound", Layout: "normal",
+			Faces:         []string{"Klaw, Master of Sound"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Deathtouch"},
 		}, true
 	case "Knight Luminary":
 		return printed{
@@ -16175,6 +16235,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Satyr Wayfinder"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Scarlet Witch, Chaotic Avenger":
+		return printed{
+			Name: "Scarlet Witch, Chaotic Avenger", Layout: "normal",
+			Faces:         []string{"Scarlet Witch, Chaotic Avenger"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Scattered Groves":
 		return printed{
