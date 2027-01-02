@@ -20,7 +20,7 @@ func jailerStart(t *testing.T) *engine.Game {
 func mustTakeTheCrown(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	if w, _ := g.WaitsOn(); w.Player != 1 {
+	if w := g.WaitsOn(); w.Player != 1 {
 		mustPass(t, g, 0)
 	}
 	throne := mustPermanentNamed(t, g, 1, "Throne of the High City").ID
@@ -154,7 +154,7 @@ func TestPalaceJailerKeepsTheCreatureExiledAsTheMonarchStaysTheMonarch(t *testin
 		t.Fatalf("CastSpell(0, Palace Jailer) returned unexpected error: %v", err)
 	}
 	for range 4 { // the spell resolves, then the exile, the second of the two abilities
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	wantMonarch(t, g, 1)
 	wantExiled(t, g, "Grizzly Bears")

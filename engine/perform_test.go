@@ -274,7 +274,7 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 		if _, ok := engine.Waiting(g); !ok {
 			t.Fatal("the game waits for no choice")
 		}
-		if err := g.Choose(waitedOn(g), chosen); err != nil {
+		if err := g.Choose(g.WaitsOn().Player, chosen); err != nil {
 			t.Fatalf("Choose(%v) returned unexpected error: %v", chosen, err)
 		}
 	}
@@ -296,7 +296,7 @@ func TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft(t *testing.T) {
 	if was := g.SetChooser(chooser); was != engine.Chooser(engine.Declining{}) {
 		t.Errorf("SetChooser returned %v, want the chooser replaced", was)
 	}
-	if err := g.Choose(waitedOn(g), []int{1}); err != nil {
+	if err := g.Choose(g.WaitsOn().Player, []int{1}); err != nil {
 		t.Fatalf("Choose returned unexpected error: %v", err)
 	}
 
@@ -340,7 +340,7 @@ func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 		if _, ok := engine.Waiting(g); !ok {
 			break
 		}
-		if err := g.Choose(waitedOn(g), []int{0}); err != nil {
+		if err := g.Choose(g.WaitsOn().Player, []int{0}); err != nil {
 			t.Fatalf("Choose returned unexpected error: %v", err)
 		}
 	}

@@ -50,7 +50,7 @@ func resolve(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	for len(g.Stack()) > 0 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 }
 
@@ -79,16 +79,16 @@ func passTo(t *testing.T, g *engine.Game, turn int) {
 	t.Helper()
 
 	for g.Turn() < turn || g.Step() != model.StepPrecombatMain {
-		w, ok := g.WaitsOn()
+		w := g.WaitsOn()
 		switch {
-		case !ok || g.Turn() > turn:
+		case !g.Waits() || g.Turn() > turn:
 			t.Fatalf("turn %d, step %v, wait %+v, want the precombat main phase of turn %d", g.Turn(), g.Step(), w, turn)
 		case w.Kind == engine.WaitKindAttackers:
 			if err := g.DeclareAttackers(w.Player, nil); err != nil {
 				t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 			}
 		default:
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, w.Player)
 		}
 	}
 }
@@ -357,7 +357,7 @@ func TestATallyTellsTheFirstTurnAPlayerCastACardInTheirOwnTurns(t *testing.T) {
 	bolt(1, 0)
 	mustPass(t, g, 1) // player 0 has priority in player 1's turn
 	bolt(0, 1)
-	mustPass(t, g, waitedOn(g))
+	mustPass(t, g, g.WaitsOn().Player)
 	cast(t, g, 0, "Brainstorm", engine.CastChoices{})
 
 	players := tally.Players(g)

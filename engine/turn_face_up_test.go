@@ -161,7 +161,7 @@ func TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority(t *testing.T)
 		t.Fatalf("turnFaceUp(1, %d) returned unexpected error: %v", id, err)
 	}
 	for range g.PlayerCount() - 1 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	if who, ok := engine.PriorityPlayer(g); !ok || who != 0 || g.Step() != step {

@@ -460,7 +460,7 @@ func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 		}
 	}
 	for p, ok := engine.PriorityPlayer(g); ok && p != 0; p, ok = engine.PriorityPlayer(g) {
-		mustPass(b, g, waitedOn(g)) // the players before player 0 in turn order pass priority
+		mustPass(b, g, g.WaitsOn().Player) // the players before player 0 in turn order pass priority
 	}
 	benchActions(b, g)
 }

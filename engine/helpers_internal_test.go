@@ -16,9 +16,3 @@ func mustPass(tb testing.TB, g *Game, p model.PlayerID) {
 		tb.Fatalf("PassPriority(%d) on turn %d, %v returned unexpected error: %v", p, g.Turn(), g.Step(), err)
 	}
 }
-
-// waitedOn returns the player the game waits on; 0 once it is over.
-func waitedOn(g *Game) model.PlayerID {
-	w, _ := g.WaitsOn()
-	return w.Player
-}

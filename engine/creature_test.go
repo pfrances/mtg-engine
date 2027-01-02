@@ -65,7 +65,7 @@ func TestRule302_6_SummoningSickCreatureCantTapForMana(t *testing.T) {
 
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 	for range 3 { // players 1, 2 and 3 pass, so player 0 has priority
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if err := g.TapForMana(0, elves, engine.ManaChoice{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("TapForMana(0, Llanowar Elves) on player 1's turn error = %v, want %v", err, engine.ErrSummoningSick)

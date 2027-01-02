@@ -759,7 +759,7 @@ func TestRule702_19b_ChooseRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t
 		t.Fatalf("Waiting() = %+v, %t, want the division of combat damage", c, ok)
 	}
 
-	if err := g.Choose(waitedOn(g), []int{2, 2, 2, 2, 2, 2}); !errors.Is(err, engine.ErrIllegalChoice) {
+	if err := g.Choose(g.WaitsOn().Player, []int{2, 2, 2, 2, 2, 2}); !errors.Is(err, engine.ErrIllegalChoice) {
 		t.Errorf("Choose(all damage to the player) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
 	if _, ok := engine.Waiting(g); !ok {

@@ -568,7 +568,7 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 			break
 		}
 		purposes = append(purposes, c.Purpose.Action)
-		if err := g.Choose(waitedOn(g), []int{0}); err != nil {
+		if err := g.Choose(g.WaitsOn().Player, []int{0}); err != nil {
 			t.Fatalf("Choose([0]) returned unexpected error: %v", err)
 		}
 	}

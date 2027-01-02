@@ -167,7 +167,7 @@ func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
 	g := observedStrike(t, engine.Config{Observer: waited, Chooser: engine.Declining{}})
 
 	castStrike(t, g)
-	for w, _ := g.WaitsOn(); w.Kind == engine.WaitKindChoice; w, _ = g.WaitsOn() {
+	for w := g.WaitsOn(); w.Kind == engine.WaitKindChoice; w = g.WaitsOn() {
 		if got := len(waited.tellings); got != 1 {
 			t.Fatalf("observer was told %d times while the game waits, want only of the start", got)
 		}

@@ -193,7 +193,7 @@ func mustReselectWithSignpost(t *testing.T, g *engine.Game, p model.PlayerID) {
 	mustPass(t, g, 0)
 	mustCastWith(t, g, p, "Misleading Signpost", engine.CastChoices{}, U, U, U)
 	for len(g.Stack()) > below {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 }
 

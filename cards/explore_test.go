@@ -32,7 +32,7 @@ func TestExploreLetsYouPlayAnAdditionalLandThisTurnAndDrawsACard(t *testing.T) {
 		t.Errorf("lands played this turn = %d, want 2", got)
 	}
 	for g.Turn() < 5 || g.Step() != model.StepPrecombatMain {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if got := landsPlayedThisTurn(g); got != 1 {
 		t.Errorf("lands played on the next turn of its controller = %d, want 1", got)

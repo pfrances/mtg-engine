@@ -146,7 +146,7 @@ func actArbitrarily(tb testing.TB, g *engine.Game, r *rand.Rand) {
 		_ = g.TapForMana(p, permanents[r.IntN(len(permanents))], engine.ManaChoice{})
 		return
 	}
-	mustPass(tb, g, waitedOn(g))
+	mustPass(tb, g, g.WaitsOn().Player)
 }
 
 // TestGamesComeToTheSameHoweverTheirChoicesAreMade checks that games in which players do the same come to the same, whole, whether choices are made at once, replayable or not, or waited for,

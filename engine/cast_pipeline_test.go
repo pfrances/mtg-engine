@@ -132,7 +132,7 @@ func mustPassToPlayer(t *testing.T, g *engine.Game, p model.PlayerID) {
 		if who, ok := engine.PriorityPlayer(g); ok && who == p {
 			return
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	t.Fatalf("player %d never got priority", p)
 }
@@ -160,7 +160,7 @@ func endStep(t *testing.T, g *engine.Game) {
 
 	turn, step := g.Turn(), g.Step()
 	for g.Turn() == turn && g.Step() == step {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 }
 

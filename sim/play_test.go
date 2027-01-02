@@ -176,7 +176,7 @@ func TestPlayMakesTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn}, &stats); err != nil {
 		t.Fatalf("Play() returned unexpected error: %v", err)
 	}
-	w, _ := g.WaitsOn()
+	w := g.WaitsOn()
 	if g.Turn() != s.Turn+1 || w.Kind != engine.WaitKindPriority || stats.Choices != 1 {
 		t.Errorf("after Play() on turn %d, WaitsOn() = %+v with %d choices made, want a wait of kind priority on turn %d after 1 choice", g.Turn(), w, stats.Choices, s.Turn+1)
 	}

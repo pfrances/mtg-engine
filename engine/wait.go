@@ -27,27 +27,30 @@ type Wait struct {
 	Choice choices.Choice // for WaitKindChoice; the zero Choice otherwise
 }
 
-// WaitsOn returns what the game waits on; ok is false once the game is over (104.1).
+// Waits reports whether the game waits on a player, as it does until it is over (104.1).
+func (g *Game) Waits() bool { return !g.outcome.Over() }
+
+// WaitsOn returns what the game waits on, of whom; the zero Wait, of no kind, when it waits on nobody ([Game.Waits]).
 // A game waits on a choice its [Chooser] didn't make at once: nobody has priority until [Game.Choose] makes it. It waits on it too while the Chooser is making the choice, and in a clone made then.
 // The options and owners of [Wait.Choice] are the caller's own copies.
 // A player declares attackers (508.1) or blockers (509.1) before anyone receives priority in the step, the attacked players one at a time in APNAP order (802.4).
-func (g *Game) WaitsOn() (w Wait, ok bool) {
+func (g *Game) WaitsOn() Wait {
 	switch {
-	case g.outcome.Over():
-		return Wait{}, false
+	case !g.Waits():
+		return Wait{}
 	case g.waiting != nil:
 		c := copyOfChoice(*g.waiting)
-		return Wait{Kind: WaitKindChoice, Player: c.Player, Choice: c}, true
+		return Wait{Kind: WaitKindChoice, Player: c.Player, Choice: c}
 	}
 	if p, attackers, ok := g.combat.DeclaringPlayer(&g.world, (*asks)(g)); ok {
 		kind := WaitKindBlockers
 		if attackers {
 			kind = WaitKindAttackers
 		}
-		return Wait{Kind: kind, Player: p}, true
+		return Wait{Kind: kind, Player: p}
 	}
 	p, _ := priority.Holder(&g.world, (*asks)(g)) // a player has it in a game that goes on and waits on neither a choice nor a declaration
-	return Wait{Kind: WaitKindPriority, Player: p}, true
+	return Wait{Kind: WaitKindPriority, Player: p}
 }
 
 // copyOfChoice returns the choice with its options in memory of its own, for code outside the game to have.

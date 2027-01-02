@@ -90,12 +90,6 @@ func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
 	}
 }
 
-// waitedOn returns the player the game waits on; 0 once it is over.
-func waitedOn(g *engine.Game) model.PlayerID {
-	w, _ := g.WaitsOn()
-	return w.Player
-}
-
 // mustObject returns what Game.Object reads of the object, which the game has had.
 func mustObject(t *testing.T, g *engine.Game, id model.ObjectID) engine.Object {
 	t.Helper()

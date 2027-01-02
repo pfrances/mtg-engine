@@ -25,7 +25,7 @@ func TestSilverSurferHasTheTargetCreatureAttackThatPlayerUntilTheEndOfYourNextTu
 		t.Fatalf("DeclareAttackers(0, Silver Surfer) returned unexpected error: %v", err)
 	}
 	for g.Step() != model.StepPostcombatMain {
-		if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindBlockers {
+		if w := g.WaitsOn(); w.Kind == engine.WaitKindBlockers {
 			if err := g.DeclareBlockers(w.Player, nil); err != nil {
 				t.Fatalf("DeclareBlockers(%d, nothing) returned unexpected error: %v", w.Player, err)
 			}
@@ -59,7 +59,7 @@ func mustReachDeclareAttackersOfTurn(t *testing.T, g *engine.Game, turn int) {
 	t.Helper()
 
 	for range 200 {
-		switch w, _ := g.WaitsOn(); {
+		switch w := g.WaitsOn(); {
 		case w.Kind == engine.WaitKindAttackers && g.Turn() == turn:
 			return
 		case w.Kind == engine.WaitKindAttackers:

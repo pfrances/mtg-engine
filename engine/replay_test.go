@@ -109,8 +109,8 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 			t.Errorf("clone made in choice %d =\n%s, want the game as it was:\n%s", i, got, seen[i])
 		}
 		other := clone.Clone()
-		if err := clone.PassPriority(waitedOn(clone)); !errors.Is(err, engine.ErrActUnderWay) {
-			t.Errorf("PassPriority(%d) while the clone waits: error = %v, want %v", waitedOn(clone), err, engine.ErrActUnderWay)
+		if err := clone.PassPriority(clone.WaitsOn().Player); !errors.Is(err, engine.ErrActUnderWay) {
+			t.Errorf("PassPriority(%d) while the clone waits: error = %v, want %v", clone.WaitsOn().Player, err, engine.ErrActUnderWay)
 		}
 		given = i + 1 // what the chooser goes on choosing, to the clone
 		mustChoose(t, clone, picks[i]...)
@@ -162,7 +162,7 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 			t.Errorf("player %d has priority before choice %d, want nobody", p, i)
 		}
 		for _, illegal := range [][]int{{}, {len(c.Options)}, {0, 1, 0}} {
-			if err := g.Choose(waitedOn(g), illegal); !errors.Is(err, engine.ErrIllegalChoice) {
+			if err := g.Choose(g.WaitsOn().Player, illegal); !errors.Is(err, engine.ErrIllegalChoice) {
 				t.Errorf("Choose(%v) error = %v, want %v", illegal, err, engine.ErrIllegalChoice)
 			}
 		}
@@ -184,7 +184,7 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true once every choice is made")
 	}
-	if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+	if err := g.Choose(g.WaitsOn().Player, []int{0}); !errors.Is(err, engine.ErrNoChoice) {
 		t.Errorf("Choose() error = %v, want %v", err, engine.ErrNoChoice)
 	}
 	if got := summary(g); got != want {
@@ -278,7 +278,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true, want false")
 	}
-	if err := clone.Choose(waitedOn(clone), []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+	if err := clone.Choose(clone.WaitsOn().Player, []int{0}); !errors.Is(err, engine.ErrNoChoice) {
 		t.Errorf("Choose() in a clone made during a choice: error = %v, want %v", err, engine.ErrNoChoice)
 	}
 	mustCastWith(t, between, 0, "Gamble", engine.CastChoices{})
@@ -294,12 +294,12 @@ func TestGameTakesNoChoiceWhileItsChooserMakesOne(t *testing.T) {
 
 	g := newGamble(t, picker{pick: func(v engine.PlayerView, _ choices.Choice) []int {
 		g := engine.Referee(v)
-		if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+		if err := g.Choose(g.WaitsOn().Player, []int{0}); !errors.Is(err, engine.ErrNoChoice) {
 			t.Errorf("Choose() error = %v, want %v", err, engine.ErrNoChoice)
 		}
 		before := summary(g)
-		if err := g.PassPriority(waitedOn(g)); !errors.Is(err, engine.ErrActUnderWay) {
-			t.Errorf("PassPriority(%d) error = %v, want %v", waitedOn(g), err, engine.ErrActUnderWay)
+		if err := g.PassPriority(g.WaitsOn().Player); !errors.Is(err, engine.ErrActUnderWay) {
+			t.Errorf("PassPriority(%d) error = %v, want %v", g.WaitsOn().Player, err, engine.ErrActUnderWay)
 		}
 		if got := summary(g); got != before {
 			t.Errorf("the game became\n%s, want it as it was:\n%s", got, before)
@@ -789,7 +789,7 @@ func TestChooseSaysAnEffectIsntDeterministic(t *testing.T) {
 			mustCastWith(t, g, 0, "Fickle", engine.CastChoices{})
 			passAll(t, g)
 
-			if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNotDeterministic) {
+			if err := g.Choose(g.WaitsOn().Player, []int{0}); !errors.Is(err, engine.ErrNotDeterministic) {
 				t.Errorf("Choose() error = %v, want %v", err, engine.ErrNotDeterministic)
 			}
 			if _, ok := engine.Waiting(g); !ok {
@@ -840,7 +840,7 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 
 // actOnWait has the player the game waits on pass, or declare nothing. It returns the error, so that a goroutine can call it.
 func actOnWait(g *engine.Game) error {
-	w, _ := g.WaitsOn()
+	w := g.WaitsOn()
 	switch w.Kind {
 	case engine.WaitKindAttackers:
 		return g.DeclareAttackers(w.Player, nil)
@@ -864,7 +864,7 @@ func TestClonesGoOnConcurrently(t *testing.T) {
 	for i, game := range games {
 		all.Go(func() {
 			for _, chosen := range [][]int{{4}, {1}, {0}, {0, 1}, {1}} {
-				if err := game.Choose(waitedOn(game), chosen); err != nil {
+				if err := game.Choose(game.WaitsOn().Player, chosen); err != nil {
 					t.Errorf("Choose(%v) returned unexpected error: %v", chosen, err)
 				}
 			}

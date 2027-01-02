@@ -130,7 +130,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 		case g.world.Turn.Number() != turn:
 			return
 		default:
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, g.WaitsOn().Player)
 		}
 		if err != nil {
 			t.Fatalf("declaring nothing returned unexpected error: %v", err)

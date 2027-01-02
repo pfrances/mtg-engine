@@ -33,8 +33,8 @@ func TestFaultOutlivesAChoiceAndAClone(t *testing.T) {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
 	}
 	passUntilAChoice := func() {
-		for w, ok := g.WaitsOn(); ok && w.Kind == engine.WaitKindPriority && g.Turn() < 6; w, ok = g.WaitsOn() {
-			mustPass(t, g, waitedOn(g))
+		for g.WaitsOn().Kind == engine.WaitKindPriority && g.Turn() < 6 {
+			mustPass(t, g, g.WaitsOn().Player)
 		}
 	}
 	passUntilAChoice() // player 1's, on turn 4
@@ -46,7 +46,7 @@ func TestFaultOutlivesAChoiceAndAClone(t *testing.T) {
 		t.Errorf("Fault() of a clone = %v, want %v", got, fault)
 	}
 
-	if err := g.Choose(waitedOn(g), []int{0, 1, 2}); err != nil {
+	if err := g.Choose(g.WaitsOn().Player, []int{0, 1, 2}); err != nil {
 		t.Fatalf("Choose(three Forests) returned unexpected error: %v", err)
 	}
 	if got := g.Fault(); !errors.Is(got, fault) {

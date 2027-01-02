@@ -315,7 +315,7 @@ func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 		t.Errorf("Stack() = %v, want no ability of Hellrider", got)
 	}
 	for g.Step() == model.StepDeclareAttackers {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if got := g.Step(); got != model.StepEndOfCombat {
 		t.Errorf("Step() after the declare attackers step = %v, want %v", got, model.StepEndOfCombat)
@@ -366,7 +366,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 				t.Helper()
 				err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 				for _, ok := engine.Waiting(g); ok && err == nil; _, ok = engine.Waiting(g) {
-					err = g.Choose(waitedOn(g), picks[asked])
+					err = g.Choose(g.WaitsOn().Player, picks[asked])
 					asked++
 				}
 				return err

@@ -75,13 +75,13 @@ func mustStepsOfTheRestOfTheTurn(t *testing.T, g *engine.Game) []model.Step {
 	steps := []model.Step{g.Step()}
 	for range 200 {
 		var err error
-		switch w, _ := g.WaitsOn(); w.Kind {
+		switch w := g.WaitsOn(); w.Kind {
 		case engine.WaitKindAttackers:
 			err = g.DeclareAttackers(w.Player, nil)
 		case engine.WaitKindBlockers:
 			err = g.DeclareBlockers(w.Player, nil)
 		case engine.WaitKindPriority, engine.WaitKindChoice:
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, w.Player)
 		}
 		if err != nil {
 			t.Fatalf("declaring nothing: %v", err)

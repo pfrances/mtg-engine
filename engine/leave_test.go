@@ -22,7 +22,7 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 		t.Fatalf("PriorityPlayer() in the draw step after player 0 lost = %d, %t, want 1, true", got, ok)
 	}
 	for range 3 { // the three players left pass
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() after the three remaining players passed = %v, want %v", got, model.StepPrecombatMain)
@@ -70,10 +70,10 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Island", "Island")
 
 	for range 4 * 4 * 12 { // more than enough passes for players 1, 2 and 3 to reach their draw step
-		if _, ok := g.WaitsOn(); !ok {
+		if !g.Waits() {
 			break
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	winner, ok := g.Winner()

@@ -59,27 +59,28 @@ func newSimulation(seed uint64, stopAfter, rolloutEvery int) *simulation {
 }
 
 // play has the agent play the game until it ends, the turn is past stopAfter or the battlefield holds more than mostPermanents; a game that neither ends nor lets a player act is an error, in a clone as in the game.
-// It replies to what the game waits on ([engine.Game.WaitsOn]), one wait at a time, until the game has a fault, which it returns. The choices the act before led to are made before the game is left at a limit.
+// It replies to what the game waits on ([engine.Game.WaitsOn]), one wait at a time, while it waits ([engine.Game.Waits]) and has no fault; it returns the fault. The choices the act before led to are made before the game is left at a limit.
 func (s *simulation) play(g *engine.Game) error {
-	for w, ok := g.WaitsOn(); ok && g.Fault() == nil; w, ok = g.WaitsOn() {
-		if w.Kind == engine.WaitKindChoice {
+	for g.Waits() && g.Fault() == nil {
+		switch w := g.WaitsOn(); w.Kind {
+		case engine.WaitKindChoice:
 			if err := s.choose(g, w.Choice); err != nil {
 				return err
 			}
-			continue
-		}
-		if g.Turn() > s.stopAfter || s.crowded(g) {
-			return nil
-		}
-		if s.agent.beginTurn(g.Turn()) && s.rolloutEvery > 0 && g.Turn()%s.rolloutEvery == 0 {
-			if err := s.rollout(g); err != nil {
-				return err
+		case engine.WaitKindPriority, engine.WaitKindAttackers, engine.WaitKindBlockers:
+			if g.Turn() > s.stopAfter || s.crowded(g) {
+				return nil
 			}
+			if s.agent.beginTurn(g.Turn()) && s.rolloutEvery > 0 && g.Turn()%s.rolloutEvery == 0 {
+				if err := s.rollout(g); err != nil {
+					return err
+				}
+			}
+			if !s.agent.act(g, w) {
+				return stuck(g)
+			}
+			s.stats.Acts++
 		}
-		if !s.agent.act(g, w) {
-			return stuck(g)
-		}
-		s.stats.Acts++
 	}
 	if fault := g.Fault(); fault != nil {
 		return fmt.Errorf("playing on turn %d: %w", g.Turn(), fault)

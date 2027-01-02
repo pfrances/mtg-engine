@@ -338,7 +338,7 @@ func controlsTekuthalAfter(t *testing.T, spell tekuthalSpell, activated bool) bo
 		if p, ok := engine.PriorityPlayer(g.Game); ok && p == 0 {
 			break
 		}
-		mustPass(t, g.Game, waitedOn(g.Game)) // player 0 is the last to receive priority
+		mustPass(t, g.Game, g.Game.WaitsOn().Player) // player 0 is the last to receive priority
 	}
 	card := engine.PutInHand(g.Game, 0, spell.name)[0]
 

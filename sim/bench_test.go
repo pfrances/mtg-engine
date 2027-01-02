@@ -86,15 +86,15 @@ func BenchmarkActionsMidGame(b *testing.B) {
 			b.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
 		}
 		for range 100 {
-			if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindPriority && w.Player == g.ActivePlayer() && g.Step() == model.StepPrecombatMain {
+			if w := g.WaitsOn(); w.Kind == engine.WaitKindPriority && w.Player == g.ActivePlayer() && g.Step() == model.StepPrecombatMain {
 				break
 			}
-			mustPass(b, g, waitedOn(g))
-			if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindChoice {
+			mustPass(b, g, g.WaitsOn().Player)
+			if w := g.WaitsOn(); w.Kind == engine.WaitKindChoice {
 				b.Fatalf("seed %d: the game waits for a choice, which its default chooser makes at once", seed)
 			}
 		}
-		if w, _ := g.WaitsOn(); w.Kind != engine.WaitKindPriority || w.Player != g.ActivePlayer() || g.Step() != model.StepPrecombatMain {
+		if w := g.WaitsOn(); w.Kind != engine.WaitKindPriority || w.Player != g.ActivePlayer() || g.Step() != model.StepPrecombatMain {
 			b.Fatalf("seed %d: turn %d, step %v: the active player doesn't have priority in their precombat main phase", seed, g.Turn(), g.Step())
 		}
 		games = append(games, g)

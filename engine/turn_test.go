@@ -51,7 +51,7 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 		if got, ok := engine.PriorityPlayer(g); !ok || got != p {
 			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	if got := g.Step(); got != model.StepDraw {
@@ -76,7 +76,7 @@ func TestRule500_2_AStepDoesntEndAsTheStackBecomesEmpty(t *testing.T) {
 		if got := g.Step(); got != model.StepPrecombatMain {
 			t.Fatalf("Step() before player %d passed = %v, want %v", p, got, model.StepPrecombatMain)
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Errorf("Step() after all passed with the stack empty = %v, want %v", got, model.StepBeginningOfCombat)
@@ -118,7 +118,7 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 			mustPass(t, g, 0) // player 0
 			mustTapForMana(t, g, 1, engine.PutOntoBattlefield(g, 1, "Forest"))
 			for range 3 {
-				mustPass(t, g, waitedOn(g)) // players 1, 2 and 3
+				mustPass(t, g, g.WaitsOn().Player) // players 1, 2 and 3
 			}
 			_, err := g.PlayLand(0, inHand(t, g, 0, "Island"))
 			return err
@@ -130,7 +130,7 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			for range tc.actor {
-				mustPass(t, g, waitedOn(g))
+				mustPass(t, g, g.WaitsOn().Player)
 			}
 
 			if err := tc.act(t, g); err != nil {
@@ -142,7 +142,7 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 			}
 			stack := len(g.Stack())
 			for range 3 {
-				mustPass(t, g, waitedOn(g))
+				mustPass(t, g, g.WaitsOn().Player)
 			}
 			if got := len(g.Stack()); got != stack {
 				t.Errorf("len(Stack()) after three passes = %d, want %d: the fourth player hasn't passed since the action", got, stack)
@@ -217,7 +217,7 @@ func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *tes
 	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	mustPassUntil(t, g, 1, model.StepEnd)
 	for range 3 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1) // after the last check before cleanup
 
