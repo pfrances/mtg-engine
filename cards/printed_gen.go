@@ -364,6 +364,7 @@ func generatedNames() []string {
 		"First Family",
 		"Flame On!",
 		"Flawless Maneuver",
+		"Fleecemane Lion",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flooded Grove",
@@ -3814,6 +3815,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."}, true
+	case "Fleecemane Lion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Fleecemane Lion",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Cat"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "{3}{G}{W}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)\nAs long as this creature is monstrous, it has hexproof and indestructible."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -12430,6 +12440,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Flawless Maneuver"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Fleecemane Lion":
+		return printed{
+			Name: "Fleecemane Lion", Layout: "normal",
+			Faces:         []string{"Fleecemane Lion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+			Keywords:      []string{"Monstrosity"},
 		}, true
 	case "Fleet Captain Christopher Pike":
 		return printed{

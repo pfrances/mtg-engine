@@ -319,6 +319,9 @@ type Ctx interface {
 	// Explore has the permanent explore (701.44a): its controller reveals the top card of their library and puts it into their hand if it is a land, else puts
 	// a +1/+1 counter on the permanent and may put the card into their graveyard. A permanent that has left the battlefield explores as it last existed (701.44c).
 	Explore(id ObjectID)
+	// Monstrosity is "monstrosity n" of the permanent (701.37a): if it isn't monstrous, n +1/+1 counters are put on it, by you, and it becomes monstrous
+	// ([Object.Monstrous]). Nothing happens for one that is monstrous or has left the battlefield.
+	Monstrosity(n int, id ObjectID)
 	// Connive has each of the permanents connive n (701.50a, 701.50d): its controller draws n cards, discards n cards, then puts a +1/+1 counter on it for each nonland card
 	// discarded this way; 1 for "connives". Several connive one at a time, the first player in APNAP order who controls some choosing which next (701.50c).
 	// A permanent that has left the battlefield connives as it last existed (701.50b). Nothing happens for 0 (701.50e).

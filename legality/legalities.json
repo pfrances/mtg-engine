@@ -3559,6 +3559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fleecemane Lion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fleet Captain Christopher Pike": {
 		"commander": "legal",
 		"legacy": "legal",

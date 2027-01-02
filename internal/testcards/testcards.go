@@ -159,6 +159,7 @@ func All() []*model.OracleCard {
 		eerieInterference(),
 		serrasEmissary(),
 		unstableMoleculeSuit(),
+		fleecemaneLion(),
 	}
 }
 
@@ -2655,6 +2656,32 @@ func unstableMoleculeSuit() *model.OracleCard {
 			}},
 			model.EquipQuality(model.Cost{Mana: model.ManaCost{Generic: 2}}, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Commander }}),
 			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 4}}),
+		},
+	})
+}
+
+func fleecemaneLion() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Fleecemane Lion",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Cat"),
+		Power:     3,
+		Toughness: 3,
+		Oracle: "{3}{G}{W}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)" +
+			"\nAs long as this creature is monstrous, it has hexproof and indestructible.",
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost:   model.Cost{Mana: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}}},
+				Effect: model.Do(func(ctx model.Ctx) { ctx.Monstrosity(1, ctx.Source()) }),
+			},
+			model.Static{
+				Condition: func(v model.View) bool { return v.Object(v.Source()).Monstrous },
+				Effect: model.Continuous{
+					Objects: model.Matching{Filter: model.ObjectFilter{This: true}},
+					Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproof, model.KeywordIndestructible)}},
+				},
+			},
 		},
 	})
 }

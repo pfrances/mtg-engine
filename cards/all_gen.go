@@ -364,6 +364,7 @@ func All() []*model.OracleCard {
 		firstFamily(),
 		flameOn(),
 		flawlessManeuver(),
+		fleecemaneLion(),
 		fleetCaptainChristopherPike(),
 		fleshbagMarauder(),
 		floodedGrove(),

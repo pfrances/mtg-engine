@@ -322,7 +322,7 @@ func (t *Table) ObjectIn(id model.ObjectID, c *layers.Characteristics, st layers
 		Name: c.Name, ManaCost: c.Cost, Supertypes: c.Supertypes, Types: c.Types, Subtypes: c.Subtypes,
 		Keywords: c.Keywords, Restrictions: c.Restrictions, Colors: c.Colors, Power: c.Power, Toughness: c.Toughness, ColorIndicator: c.ColorIndicator,
 		ID: id, Kind: t.kind(id), Token: t.cards[o.card].token, Zone: SeenZone(st.Zone),
-		Owner: t.Owner(id), Controller: st.Controller, Counters: o.CountersIn(st), Tapped: o.tapped, X: o.cast.X, Warped: o.warped, DiscardedTurn: o.discardedTurn,
+		Owner: t.Owner(id), Controller: st.Controller, Counters: o.CountersIn(st), Tapped: o.tapped, Monstrous: o.monstrous, X: o.cast.X, Warped: o.warped, DiscardedTurn: o.discardedTurn,
 		AlternativeCost: o.cast.AlternativeCost, OptionalPaid: o.cast.OptionalPaid, ColorsSpent: o.cast.ColorsSpent, AttachedTo: o.AttachedTo, Form: st.Form, Chosen: st.Chosen, Commander: t.cards[o.card].commander,
 		CommandZoneCasts: t.cards[o.card].commandZoneCasts,
 	}
@@ -427,6 +427,12 @@ func (t *Table) ExertedIn(id model.ObjectID, turn int) bool { return t.byID[id].
 func (t *Table) SetExertedTurn(id model.ObjectID, turn int) {
 	t.byID[id].exertedTurn = turn
 }
+
+// Monstrous reports whether the permanent is monstrous (701.37b).
+func (t *Table) Monstrous(id model.ObjectID) bool { return t.byID[id].monstrous }
+
+// SetMonstrous gives the permanent the monstrous designation (701.37a).
+func (t *Table) SetMonstrous(id model.ObjectID) { t.byID[id].monstrous = true }
 
 // SetLoyaltyActivatedTurn notes the turn a loyalty ability of the permanent was last activated (606.3).
 func (t *Table) SetLoyaltyActivatedTurn(id model.ObjectID, turn int) {
