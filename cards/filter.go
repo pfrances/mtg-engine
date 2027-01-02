@@ -183,6 +183,11 @@ func controlledBy(p model.PlayerID, f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
+// among is what the filter says, "of those": one of the objects.
+func among(f model.ObjectFilter, those []model.ObjectID) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return slices.Contains(those, o.ID) })
+}
+
 // where is what the filter says, and the condition.
 func where(f model.ObjectFilter, condition func(model.View, model.Object) bool) model.ObjectFilter {
 	said := f.Where

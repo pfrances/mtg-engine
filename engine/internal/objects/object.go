@@ -48,11 +48,13 @@ func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
 
 // CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets,
 // division and X, the alternative cost paid and what was sacrificed, returned, discarded or chosen to pay, and the replacement effects that came with it as it was cast. It isn't read
-// by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
+// by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only who cast it and the costs paid (400.7d): its X is 0 (107.3m), and it has
 // no modes or targets; a copy of a spell copies the choices (707.10, [Object.CopiedCast]). Its slices are read-only once chosen, so shared by clones.
 type CastRecord struct {
 	// From is the zone the spell was cast from (601.2a); none for what isn't cast.
 	From model.Zone
+	// CastBy is who cast the spell (601.2a), which the permanent it becomes remembers (400.7d); nobody for what isn't cast.
+	CastBy model.Caster
 	// Modes are the modes chosen (601.2b, 603.3c), by index and in the order printed (700.2d), and Targets the targets chosen for each instance of the word
 	// "target" in them (601.2c, 603.3d), in order (115.1).
 	Modes   []int
@@ -170,11 +172,11 @@ type Object struct {
 // Cast returns what was chosen and paid as the object was cast, activated or put on the stack.
 func (o *Object) Cast() CastRecord { return o.cast }
 
-// CopiedCast returns the record a copy of the spell has (707.10): every choice and cost paid, but no mana, as none was spent on the copy, nor the zone it was cast from, the copy not being cast,
+// CopiedCast returns the record a copy of the spell has (707.10): every choice and cost paid, but no mana, as none was spent on the copy, nor the zone it was cast from or who cast it, the copy not being cast,
 // nor the replacement effects that came with the spell as it was cast, such as flashback's, which are no copiable values and apply to that spell alone.
 func (o *Object) CopiedCast() CastRecord {
 	r := o.cast
-	r.From, r.ColorsSpent, r.Replacements = 0, 0, nil
+	r.From, r.CastBy, r.ColorsSpent, r.Replacements = 0, 0, 0, nil
 	return r
 }
 

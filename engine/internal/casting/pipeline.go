@@ -203,8 +203,8 @@ func (cand *candidate) matches(way spellcast.Way, proposal spellcast.Proposal) b
 		(proposal.Via == spellcast.Permission{} || cand.Via == proposal.Via)
 }
 
-// candidateCosts is the cost of a candidate: its mana cost or alternative cost (118.9), as the card or the permission has it, paid with its additional cost (118.8, 118.9d),
-// but for the additional cost's mana, as the card's Cast changes its own cost alone ([Casting.ownCost]); or, as unpayable, why the engine can't have a spell pay the two
+// candidateCosts is the cost of a candidate: its mana cost or alternative cost (118.9), as the card or the permission has it, paid with its additional cost and the permission's (118.8, 118.9d),
+// but for their mana, as the card's Cast changes its own cost alone ([Casting.ownCost]); or, as unpayable, why the engine can't have a spell pay the two
 // together ([model.Cost.Plus]). ownHasX reports whether the mana cost or alternative cost has X (107.3b).
 type candidateCosts struct {
 	read      bool
@@ -255,11 +255,16 @@ func asThoughFlash(p model.PlayerID, cand candidate, def *cardtext.Face, c model
 		}
 	}
 	for i := range flash {
-		if r := &flash[i]; !r.Ref.OfOtherFace(c.Spell.Form) && r.View.You() == p && r.Mod.Spells(r.View, c) {
+		if coversAsThoughFlash(p, c, &flash[i]) {
 			return true
 		}
 	}
 	return false
+}
+
+// coversAsThoughFlash reports whether the rule in force lets p cast the spell as though it had flash (601.3b).
+func coversAsThoughFlash(p model.PlayerID, c model.Casting, r *rules.Rule[model.AsThoughFlash]) bool {
+	return !r.Ref.OfOtherFace(c.Spell.Form) && r.View.You() == p && r.Mod.Spells(r.View, c)
 }
 
 // forbidding is a prohibition in force whose filter covers the spell (stage 3), with the mana values it forbids: nil for every one.

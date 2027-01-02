@@ -97,7 +97,7 @@ func checkCharacteristics(c *Characteristics) error {
 }
 
 // checkSpellCosts returns why the costs of a spell of the face aren't ones it can pay, if they aren't: each additional cost, alone and with each constant alternative cost
-// of the card's own text ([CopiableValues].AlternativeCosts and its own permissions' costs), is one [Cost.Plus] puts together. [CastRules.Check] checks a permission's cost alone,
+// of the card's own text ([CopiableValues].AlternativeCosts and its own permissions' costs), is one [Cost.Plus] puts together, as is each with the additional cost of each own permission. [CastRules.Check] checks a permission's cost alone,
 // and a cost another effect computes is the engine's to check, as the spell is cast.
 func (v *CopiableValues) checkSpellCosts() error {
 	if len(v.AdditionalCostChoice) == 1 || len(v.AdditionalCostChoice) > 1 && v.AdditionalCost != (Cost{}) {
@@ -120,6 +120,11 @@ func (v *CopiableValues) checkSpellCosts() error {
 		additionals = []Cost{v.AdditionalCost}
 	}
 	for _, additional := range additionals {
+		for _, p := range v.Own.Permissions {
+			if _, err := additional.Plus(p.Additional); err != nil {
+				return err
+			}
+		}
 		alternatives := listed
 		if additional != (Cost{}) {
 			alternatives = slices.Concat(listed, permitted)
@@ -714,6 +719,9 @@ func (p CastPermission) checkCost() error {
 		if _, err := cost.Plus(Cost{}); err != nil {
 			return fmt.Errorf("a permission applying a cost: %w", err)
 		}
+	}
+	if _, err := p.Additional.Plus(Cost{}); err != nil {
+		return fmt.Errorf("a permission with an additional cost: %w", err)
 	}
 	if p.Instead.onlyIf != nil {
 		return errors.New("a permission applying a cost with a condition, which only a card's own alternative cost has") // 118.9

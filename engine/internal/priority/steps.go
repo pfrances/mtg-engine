@@ -106,6 +106,7 @@ func beginTurn(w *world.State, g Asks) {
 		w.Objects.PhaseInAfterLeft(q, next)              // 702.26n
 	}
 	g.EndEffectsAt(continuous.TurnBegins(next)) // 611.2a
+	g.EndUntilNextTurnAbilities(next)           // 611.2a
 }
 
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and, as the end of combat step ends (511.3) or as the step ends because

@@ -51,6 +51,8 @@ func durationOf(you model.PlayerID, turn int, d model.Duration) duration {
 		out.point, out.player = yourNextEndStep, you
 	case model.DurationPointThatPlayersNextTurn:
 		out.point, out.player = nextTurnOf, d.Player
+	case model.DurationPointEndOfThatPlayersNextTurn:
+		out.point, out.player, out.turn = endOfNextTurnOf, d.Player, turn
 	case model.DurationPointEndOfGame:
 	}
 	return out

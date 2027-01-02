@@ -305,7 +305,7 @@ func (a *agent) special(g table, p model.PlayerID, act engine.Action, done, refu
 }
 
 // cast has the player cast the card as the action says, and reports whether it was cast. Choices whose total cost the player can't pay, which the game refuses (601.2h),
-// are made again, chooseTries times in all, after which the player gives the spell up (#222). Any other refusal is counted, one for the mana of choices
+// are made again, chooseTries times in all, after which the player gives the spell up (#222). Any other refusal is counted, one for the cost of choices
 // [engine.PlayerView.CastCost] says they can pay for included (#134).
 func (a *agent) cast(g table, p model.PlayerID, act engine.Action) bool {
 	v := g.ViewOf(p)
@@ -317,7 +317,7 @@ func (a *agent) cast(g table, p model.PlayerID, act engine.Action) bool {
 			a.stats.Casts++
 			return true
 		}
-		if !errors.Is(err, engine.ErrNotEnoughMana) || n.payable(v) {
+		if !errors.Is(err, engine.ErrNotEnoughMana) && !errors.Is(err, engine.ErrIllegalPaid) || n.payable(v) {
 			a.refused(&a.stats.RefusedCasts, err)
 			break
 		}

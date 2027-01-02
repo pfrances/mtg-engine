@@ -95,20 +95,20 @@ func (c *Casting) payableNow(w *world.State, g Asks, cc *castCtx, cand candidate
 }
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
-// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
+// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the permission's, the optional ones paid, the commander tax;
+// plus the escalate cost of the modes chosen (702.120a);
 // plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 // It returns that spell too, which [Casting.payable] takes and the next call overwrites (106.6),
-// and the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
+// and the effects of resolutions that apply to the casting, which for a cost effect is whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
 func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model.Cost, *model.Object, appliedEffects) {
 	id := cand.id
 	casting := c.casting(w, cc, cand)
 	cc.spell = casting.Spell
 	def := spellFace(w, id, cand.Way)
-	_, base := c.ownCost(w, cc, cand, casting)
-	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
+	base, _ := c.withItsEscalate(w, cc, cand, casting) // [Casting.checkStages] refuses what it returns an error for
+	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana).Plus(cand.permission.Mod.Additional.Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(w, cc, cand.Way), cc.times)
-	base.Mana = withEscalate(base.Mana, def, cc.modes)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * w.Objects.CommandZoneCasts(id) // 903.8
 	}
@@ -121,6 +121,12 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 			if r.Ref.Origin == rules.OriginEffect {
 				fromResolutions.add(r.Ref.Effect)
 			}
+		}
+	}
+	for i := range in.flash {
+		// The next spell that a resolution's permission covers is the one it is for, whether or not it needs flash (611.2f).
+		if r := &in.flash[i]; r.Ref.Origin == rules.OriginEffect && coversAsThoughFlash(cc.p, casting.Casting, r) {
+			fromResolutions.add(r.Ref.Effect)
 		}
 	}
 	base.Mana = pricing.CountingX(base.Mana, cand.x)
@@ -137,6 +143,9 @@ func (*Casting) readCosts(w *world.State, cand *candidate, casting model.Announc
 	}
 	own := cand.alt.Cost(casting.Spell)
 	paid, unpayable := own.Plus(spellFace(w, cand.id, cand.Way).AdditionalPaid(cand.AdditionalChoice))
+	if unpayable == nil {
+		paid, unpayable = paid.Plus(cand.permission.Mod.Additional) // 118.8
+	}
 	paid.Mana = own.Mana
 	cand.costs = candidateCosts{read: true, paid: paid, ownHasX: own.HasX(), unpayable: unpayable}
 }
@@ -308,6 +317,9 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 	case cand.x > 0 && xIsZero(cand, casting):
 		return k, refused(spellcast.StageCost, rules.ErrIllegalX) // 107.3b
 	}
+	if _, err := c.withItsEscalate(w, cc, cand, casting); err != nil {
+		return k, refused(spellcast.StageCost, err) // 601.2h
+	}
 	k.forbids = forbiddingRules(in.prohibitions, casting.Casting)
 	return k, nil
 }
@@ -316,7 +328,7 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 // and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
 // they then receive priority (117.3c), but for a spell cast as another resolves, after which no player receives it (priority.Give, 608.2g).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
-// The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
+// The effects that applied to the casting are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
 func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate, announced spellcast.Announced, cost payment.Payment, applied appliedEffects) model.ObjectID {
@@ -325,7 +337,7 @@ func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate
 		w.Objects.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		From: cand.Way.From, Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
+		From: cand.Way.From, CastBy: model.CasterOf(p), Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForSpell(cand.alt.Replaces(), cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
 	c.declare(w, cc, cand, &record)
@@ -359,6 +371,7 @@ func (c *Casting) Options(w *world.State, g Asks, p model.PlayerID, id model.Obj
 	}
 	cc := newCastCtx(p, id)
 	ability := c.targetingAs(w, g, cc, proposal.Way, proposal.Optional)
+	cc.modes = announced.Modes // what they add to the total cost (702.120a)
 	o := g.TargetOptions(ability.Announcement(nil), id, c.castState(w, id, p, proposal.Way), p, announced.X)
 	if cand, ok := c.proposed(w, cc, proposal, announced); ok {
 		total, spell, _ := c.costToCast(w, cc, cand)

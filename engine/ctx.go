@@ -1179,6 +1179,13 @@ func (r *resolution) CreateDelayedTriggerThisCombat(a model.TriggeredAbility) {
 	r.g.triggers.CreateDelayedThisCombat(&r.g.world, (*asks)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
+func (r *resolution) CreateDelayedTriggerUntilYourNextTurn(a model.TriggeredAbility) {
+	if r.over {
+		return
+	}
+	r.g.triggers.CreateDelayedUntilNextTurn(&r.g.world, (*asks)(r.g), r.source, r.you, a) // 603.7d-e
+}
+
 func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.world.Objects.IsAbility(id) }
 
 // move moves those of the objects that can lets it to the zone of their owners, an ability ceasing to exist instead ([zonechange.MoveOrCease]).

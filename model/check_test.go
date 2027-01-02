@@ -1137,22 +1137,56 @@ func TestCheckRejectsAnAbilityThatTapsPermanentsWithoutSayingWhich(t *testing.T)
 	}
 }
 
-// TestCheckRejectsAnEscalateCostItCantAsk checks that escalate is on a spell of which several modes may be chosen, and asks mana alone (702.120a, 601.2b).
+// TestCheckRejectsAPermissionWhoseAdditionalCostCantBePaid checks that a permission's additional cost is one a spell can pay, with the card's own (118.8, 601.2b).
+func TestCheckRejectsAPermissionWhoseAdditionalCostCantBePaid(t *testing.T) {
+	t.Parallel()
+
+	discard := model.Cost{Discard: model.NamedCost{N: 1, Filter: new(model.ObjectFilter)}}
+	tests := []struct {
+		name       string
+		own        model.Cost
+		additional model.Cost
+		wantErr    bool
+	}{
+		{name: "discard", additional: discard},
+		{name: "tapping_itself", additional: model.Cost{Tap: true}, wantErr: true},
+		{name: "two_to_name", own: discard, additional: discard, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Instant(model.CopiableValues{
+				Name: "Card", AdditionalCost: tc.own, Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(nothing)}},
+				Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Additional: tc.additional}}},
+			})
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want an error: %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestCheckRejectsAnEscalateCostItCantAsk checks that escalate is on a spell of which several modes may be chosen, and asks mana or permanents to tap (702.120a, 601.2b).
 func TestCheckRejectsAnEscalateCostItCantAsk(t *testing.T) {
 	t.Parallel()
 
 	mode := model.NewMode("Do nothing.", model.Do(func(model.Ctx) {}))
-	green := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}
+	green := model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}}
+	tap := model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: new(model.ObjectFilter)}}
 	tests := []struct {
 		name    string
 		effect  model.Effect
-		cost    model.ManaCost
+		cost    model.Cost
 		wantErr bool
 	}{
 		{name: "modal", effect: model.Choose(1, 2, mode, mode), cost: green},
 		{name: "not_modal", effect: model.Do(func(model.Ctx) {}), cost: green, wantErr: true},
 		{name: "one_mode", effect: model.ChooseOne(mode, mode), cost: green, wantErr: true},
-		{name: "x", effect: model.Choose(1, 2, mode, mode), cost: model.ManaCost{X: 1}, wantErr: true},
+		{name: "x", effect: model.Choose(1, 2, mode, mode), cost: model.Cost{Mana: model.ManaCost{X: 1}}, wantErr: true},
+		{name: "tap", effect: model.Choose(1, 2, mode, mode), cost: tap},
+		{name: "tap_unsaid", effect: model.Choose(1, 2, mode, mode), cost: model.Cost{TapUntapped: model.NamedCost{N: 1}}, wantErr: true},
+		{name: "life", effect: model.Choose(1, 2, mode, mode), cost: model.Cost{Life: 2}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -209,6 +209,7 @@ const (
 	durationUntilItTriggers duration = iota // it triggers once
 	durationThisTurn                        // until the cleanup step (514.2)
 	durationThisCombat                      // until the combat phase ends (511.3)
+	durationUntilNextTurn                   // until the next turn of its controller begins (611.2a)
 )
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.
@@ -230,6 +231,8 @@ func (d *delayedTriggeredAbility) fingerprint(w writer) {
 		w.Text("thisTurn")
 	case durationThisCombat:
 		w.Text("thisCombat")
+	case durationUntilNextTurn:
+		w.Text("untilNextTurn")
 	case durationUntilItTriggers:
 	}
 	w.TriggeredAbility(&d.ability)

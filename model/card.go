@@ -49,8 +49,8 @@ type CopiableValues struct {
 	// AdditionalCostChoice are the additional costs of which its caster pays one, choosing which as they cast it (601.2b, 118.8): "discard a card or pay 3 life".
 	// A card with them has no AdditionalCost.
 	AdditionalCostChoice []Cost
-	// Escalate is its escalate cost, paid for each mode chosen beyond the first (702.120a); zero for what doesn't have escalate.
-	Escalate ManaCost
+	// Escalate is its escalate cost, paid for each mode chosen beyond the first (702.120a): mana, or untapped permanents to tap; zero for what doesn't have escalate.
+	Escalate Cost
 
 	isSpell bool // it is built as an instant or sorcery: the flag, not its Abilities, marks that, as [Permanent] keeps the SpellAbility of the values it is given
 }

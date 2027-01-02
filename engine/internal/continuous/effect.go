@@ -26,7 +26,7 @@ type effect struct {
 
 // canBeUsedUp reports whether the effect has nothing but rules of the kinds the engine uses up, which a [model.Duration] with Next needs: no code ends any other effect by [momentUsedUp]
 // but a shield, which the damage it prevents uses up ([Effects.ReduceShield]), and which is next by create, not by its Duration.
-//   - A cost effect is used up by the spell it applies to (611.2f).
+//   - A cost effect, and a [model.AsThoughFlash], is used up by the spell it applies to (611.2f).
 //   - A [model.DoesntUntap] is used up by an untap step if it is about [model.TheseObjects]. It is used up by the untap step of the controller of a permanent it covers, for the permanents that
 //     player controls, and each permanent's untap step then uses up its own part ([effect.restOf]); one with InYourUntapStep is used up by the untap step of the effect's "you", for all its
 //     permanents, whoever controls them (701.43b). Those of a [model.Matching] or of no scope are read as the rule applies, unlike the objects of a modification (611.2c),
@@ -37,9 +37,10 @@ func canBeUsedUp(c model.Continuous) bool {
 	}
 	for _, r := range c.Rules {
 		_, cost := r.Mod.(model.SpellCostEffect)
+		_, flash := r.Mod.(model.AsThoughFlash)
 		_, untap := r.Mod.(model.DoesntUntap)
 		_, these := r.Scope.(model.TheseObjects)
-		if !cost && (!untap || !these) {
+		if !cost && !flash && (!untap || !these) {
 			return false
 		}
 	}

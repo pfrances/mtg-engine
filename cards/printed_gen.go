@@ -186,6 +186,7 @@ func generatedNames() []string {
 		"Co-Option Adjutant",
 		"Coastal Peak",
 		"Cold-Blooded Crew",
+		"Collective Effort",
 		"Collective Override",
 		"Collective Resistance",
 		"Collective Unconscious",
@@ -279,6 +280,7 @@ func generatedNames() []string {
 		"Door to Nothingness",
 		"Dora Milaje Elite",
 		"Dr. Pulaski, Cynical Clinician",
+		"Dragon Man, Reformed Robot",
 		"Dragon Tempest",
 		"Dragon's Hoard",
 		"Dragonhawk, Fate's Tempest",
@@ -533,6 +535,7 @@ func generatedNames() []string {
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
 		"Kalitas, Traitor of Ghet",
+		"Kang Dynasty",
 		"Kang Prime",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
@@ -551,6 +554,7 @@ func generatedNames() []string {
 		"Kimoyo Beads",
 		"Kindred Discovery",
 		"Kindred Dominance",
+		"King Solomon's Frogs",
 		"Knight Luminary",
 		"Kodama's Reach",
 		"Koloth, Tribble Hunter",
@@ -755,6 +759,7 @@ func generatedNames() []string {
 		"Preordain",
 		"Professional Face-Breaker",
 		"Professor Hulk",
+		"Progenitor's Icon",
 		"Promise of Loyalty",
 		"Propaganda",
 		"Proteus Staff",
@@ -1144,6 +1149,7 @@ func generatedNames() []string {
 		"Whispersilk Cloak",
 		"White Sun's Twilight",
 		"Wight of Precinct Six",
+		"Willie Lumpkin, Postman",
 		"Windborn Muse",
 		"Windcrag Siege",
 		"Windfall",
@@ -2541,6 +2547,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "When this creature enters, put two +1/+1 counters on target creature.\nThis creature can't be blocked by creatures with power 2 or less.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)"}, true
+	case "Collective Effort":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Collective Effort",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Escalate—Tap an untapped creature you control. (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Destroy target creature with power 4 or greater.\n• Destroy target enchantment.\n• Put a +1/+1 counter on each creature target player controls."}, true
 	case "Collective Override":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Collective Override",
@@ -3222,6 +3234,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, you gain 4 life."}, true
+	case "Dragon Man, Reformed Robot":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Dragon Man, Reformed Robot",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dragon", "Robot"),
+			Toughness:  5,
+		}, Oracle: "Flying\nDragon Man's power is equal to the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard.\nYou may cast this card from your graveyard by discarding a card in addition to paying its other costs."}, true
 	case "Dragon Tempest":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dragon Tempest",
@@ -5163,6 +5184,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Lifelink\nIf a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.\n{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas."}, true
+	case "Kang Dynasty":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kang Dynasty",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — For each opponent, tap up to one target creature that player controls. Goad those creatures. Until your next turn, whenever any of those creatures deals combat damage to a player, draw a card.\nIII — Target creature you control gets +1/+1 until end of turn for each card in your hand and can't be blocked this turn."}, true
 	case "Kang Prime":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kang Prime",
@@ -5317,6 +5345,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Choose a creature type. Destroy all creatures that aren't of the chosen type."}, true
+	case "King Solomon's Frogs":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "King Solomon's Frogs",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Flash\nWhen King Solomon's Frogs enters, if you cast it, for each opponent, exile up to one target permanent that player controls with mana value 3 or greater. For each permanent exiled this way, its controller draws a card.\n{3}, {T}, Exile King Solomon's Frogs: You become the monarch."}, true
 	case "Knight Luminary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Knight Luminary",
@@ -6928,6 +6963,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      6,
 			Toughness:  6,
 		}, Oracle: "Trample\nWhenever Professor Hulk deals combat damage to a player, draw that many cards."}, true
+	case "Progenitor's Icon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Progenitor's Icon",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a creature type.\n{T}: Add one mana of any color.\n{T}: The next spell of the chosen type you cast this turn can be cast as though it had flash."}, true
 	case "Promise of Loyalty":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Promise of Loyalty",
@@ -9869,6 +9910,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "This creature gets +1/+1 for each creature card in your opponents' graveyards."}, true
+	case "Willie Lumpkin, Postman":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Willie Lumpkin, Postman",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Citizen"),
+			Power:      1,
+			Toughness:  3,
+		}, Oracle: "Willie Lumpkin can't be blocked.\nWhenever Willie Lumpkin deals combat damage to an opponent, you draw a card and that player may draw a card. If they do, that player can't attack you or permanents you control during their next turn."}, true
 	case "Windborn Muse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Windborn Muse",
@@ -11314,6 +11365,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Landcycling", "Basic landcycling", "Typecycling", "Cycling"},
 		}, true
+	case "Collective Effort":
+		return printed{
+			Name: "Collective Effort", Layout: "normal",
+			Faces:         []string{"Collective Effort"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Escalate"},
+		}, true
 	case "Collective Override":
 		return printed{
 			Name: "Collective Override", Layout: "normal",
@@ -11978,6 +12037,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Dragon Man, Reformed Robot":
+		return printed{
+			Name: "Dragon Man, Reformed Robot", Layout: "normal",
+			Faces:         []string{"Dragon Man, Reformed Robot"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Dragon Tempest":
 		return printed{
@@ -13799,6 +13866,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Lifelink"},
 		}, true
+	case "Kang Dynasty":
+		return printed{
+			Name: "Kang Dynasty", Layout: "saga",
+			Faces:         []string{"Kang Dynasty"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Goad"},
+		}, true
 	case "Kang Prime":
 		return printed{
 			Name: "Kang Prime", Layout: "normal",
@@ -13932,6 +14007,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Kindred Dominance"},
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "King Solomon's Frogs":
+		return printed{
+			Name: "King Solomon's Frogs", Layout: "normal",
+			Faces:         []string{"King Solomon's Frogs"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flash"},
 		}, true
 	case "Knight Luminary":
 		return printed{
@@ -15407,6 +15490,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Trample"},
+		}, true
+	case "Progenitor's Icon":
+		return printed{
+			Name: "Progenitor's Icon", Layout: "normal",
+			Faces:     []string{"Progenitor's Icon"},
+			ManaValue: 3,
 		}, true
 	case "Promise of Loyalty":
 		return printed{
@@ -18201,6 +18290,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Wight of Precinct Six"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Willie Lumpkin, Postman":
+		return printed{
+			Name: "Willie Lumpkin, Postman", Layout: "normal",
+			Faces:         []string{"Willie Lumpkin, Postman"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "Windborn Muse":
 		return printed{

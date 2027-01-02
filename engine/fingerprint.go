@@ -1105,6 +1105,10 @@ func (w *writer) object(o *model.Object) {
 		w.num(int(o.OptionalPaid.Gift))
 		w.num(int(o.OptionalPaid.GiftTo))
 	}
+	if o.CastBy != 0 {
+		w.text("castBy")
+		w.num(int(o.CastBy))
+	}
 	if o.ColorsSpent != 0 {
 		w.text("spent")
 		w.num(int(o.ColorsSpent))

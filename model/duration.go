@@ -4,13 +4,14 @@ package model
 // "Your" in a point is the controller of what resolves.
 type Duration struct {
 	Point DurationPoint
-	// Player is the player whose turn DurationPointThatPlayersNextTurn says ([UntilNextTurnOf]).
+	// Player is the player whose turn DurationPointThatPlayersNextTurn and DurationPointEndOfThatPlayersNextTurn say ([UntilNextTurnOf], [UntilEndOfNextTurnOf]).
 	Player PlayerID
 	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
 	// and ends the moment it doesn't, for good. If it is false as the effect would begin, the effect begins only once it holds, later in the same resolution, and does nothing otherwise. nil for none.
 	Condition func(v View) bool
 	// Next reports whether the effect is for the next occurrence only of what its rules are about, and ends once that occurrence has used it, if its point doesn't end it first:
-	//   - the next spell its cost effect applies to ("the next spell you cast this turn costs {1} less", 611.2f);
+	//   - the next spell its cost effect applies to ("the next spell you cast this turn costs {1} less", 611.2f), or that its [AsThoughFlash] covers ("the next ... spell you cast this turn can be
+	//     cast as though it had flash"), whether or not that spell needed it;
 	//   - the next untap step in which it keeps a permanent from untapping, for a [DoesntUntap] about [TheseObjects], for each permanent apart. That step is the untap step of whoever controls
 	//     the permanent then ("their controller's next untap step"), which uses the effect up for that player's permanents alone. A [DoesntUntap] with InYourUntapStep is "your next untap step"
 	//     (exert, 701.43a): that of the effect's "you", which uses it up for all its permanents, whoever controls them (701.43b). It isn't "that player's" (Sleep), which fixes another
@@ -37,6 +38,12 @@ var (
 // UntilNextTurnOf is "Until that player's next turn", p being that player.
 func UntilNextTurnOf(p PlayerID) Duration {
 	return Duration{Point: DurationPointThatPlayersNextTurn, Player: p}
+}
+
+// UntilEndOfNextTurnOf is "until the end of that player's next turn", p being that player: "during their next turn", for what can only happen in a turn of theirs, as their
+// attacks.
+func UntilEndOfNextTurnOf(p PlayerID) Duration {
+	return Duration{Point: DurationPointEndOfThatPlayersNextTurn, Player: p}
 }
 
 // Next returns the duration of an effect for the next occurrence only of what it is about, within d: Next(UntilEndOfTurn) is "the next ... this turn".

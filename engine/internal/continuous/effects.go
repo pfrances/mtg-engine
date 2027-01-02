@@ -184,13 +184,13 @@ func (ce *Effects) Fingerprint(w writer) {
 //   - the Shield of its prevention effect ([model.PreventTheNext]) is what is left of its shield from then on, which the effect alone keeps, and the effect lasts until it is
 //     used up too (615.3, 615.7). A shield is the whole of its effect, so that nothing else ends with it: a shield beside a modification, a rule or another replacement
 //     effect, and a negative one, are mistakes in the card, which panic. A card needing a shield and something else creates each as its own effect;
-//   - a [model.Duration] with Next is for an effect that has cost effects, or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
+//   - a [model.Duration] with Next is for an effect that has cost effects, [model.AsThoughFlash], or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
 //     before its point does ([Effects.EndAt], momentUsedUp): any other is a mistake in the card too. A shield is next by create, not by its Duration.
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained (the layers' applyLayer), from then on (613.1f, 604.2).
 func (ce *Effects) Create(w creation, g Asks, source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
 	if until.Next && !canBeUsedUp(c) {
-		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, AsThoughFlash, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
 	if len(c.Mods) > 0 && c.Objects == nil {
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves

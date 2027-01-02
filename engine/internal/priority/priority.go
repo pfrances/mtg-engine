@@ -27,6 +27,7 @@ type turnBeginning interface {
 	ResetSpellsCast()                                            // 601.2i
 	ForgetHistory(ended model.PlayerID, lapsed []model.PlayerID) // the attacks made (508.6) and the combat damage dealt (510.2)
 	ForgetTurnPermanents()                                       // the permanents that entered and left this turn
+	EndUntilNextTurnAbilities(p model.PlayerID)                  // the delayed triggered abilities that last until the next turn of player p (603.7b, 611.2a)
 }
 
 // combat is what the steps ask of the combat.

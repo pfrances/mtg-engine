@@ -176,6 +176,7 @@ Cmdr. Troi, Outgoing Empath
 Co-Option Adjutant
 Coastal Peak
 Cold-Blooded Crew
+Collective Effort
 Collective Override
 Collective Resistance
 Collective Unconscious
@@ -269,6 +270,7 @@ Door of Destinies
 Door to Nothingness
 Dora Milaje Elite
 Dr. Pulaski, Cynical Clinician
+Dragon Man, Reformed Robot
 Dragon Tempest
 Dragon's Hoard
 Dragonhawk, Fate's Tempest
@@ -523,6 +525,7 @@ Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kalitas, Traitor of Ghet
+Kang Dynasty
 Kang Prime
 Kang, Suspicious Captain
 Kang, Temporal Tyrant
@@ -541,6 +544,7 @@ Killmonger, Ruthless Usurper
 Kimoyo Beads
 Kindred Discovery
 Kindred Dominance
+King Solomon's Frogs
 Knight Luminary
 Kodama's Reach
 Koloth, Tribble Hunter
@@ -745,6 +749,7 @@ Prairie Stream
 Preordain
 Professional Face-Breaker
 Professor Hulk
+Progenitor's Icon
 Promise of Loyalty
 Propaganda
 Proteus Staff
@@ -1134,6 +1139,7 @@ Whisperer of the Wilds
 Whispersilk Cloak
 White Sun's Twilight
 Wight of Precinct Six
+Willie Lumpkin, Postman
 Windborn Muse
 Windcrag Siege
 Windfall

@@ -1779,6 +1779,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Collective Effort": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Collective Override": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2700,6 +2710,16 @@
 		"vintage": "legal"
 	},
 	"Dr. Pulaski, Cynical Clinician": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dragon Man, Reformed Robot": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -5249,6 +5269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kang Dynasty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kang Prime": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5420,6 +5450,16 @@
 		"vintage": "legal"
 	},
 	"Kindred Dominance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"King Solomon's Frogs": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -7460,6 +7500,16 @@
 		"vintage": "legal"
 	},
 	"Professor Hulk": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Progenitor's Icon": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -11355,6 +11405,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Willie Lumpkin, Postman": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
