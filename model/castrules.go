@@ -84,6 +84,8 @@ type CastPermission struct {
 	// Instead is the only cost it lets the spell be cast for (118.9): "pay life equal to its mana value rather than pay its mana cost".
 	// The card's own costs come through other permissions, as the rules' for the hand. The zero value gives none.
 	Instead AlternativeCost
+	// Additional is a cost paid besides the spell's other costs to cast it this way (118.8, 601.2b): "by discarding a card in addition to paying its other costs". Its zero value is none.
+	Additional Cost
 	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
 	PerTurn int
 	// Gains are the keywords the spell cast this way gains until end of turn: "If you cast a creature spell this way, it gains haste until end of turn".

@@ -55,7 +55,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 		"model.ManaAbility.Cost", "model.ActivatedAbility.Cost", "model.AlternativeCost.of", "model.AlternativeCost.onlyIf",
 		"model.CopiableValues.Partners", "model.CopiableValues.StationPTBox", "model.CopiableValues.MayBeCommander", "model.CopiableValues.MayBeginOnBattlefield",
 		"model.CopiableValues.Own", "model.CopiableValues.Cast", "model.CopiableValues.OptionalCosts", "model.CopiableValues.AdditionalCost",
-		"model.CopiableValues.AdditionalCostChoice", "model.CopiableValues.Escalate",
+		"model.CopiableValues.AdditionalCostChoice", "model.CopiableValues.Escalate", "model.CastPermission.Additional",
 	},
 	"reflexive abilities, a static ability's replacement effects, and a granted ability, written as what grants it": {
 		"model.Effect.reflexive", "model.Continuous.Replacements", "model.GrantAbility.Ability", "cardtext.Grant.Def", "cardtext.SpellText.Def", "cardtext.ProtectionFromChosenCardType.byType",

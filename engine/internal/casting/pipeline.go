@@ -203,8 +203,8 @@ func (cand *candidate) matches(way spellcast.Way, proposal spellcast.Proposal) b
 		(proposal.Via == spellcast.Permission{} || cand.Via == proposal.Via)
 }
 
-// candidateCosts is the cost of a candidate: its mana cost or alternative cost (118.9), as the card or the permission has it, paid with its additional cost (118.8, 118.9d),
-// but for the additional cost's mana, as the card's Cast changes its own cost alone ([Casting.ownCost]); or, as unpayable, why the engine can't have a spell pay the two
+// candidateCosts is the cost of a candidate: its mana cost or alternative cost (118.9), as the card or the permission has it, paid with its additional cost and the permission's (118.8, 118.9d),
+// but for their mana, as the card's Cast changes its own cost alone ([Casting.ownCost]); or, as unpayable, why the engine can't have a spell pay the two
 // together ([model.Cost.Plus]). ownHasX reports whether the mana cost or alternative cost has X (107.3b).
 type candidateCosts struct {
 	read      bool

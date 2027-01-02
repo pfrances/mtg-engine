@@ -95,7 +95,7 @@ func (c *Casting) payableNow(w *world.State, g Asks, cc *castCtx, cand candidate
 }
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
-// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
+// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the permission's, the optional ones paid, the commander tax;
 // plus the escalate cost of the modes chosen (702.120a);
 // plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
@@ -107,7 +107,7 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 	cc.spell = casting.Spell
 	def := spellFace(w, id, cand.Way)
 	base, _ := c.withItsEscalate(w, cc, cand, casting) // [Casting.checkStages] refuses what it returns an error for
-	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
+	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana).Plus(cand.permission.Mod.Additional.Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(w, cc, cand.Way), cc.times)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * w.Objects.CommandZoneCasts(id) // 903.8
@@ -143,6 +143,9 @@ func (*Casting) readCosts(w *world.State, cand *candidate, casting model.Announc
 	}
 	own := cand.alt.Cost(casting.Spell)
 	paid, unpayable := own.Plus(spellFace(w, cand.id, cand.Way).AdditionalPaid(cand.AdditionalChoice))
+	if unpayable == nil {
+		paid, unpayable = paid.Plus(cand.permission.Mod.Additional) // 118.8
+	}
 	paid.Mana = own.Mana
 	cand.costs = candidateCosts{read: true, paid: paid, ownHasX: own.HasX(), unpayable: unpayable}
 }
