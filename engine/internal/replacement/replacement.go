@@ -21,6 +21,11 @@ type Of[E model.Proposed] struct {
 	From cardtext.EffectID
 }
 
+// Same reports whether the two are one replacement effect: an ability of one source, or the effect of one resolution.
+func (x *Of[E]) Same(y *Of[E]) bool {
+	return x.Source == y.Source && x.From == y.From && x.Replacement.Text == y.Replacement.Text
+}
+
 // InForce is a replacement effect in force (614.1) of whatever type of event, with its source and its "you" as [Of] has them.
 type InForce struct {
 	Effect model.ReplacementEffect

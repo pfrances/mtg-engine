@@ -9,7 +9,7 @@ import (
 	"mtg-engine/model"
 )
 
-// ChooseNewTargets has player p, who controls the copy of a spell on the stack, choose new targets for it (707.10c, 115.7d): each may be left unchanged, even if illegal,
+// ChooseNewTargets has player p, who controls the copy of a spell or ability on the stack, choose new targets for it (707.10c, 115.7d): each may be left unchanged, even if illegal,
 // or changed into a legal one. Only the final set counts (115.7e), so a target may take what a later one is, which then changes: see [retargeting.candidates].
 // The number of targets and their divisions stay (115.7f).
 func ChooseNewTargets(w *world.State, g Asks, id model.ObjectID, p model.PlayerID) {
@@ -18,7 +18,7 @@ func ChooseNewTargets(w *world.State, g Asks, id model.ObjectID, p model.PlayerI
 		return
 	}
 	v := g.SightOf(id)
-	announcement := g.TargetingIn(w.Characteristics(id)).Announcement(nil)
+	announcement := announcementOf(w, g, id, w.Characteristics(id))
 	r := retargeting{v: v.Cards(), instances: announcement.TargetInstances(chosenModes(w, id))}
 	for i, instance := range r.instances {
 		_, divided := instance.Divided(r.v)

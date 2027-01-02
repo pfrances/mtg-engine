@@ -12,13 +12,15 @@ import (
 // It looks for them as for the abilities a batch with no event triggers.
 func (ta *Abilities) CollectStateTriggers(w *world.State, g Asks) {
 	b := batch{kinds: model.EventKindState}
+	var triggered []pendingTrigger // not yet waiting, so that the additional ones of one triggering (603.2d) don't stop each other
 	for _, f := range ta.triggeredBySources(w, g, &b) {
 		if ta.yetToLeaveStack(w, f.Source, f.ability) {
 			continue
 		}
 		ta.number(w, &f.pendingTrigger)
-		ta.pending = append(ta.pending, f.pendingTrigger)
+		triggered = append(triggered, f.pendingTrigger)
 	}
+	ta.pending = append(ta.pending, triggered...)
 }
 
 // yetToLeaveStack reports whether the source's ability has triggered and not yet left the stack, waiting to be put on it or on it (603.8). Nothing keeps it: the triggered

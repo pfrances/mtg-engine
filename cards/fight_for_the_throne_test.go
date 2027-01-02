@@ -46,3 +46,34 @@ func TestFightForTheThroneCrownsYouAsTheirCreatureDiesWhileYouControlYourCommand
 		})
 	}
 }
+
+// TestFightForTheThroneCrownsYouAsTheirCreatureDiesAfterItStoppedBeingOne checks that "the creature an opponent controls" is the object targeted, whatever it is as it
+// dies (603.7c): a Giant Spider that survives the fight, made a Treasure by Vraska, then sacrificed for mana, is put into a graveyard from the battlefield (700.4).
+func TestFightForTheThroneCrownsYouAsTheirCreatureDiesAfterItStoppedBeingOne(t *testing.T) {
+	t.Parallel()
+
+	vraska := engine.Permanent{Card: "Vraska, Betrayal's Sting", Counters: model.CountersOf(model.CounterKindLoyalty, 6)}
+	battlefield := append(append(permanentsNamed("Tobias Andrion", "Grizzly Bears", "Forest", "Forest"), vraska), theirs("Giant Spider")...)
+	s := monarchStart([]string{"Fight for the Throne"}, battlefield...)
+	for i := range s.Players {
+		s.Players[i].Life, s.Players[i].Commanders = 40, []engine.Commander{{Card: "Tobias Andrion"}}
+	}
+	g := mustGameOfFormatAt(t, model.FormatCommander, nil, s)
+	bears, wurm := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, mustPermanentNamed(t, g, 1, "Giant Spider").ID
+
+	choices := engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(bears)}, {model.TargetObject(wurm)}}}
+	if err := g.CastSpell(0, mustInHand(t, g, "Fight for the Throne"), choices); err != nil {
+		t.Fatalf("CastSpell(Fight for the Throne) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+	mustActivateAndResolve(t, g, "Vraska, Betrayal's Sting", 1, model.TargetObject(wurm))
+	g.PassPriority()
+	if err := g.TapForMana(1, wurm, engine.ManaChoice{Color: model.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(1, the Treasure) returned unexpected error: %v", err)
+	}
+	passRound(g)
+
+	if p, ok := g.Monarch(); !ok || p != 0 {
+		t.Errorf("monarch = %d, %t, want player 0", p, ok)
+	}
+}

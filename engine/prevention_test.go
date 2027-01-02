@@ -459,3 +459,93 @@ func TestCreateRefusesAReplacementThatIsNoneOrWatchesItself(t *testing.T) {
 		})
 	}
 }
+
+// TestRule615_5_TheAdditionalEffectOfAPreventionEffectTakesPlaceAfterTheDamageHasTriggeredAbilities checks 615.5: 1 damage is dealt to two creatures at once,
+// that to one of them prevented and replaced with a +1/+1 counter. The other one's ability, which triggers on its damage if there is no such counter, sees none yet.
+func TestRule615_5_TheAdditionalEffectOfAPreventionEffectTakesPlaceAfterTheDamageHasTriggeredAbilities(t *testing.T) {
+	t.Parallel()
+
+	shielded := model.Permanent(model.CopiableValues{
+		Name: "Shielded", Types: model.NewTypeSet(model.CardTypeCreature), Toughness: 2,
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.PreventDamageAndThen(
+			"If this creature would be dealt damage, prevent that damage and put a +1/+1 counter on it.",
+			func(v model.View, d model.ProposedDamage) bool { return d.To == model.RecipientObject(v.Source()) },
+			func(a model.AdditionalEffect, to model.Recipient, prevented int) {
+				id, _ := to.Object()
+				a.PutCounters(model.CounterKindPlusOnePlusOne, prevented, id)
+			},
+		)}}}}},
+	})
+	witness := model.Permanent(model.CopiableValues{
+		Name: "Witness", Types: model.NewTypeSet(model.CardTypeCreature), Toughness: 2,
+		Abilities: []model.Ability{model.Whenever(
+			model.Each(func(v model.View, e model.DamageDealt) bool { return e.To == model.RecipientObject(v.Source()) }).
+				If(func(v model.View, _ model.DamageDealt) bool {
+					return !slices.ContainsFunc(v.Permanents(model.ObjectFilter{}), func(id model.ObjectID) bool {
+						return v.Object(id).Counters.Of(model.CounterKindPlusOnePlusOne) > 0
+					})
+				}),
+			model.Do(func(model.Ctx) {}),
+		)},
+	})
+	spray := instant("Spray", model.Do(func(ctx model.Ctx) {
+		ctx.Damage(ctx.Source(), 1, model.RecipientObjects(ctx.Permanents(model.ObjectFilter{})...)...)
+	}))
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, shielded, witness, spray)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Spray"}, Library: engine.NewLibrary("Plains")},
+			{Life: 20, Library: engine.NewLibrary("Plains")},
+		},
+		Battlefield: []engine.Permanent{{Card: "Shielded"}, {Card: "Witness"}},
+	})
+	mustCast(t, g, 0, "Spray")
+
+	passAll(g)
+
+	if got := len(g.Stack()); got != 1 {
+		t.Errorf("len(Stack()) = %d, want 1: the Witness's ability has triggered", got)
+	}
+}
+
+// TestRule615_13_TheAdditionalEffectTakesPlaceForEachRecipientOfDamageDealtAtOnce checks 615.5 and 615.13: 1 damage is dealt to two creatures at once, that to each
+// prevented by one effect, which puts on each what was prevented of its own damage.
+func TestRule615_13_TheAdditionalEffectTakesPlaceForEachRecipientOfDamageDealtAtOnce(t *testing.T) {
+	t.Parallel()
+
+	ward := model.Permanent(model.CopiableValues{
+		Name: "Ward", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.PreventDamageAndThen(
+			"If a creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it.",
+			func(_ model.View, d model.ProposedDamage) bool { _, ok := d.To.Object(); return ok },
+			func(a model.AdditionalEffect, to model.Recipient, prevented int) {
+				id, _ := to.Object()
+				a.PutCounters(model.CounterKindPlusOnePlusOne, prevented, id)
+			},
+		)}}}}},
+	})
+	spray := instant("Spray", model.Do(func(ctx model.Ctx) {
+		ctx.Damage(ctx.Source(), 1, model.RecipientObjects(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)...)
+	}))
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, ward, spray, testCreature("Idle"))}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Spray"}, Library: engine.NewLibrary("Plains")},
+			{Life: 20, Library: engine.NewLibrary("Plains")},
+		},
+		Battlefield: []engine.Permanent{{Card: "Ward"}, {Card: "Idle"}, {Card: "Idle"}},
+	})
+	mustCast(t, g, 0, "Spray")
+
+	passAll(g)
+
+	var got []int
+	for _, id := range g.Permanents(0) {
+		if o, _ := g.Object(id); o.Name == "Idle" {
+			got = append(got, o.Counters.Of(model.CounterKindPlusOnePlusOne))
+		}
+	}
+	if !slices.Equal(got, []int{1, 1}) {
+		t.Errorf("+1/+1 counters on the creatures = %v, want 1 on each", got)
+	}
+}

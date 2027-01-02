@@ -90,9 +90,19 @@ type Process[E model.Proposed] struct {
 	// Entering returns the permanent the event is about as it would exist on the battlefield (614.12), which the effects read it as, as it isn't there yet;
 	// nil for an event about no such permanent.
 	Entering func(e E) *layers.Row
+	// redirects is what the effects are collected from again once one has changed what the event affects ([Process.Redirectable]); nil for an event none can.
+	redirects eventReading
+	// Prevented are the prevention effects with an additional effect (615.5) that have applied to the event, in the order they did.
+	Prevented []Prevented[E]
 	// entersUnder is the player who would control the affected object, a permanent that isn't on the battlefield yet, if isEntering ([Process.EntersUnder]).
 	entersUnder model.PlayerID
 	isEntering  bool
+}
+
+// Prevented is a prevention effect with an additional effect (615.5) as it applied to an event: the event as it was before, and as the effect left it.
+type Prevented[E model.Proposed] struct {
+	By            Of[E]
+	Before, After E
 }
 
 // EntersUnder says the affected object is a permanent that would enter the battlefield under the player's control, who chooses for the event (616.1),
@@ -303,8 +313,12 @@ func (r *Process[E]) modify(w replacingReading, g Asks, i, most int) {
 	r.Event = r.Effects[i].Replacement.Modify(g.Replacing(r.Effects[i].Source, r.Effects[i].You, affected, r.entering()), r.Event)
 	if r.Prevent != nil && r.Effects[i].Replacement.Kind == model.ReplacementKindPrevention {
 		r.Event = r.Prevent(w, g, &r.Effects[i], before, r.Event, most)
+		if r.Effects[i].Replacement.Additional() != nil {
+			r.Prevented = append(r.Prevented, Prevented[E]{By: r.Effects[i], Before: before, After: r.Event})
+		}
 	}
 	if r.Effects[i].Replacement.Kind != model.ReplacementKindCopy {
+		r.redirected(before) // only an effect that is no copy effect changes what the event affects
 		return
 	}
 	if own, ok := r.Recollect(r.Event); ok {

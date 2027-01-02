@@ -296,6 +296,10 @@ type Ctx interface {
 	CopySpell(id ObjectID) ObjectID
 	// CopySpellWithNewTargets is [Ctx.CopySpell] for "You may choose new targets for the copy" (707.10c): you may change any of the copy's targets into another legal one.
 	CopySpellWithNewTargets(id ObjectID) ObjectID
+	// CopyAbilityWithNewTargets puts a copy of the ability on the stack, above it, under your control, and returns it (707.10): you may choose new targets for it
+	// (707.10c). The copy has the ability's source and the choices made for it, and for a triggered ability its triggering; it isn't activated or triggered.
+	// An ability that has left the stack, or a spell, isn't copied: it returns 0.
+	CopyAbilityWithNewTargets(id ObjectID) ObjectID
 	// LookAtTop has the player look at the top n cards of their own library, and returns them, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
 	// The player alone sees them (701.20e), and knows them for as long as they can follow them. Of several, the other players forget those they knew, as they don't see
 	// what the player does with each.

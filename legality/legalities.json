@@ -309,6 +309,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Annie Joins Up": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Anointed Procession": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3879,6 +3889,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Galactus, Devourer of Worlds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Galerider Sliver": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4690,6 +4710,16 @@
 		"vintage": "legal"
 	},
 	"Heroic Return": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Heroic Sacrifice": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -6549,6 +6579,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mister Fantastic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mister Fantastic, Reed Richards": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7225,6 +7265,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Panther Habit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

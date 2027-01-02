@@ -27,6 +27,8 @@ const (
 	TargetKindPlayer
 	// TargetKindAbility is "target [activated or triggered ability]": an ability on the stack (113.1c).
 	TargetKindAbility
+	// TargetKindTriggeredAbility is "target triggered ability": an ability on the stack that triggered (113.3c), a copy of one included (707.10).
+	TargetKindTriggeredAbility
 	// TargetKindCard is "target [card] in [a zone]": a card matching the spec's filter in the spec's zone, a graveyard or exile.
 	TargetKindCard
 )

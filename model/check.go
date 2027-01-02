@@ -488,7 +488,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
 		}
 		return checkSaysWhatItCovers(r.Scope)
-	case CantBeBlocked, CantBlock, CantAttack, CantAttackYou, CantAttackPlaneswalkers, AttacksIfAble, Goaded, MayExert:
+	case CantBeBlocked, CantBlock, CantAttack, CantAttackYou, CantAttackPlaneswalkers, AttacksIfAble, AttacksOpponentWithMostLifeIfAble, Goaded, MayExert:
 		return checkPermanentScope(r.Scope)
 	case CantAttackYouUnlessPaid:
 		if m.Mana == (ManaCost{}) {
@@ -516,7 +516,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about blocking that allows fewer than one blocker, which is a rule that it can't be blocked") // 509.1b
 		}
 		return checkPermanentScope(r.Scope)
-	case AdditionalTriggerOnEntering, AdditionalTriggerOnAttacking, CantBeSacrificed, LegendRuleDoesntApply:
+	case AdditionalTriggerOnEntering, AdditionalTriggerOnAttacking, AdditionalTriggerOfAny, CantBeSacrificed, LegendRuleDoesntApply:
 		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife,
 		CantLoseGame, CantWinGame, PlayerKeywords, PlayerProtection, SpendMana, KeepUnspentMana, UnspentManaBecomesColorless, CantGetCounters, AdditionalLandPlays,

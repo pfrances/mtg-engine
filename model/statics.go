@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // Continuous is a continuous effect (611): what a static ability of a permanent generates while it is on the battlefield and has it (611.3), or one of an emblem (114.4), or a resolving spell or ability
 // creates through [Ctx.Create] (611.2). It modifies the characteristics and control of the objects of its Objects scope with Mods, and the rules of the game with Rules (613.11).
 // It has a part in each layer some of its Mods are in (613.1, 613.4, 613.6), applied there in the order of the list: Opalescence's [AddTypes] in layer 4 and its
@@ -93,11 +95,11 @@ type CantBeBlocked struct {
 
 func (CantBeBlocked) isRulesMod() {}
 
-// AdditionalTrigger is "If [something] causes a triggered ability of [a permanent of the Scope] to trigger, that ability triggers an additional time" (603.2d):
-// once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
+// AdditionalTrigger is a rule by which a triggered ability of [a permanent of the Scope] triggers an additional time (603.2d), as [AdditionalTrigger.CausedBy]
+// says of what caused it: once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
 type AdditionalTrigger interface {
 	RulesMod
-	// CausedBy reports whether the event is what the rule says causes the ability to trigger.
+	// CausedBy reports whether the event is what the rule says causes the ability to trigger. The event is nil for a state trigger, which none causes (603.8).
 	CausedBy(v View, e Event) bool
 }
 
@@ -112,6 +114,15 @@ func (r AdditionalTriggerOnEntering) CausedBy(v View, e Event) bool {
 	entered, ok := e.(EnteredZone)
 	return ok && entered.To == ZoneBattlefield && r.Entering.Matches(v, v.Object(entered.Object))
 }
+
+// AdditionalTriggerOfAny is "If a triggered ability of [a permanent of the Scope] triggers, that ability triggers an additional time", whatever causes it,
+// an [AdditionalTrigger].
+type AdditionalTriggerOfAny struct{}
+
+func (AdditionalTriggerOfAny) isRulesMod() {}
+
+// CausedBy implements [AdditionalTrigger].
+func (AdditionalTriggerOfAny) CausedBy(View, Event) bool { return true }
 
 // AdditionalTriggerOnAttacking is "If a creature attacking causes a triggered ability of [a permanent of the Scope] to trigger, that ability triggers
 // an additional time", an [AdditionalTrigger]: the cause is a creature being declared as an attacker (508.1m), whoever controls it. Only trigger conditions
@@ -180,8 +191,8 @@ func (CantBlockUnlessPaid) isRulesMod() {} // 509.1d, 613.11
 // each counted alone. A creature declared as no attacker obeys none.
 type AttackRequirement interface {
 	RulesMod
-	// ObeyedBy reports whether attacking the player or the planeswalker obeys the requirement.
-	ObeyedBy(attacked Recipient) bool
+	// ObeyedBy reports whether attacking the player or the planeswalker obeys the requirement, v being the view of the rule's source.
+	ObeyedBy(v View, attacked Recipient) bool
 }
 
 // AttacksIfAble is "[the creatures of the Scope] attack each combat if able" (508.1d): attacking any player or planeswalker obeys it.
@@ -190,7 +201,7 @@ type AttacksIfAble struct{}
 func (AttacksIfAble) isRulesMod() {} // 508.1d, 613.11
 
 // ObeyedBy implements [AttackRequirement].
-func (AttacksIfAble) ObeyedBy(Recipient) bool { return true }
+func (AttacksIfAble) ObeyedBy(View, Recipient) bool { return true }
 
 // Goaded is "[the creatures of the Scope] are goaded" (701.15b), by the player the effect's "you" is, the controller of the permanent, spell or ability that says so:
 // a goaded creature attacks each combat if able, and a player other than that one if able. Each player who goaded it adds that pair of requirements to attack (701.15c)
@@ -206,7 +217,21 @@ type AttacksPlayerIfAble struct{ Player PlayerID }
 func (AttacksPlayerIfAble) isRulesMod() {} // 508.1d, 613.11
 
 // ObeyedBy implements [AttackRequirement].
-func (r AttacksPlayerIfAble) ObeyedBy(attacked Recipient) bool { return attacked.Is(r.Player) }
+func (r AttacksPlayerIfAble) ObeyedBy(_ View, attacked Recipient) bool { return attacked.Is(r.Player) }
+
+// AttacksOpponentWithMostLifeIfAble is "[the creatures of the Scope] attack an opponent with the most life among your opponents each combat if able" (508.1d):
+// attacking any of those tied for the most obeys it, and attacking one of their planeswalkers doesn't, as a planeswalker isn't a player. The opponents' life totals
+// are read as attackers are declared.
+type AttacksOpponentWithMostLifeIfAble struct{}
+
+func (AttacksOpponentWithMostLifeIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (AttacksOpponentWithMostLifeIfAble) ObeyedBy(v View, attacked Recipient) bool {
+	p, ok := attacked.Player()
+	opponents := v.Opponents()
+	return ok && slices.Contains(opponents, p) && !slices.ContainsFunc(opponents, func(q PlayerID) bool { return v.Life(q) > v.Life(p) })
+}
 
 // CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
 type CantBlock struct{ Attackers ObjectFilter }

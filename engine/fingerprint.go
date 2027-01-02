@@ -887,6 +887,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.filter(&m.Entering)
 	case model.AdditionalTriggerOnAttacking:
 		w.text("additionalTriggerOnAttacking")
+	case model.AdditionalTriggerOfAny:
+		w.text("additionalTriggerOfAny")
 	case model.CantAttack:
 		w.text("cantAttack")
 	case model.CantAttackYou:
@@ -901,6 +903,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.flag(m.OnlyPlayer)
 	case model.AttacksIfAble:
 		w.text("attacksIfAble")
+	case model.AttacksOpponentWithMostLifeIfAble:
+		w.text("attacksOpponentWithMostLifeIfAble")
 	case model.Goaded:
 		w.text("goaded")
 	case model.AttacksPlayerIfAble:

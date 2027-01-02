@@ -44,7 +44,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 	"code, or what it works out, but for whether there is any where writtenInPart says so": {
 		"model.ManaTerms.Only", "model.ManaTerms.Spent", "model.ManaTerms.Grant", "model.ManaAbility.Terms", "model.ManaAbility.Amount", "model.ManaAbility.Condition",
 		"model.ActivatedAbility.CostChange", "model.ActivatedAbility.Condition", "model.Effect.resolve", "model.Effect.once", "model.Effect.counting", "model.count.of", "model.Value.of",
-		"model.Announcement.randomUnless", "model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
+		"model.Announcement.randomUnless", "model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Replacement.additional", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
 		"model.ObjectFilter.Where", "model.Static.Condition", "continuous.duration.asLongAs",
 		"model.CastPermission.Spells", "model.CastPermission.ManaValue", "model.CastProhibition.Spells", "model.CastProhibition.ManaValue", "model.AsThoughFlash.Spells",
 		"model.LandPermission.Lands", "model.SpellCostEffect.Spells", "model.SpellCostEffect.ForEach", "model.TotalCostEffect.Spells", "model.ActivationProhibition.Activations",
@@ -161,11 +161,11 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.OverloadedText](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
 	},
 	reflect.TypeFor[model.RulesMod](): {
-		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](), reflect.TypeFor[model.AdditionalTriggerOnEntering](), reflect.TypeFor[model.AdditionalTriggerOnAttacking](),
+		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](), reflect.TypeFor[model.AdditionalTriggerOnEntering](), reflect.TypeFor[model.AdditionalTriggerOnAttacking](), reflect.TypeFor[model.AdditionalTriggerOfAny](),
 		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.Goaded](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.MaximumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.KeepUnspentMana](), reflect.TypeFor[model.UnspentManaBecomesColorless](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.CantBeSacrificed](), reflect.TypeFor[model.LegendRuleDoesntApply](), reflect.TypeFor[model.AdditionalLandPlays](), reflect.TypeFor[model.MayLookAtTopCard](), reflect.TypeFor[model.TopCardRevealed](),
 		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](), reflect.TypeFor[model.MayExert](),
 		reflect.TypeFor[model.CantBlockUnlessPaid](),
-		reflect.TypeFor[model.CantAttackPlaneswalkers](),
+		reflect.TypeFor[model.CantAttackPlaneswalkers](), reflect.TypeFor[model.AttacksOpponentWithMostLifeIfAble](),
 	},
 }
 

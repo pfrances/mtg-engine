@@ -32,6 +32,16 @@ func (t *Table) SetSourceAbility(id model.ObjectID, a SourceAbility) {
 	t.stacked = left
 }
 
+// CopyAbilityState gives the copy of an ability on the stack what the original keeps beside its source and choices (707.10): for a triggered ability its triggering,
+// and which ability of its source it is, if the original is noted as one (707.10b).
+func (t *Table) CopyAbilityState(original, made model.ObjectID) {
+	from, to := &t.byID[original], &t.byID[made]
+	to.triggering, to.triggeredAt = from.triggering, from.triggeredAt
+	if i := slices.IndexFunc(t.stacked, func(s stackedAbility) bool { return s.id == original }); i >= 0 {
+		t.SetSourceAbility(made, t.stacked[i].ability)
+	}
+}
+
 // SourceAbility returns which ability of which object the ability on the stack is, as [Table.SetSourceAbility] gave it.
 func (t *Table) SourceAbility(id model.ObjectID) SourceAbility {
 	i := slices.IndexFunc(t.stacked, func(s stackedAbility) bool { return s.id == id })

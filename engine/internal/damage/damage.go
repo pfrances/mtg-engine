@@ -19,6 +19,7 @@ type Asks interface {
 	eventbatch.Closing
 	replacement.Asks
 	GiveCounters(putter, p model.PlayerID, c model.Counters)
+	PutCountersOnEach(putter model.PlayerID, kind model.CounterKind, n int, ids []model.ObjectID) // on those of the objects that are permanents, all at once
 	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)
 	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)
 	GainLife(p model.PlayerID, n int)
@@ -36,6 +37,8 @@ func Deal(w *world.State, g Asks, dealt []model.ProposedDamage) {
 	if !slices.ContainsFunc(dealt, func(d model.ProposedDamage) bool { return isDamageEvent(w, d) }) {
 		return
 	}
+	var additional []additionalEffect
+	defer func() { takePlace(g, additional) }() // deferred first, so that it runs once the batch has closed: immediately after the damage (615.5)
 	w.Batch.Begin()
 	defer w.End(g)
 	events := make([]replacement.Process[model.ProposedDamage], 0, len(dealt))
@@ -46,6 +49,7 @@ func Deal(w *world.State, g Asks, dealt []model.ProposedDamage) {
 		}
 	}
 	replacement.ReplaceAll(w, g, events) // the choices for all of them in APNAP order (616.1, 101.4)
+	additional = additionalEffects(events)
 	was := readAsDealt(w, events)
 	for i := range events {
 		dealOne(w, g, events[i].Event, was[i])
@@ -202,6 +206,7 @@ func cantBePrevented(w *world.State) bool {
 func replacingDamage(w *world.State, d model.ProposedDamage, unpreventable bool) replacement.Process[model.ProposedDamage] {
 	r := replacement.NewProcess(d, replacement.For(w, d))
 	r.Happens = isDealt
+	r.Redirectable(w)
 	if unpreventable {
 		r.Prevent = preventsNothing
 	} else {

@@ -29,6 +29,7 @@ Angelic Field Marshal
 Angelic Sleuth
 Anger
 Anguished Unmaking
+Annie Joins Up
 Anointed Procession
 Ant-Man, Elusive Avenger
 Anticipate
@@ -386,6 +387,7 @@ Fynn, the Fangbearer
 Gaddock Teeg
 Gagh Slinger
 Galactic Wayfarer
+Galactus, Devourer of Worlds
 Galerider Sliver
 Galvanic Iteration
 Galvanizing Tenor
@@ -468,6 +470,7 @@ Hercules, Olympian Hero
 Hero's Blade
 Heroic Intervention
 Heroic Return
+Heroic Sacrifice
 Hill Giant
 Hinterland Harbor
 History of Benalia
@@ -653,6 +656,7 @@ Minion of the Mighty
 Mirage Mirror
 Mire Triton
 Misleading Signpost
+Mister Fantastic
 Mister Fantastic, Reed Richards
 Moan of the Unhallowed
 Molecule Man
@@ -721,6 +725,7 @@ Painful Truths
 Palace Jailer
 Palladium Myr
 Panharmonicon
+Panther Habit
 Panther Robot
 Paradise Druid
 Parapet Thrasher

@@ -406,3 +406,29 @@ func TestRule113_6b_AStateTriggerFunctionsOnlyWhereItSays(t *testing.T) {
 		t.Errorf("Stack() = %v, want the graveyard's ability alone", names(g, stack))
 	}
 }
+
+// TestRule603_2d_AStateTriggerTriggersAnAdditionalTimeForAnEffectOnEveryTriggeredAbility checks 603.2d for "if a triggered ability of a permanent you control
+// triggers, that ability triggers an additional time": Tethered Griffin's state trigger, which no event causes, is put on the stack twice.
+func TestRule603_2d_AStateTriggerTriggersAnAdditionalTimeForAnEffectOnEveryTriggeredAbility(t *testing.T) {
+	t.Parallel()
+
+	choir := model.Permanent(model.CopiableValues{
+		Name: "Choir", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+			Scope: model.Matching{Filter: model.ObjectFilter{Controller: model.You()}},
+			Mod:   model.AdditionalTriggerOfAny{},
+		}}}}},
+	})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, choir)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Library: engine.NewLibrary("Plains", "Plains")},
+			{Life: 20, Library: engine.NewLibrary("Plains")},
+		},
+		Battlefield: []engine.Permanent{{Card: "Choir"}, {Card: "Tethered Griffin"}},
+	})
+
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("len(Stack()) = %d, want the ability twice", got)
+	}
+}

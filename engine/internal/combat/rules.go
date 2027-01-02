@@ -47,7 +47,7 @@ func rulesInForce(w *world.State) combatRules {
 func (in *combatRules) obeyed(attacker model.Object, attacked model.Recipient) int {
 	n := in.goadsObeyed(attacker, attacked)
 	for i := range in.requirements {
-		if r := &in.requirements[i]; r.Covers(attacker) && r.Mod.ObeyedBy(attacked) {
+		if r := &in.requirements[i]; r.Covers(attacker) && r.Mod.ObeyedBy(r.View, attacked) {
 			n++
 		}
 	}

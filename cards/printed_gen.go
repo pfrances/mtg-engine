@@ -39,6 +39,7 @@ func generatedNames() []string {
 		"Angelic Sleuth",
 		"Anger",
 		"Anguished Unmaking",
+		"Annie Joins Up",
 		"Anointed Procession",
 		"Ant-Man, Elusive Avenger",
 		"Anticipate",
@@ -396,6 +397,7 @@ func generatedNames() []string {
 		"Gaddock Teeg",
 		"Gagh Slinger",
 		"Galactic Wayfarer",
+		"Galactus, Devourer of Worlds",
 		"Galerider Sliver",
 		"Galvanic Iteration",
 		"Galvanizing Tenor",
@@ -478,6 +480,7 @@ func generatedNames() []string {
 		"Hero's Blade",
 		"Heroic Intervention",
 		"Heroic Return",
+		"Heroic Sacrifice",
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
@@ -663,6 +666,7 @@ func generatedNames() []string {
 		"Mirage Mirror",
 		"Mire Triton",
 		"Misleading Signpost",
+		"Mister Fantastic",
 		"Mister Fantastic, Reed Richards",
 		"Moan of the Unhallowed",
 		"Molecule Man",
@@ -731,6 +735,7 @@ func generatedNames() []string {
 		"Palace Jailer",
 		"Palladium Myr",
 		"Panharmonicon",
+		"Panther Habit",
 		"Panther Robot",
 		"Paradise Druid",
 		"Parapet Thrasher",
@@ -1421,6 +1426,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target nonland permanent. You lose 3 life."}, true
+	case "Annie Joins Up":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Annie Joins Up",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1, model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When Annie Joins Up enters, it deals 5 damage to target creature or planeswalker an opponent controls.\nIf a triggered ability of a legendary creature you control triggers, that ability triggers an additional time."}, true
 	case "Anointed Procession":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Anointed Procession",
@@ -4081,6 +4093,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "When this creature enters, create a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")"}, true
+	case "Galactus, Devourer of Worlds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Galactus, Devourer of Worlds",
+			ManaCost:   model.ManaCost{Generic: 10},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elder", "Alien"),
+			Power:      12,
+			Toughness:  12,
+		}, Oracle: "Flying, trample, indestructible\nWhen Galactus enters, exile target permanent.\nInsatiable Hunger — Galactus attacks an opponent with the most life among your opponents each combat if able unless you control a creature named Silver Surfer, Galactus's Herald."}, true
 	case "Galerider Sliver":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Galerider Sliver",
@@ -4729,6 +4751,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "This spell costs {2} less to cast if a creature is attacking you.\nReturn target creature card from your graveyard to the battlefield. If a Hero enters this way, it enters with two additional +1/+1 counters on it."}, true
+	case "Heroic Sacrifice":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heroic Sacrifice",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead (if it's still on the battlefield). When that creature dies this turn, put its counters on up to one target creature you control and draw a card."}, true
 	case "Hill Giant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hill Giant",
@@ -6245,6 +6273,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Flash\nWhen this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking. (It can't attack its controller or their permanents.)\n{T}: Add {U}."}, true
+	case "Mister Fantastic":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Mister Fantastic",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scientist", "Hero"),
+			Power:      2,
+			Toughness:  4,
+		}, Oracle: "Reach, vigilance\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, draw a card.\n{R}{G}{W}{U}, {T}: Copy target triggered ability you control twice. You may choose new targets for the copies."}, true
 	case "Mister Fantastic, Reed Richards":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Mister Fantastic, Reed Richards",
@@ -6757,6 +6795,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."}, true
+	case "Panther Habit":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Panther Habit",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it.\nEquip {2}"}, true
 	case "Panther Robot":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Panther Robot",
@@ -10347,6 +10392,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
+	case "Annie Joins Up":
+		return printed{
+			Name: "Annie Joins Up", Layout: "normal",
+			Faces:         []string{"Annie Joins Up"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed, model.ColorGreen),
+		}, true
 	case "Anointed Procession":
 		return printed{
 			Name: "Anointed Procession", Layout: "normal",
@@ -12907,6 +12959,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Galactus, Devourer of Worlds":
+		return printed{
+			Name: "Galactus, Devourer of Worlds", Layout: "normal",
+			Faces:     []string{"Galactus, Devourer of Worlds"},
+			ManaValue: 10,
+			Keywords:  []string{"Flying", "Indestructible", "Insatiable Hunger", "Trample"},
+		}, true
 	case "Galerider Sliver":
 		return printed{
 			Name: "Galerider Sliver", Layout: "normal",
@@ -13488,6 +13547,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Heroic Return", Layout: "normal",
 			Faces:         []string{"Heroic Return"},
 			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Heroic Sacrifice":
+		return printed{
+			Name: "Heroic Sacrifice", Layout: "normal",
+			Faces:         []string{"Heroic Sacrifice"},
+			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Hill Giant":
@@ -14850,6 +14916,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flash"},
 		}, true
+	case "Mister Fantastic":
+		return printed{
+			Name: "Mister Fantastic", Layout: "normal",
+			Faces:         []string{"Mister Fantastic"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed, model.ColorGreen),
+			Keywords:      []string{"Reach", "Vigilance"},
+		}, true
 	case "Mister Fantastic, Reed Richards":
 		return printed{
 			Name: "Mister Fantastic, Reed Richards", Layout: "normal",
@@ -15330,6 +15404,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Panharmonicon", Layout: "normal",
 			Faces:     []string{"Panharmonicon"},
 			ManaValue: 4,
+		}, true
+	case "Panther Habit":
+		return printed{
+			Name: "Panther Habit", Layout: "normal",
+			Faces:     []string{"Panther Habit"},
+			ManaValue: 4,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Panther Robot":
 		return printed{
