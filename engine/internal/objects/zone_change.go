@@ -35,7 +35,7 @@ type ZoneChange struct {
 	// permanent a spell becomes keeps (400.7a). In another zone, an object is its owner's and itself (108.4a, 400.3), whatever it says.
 	Enters layers.ObjectState
 	// Cast is the record of the spell's cast it enters with: the spell put on the stack has the choices made casting it (601.2b-h), and the permanent it becomes
-	// the costs paid (400.7d). It is dropped in another zone.
+	// who cast it and the costs paid (400.7d). It is dropped in another zone.
 	Cast     CastRecord
 	Tapped   bool           // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
 	Counters model.Counters // it enters the battlefield with them, as the instruction says (122.6)

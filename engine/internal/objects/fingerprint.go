@@ -262,6 +262,10 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 	}
 	w.ObjectIDs(r.Paid)
 	w.Num(r.LifeSymbols)
+	if r.CastBy != 0 { // only for what was cast
+		w.Text("castBy")
+		w.Num(int(r.CastBy))
+	}
 	if r.ColorsSpent != 0 { // only for a spell mana was spent on
 		w.Text("spent")
 		w.Num(int(r.ColorsSpent))

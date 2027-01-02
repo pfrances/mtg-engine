@@ -331,7 +331,7 @@ func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate
 		w.Objects.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		From: cand.Way.From, Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
+		From: cand.Way.From, CastBy: model.CasterOf(p), Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForSpell(cand.alt.Replaces(), cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
 	c.declare(w, cc, cand, &record)

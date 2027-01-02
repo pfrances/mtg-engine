@@ -552,6 +552,7 @@ func generatedNames() []string {
 		"Kimoyo Beads",
 		"Kindred Discovery",
 		"Kindred Dominance",
+		"King Solomon's Frogs",
 		"Knight Luminary",
 		"Kodama's Reach",
 		"Koloth, Tribble Hunter",
@@ -5327,6 +5328,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Choose a creature type. Destroy all creatures that aren't of the chosen type."}, true
+	case "King Solomon's Frogs":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "King Solomon's Frogs",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Flash\nWhen King Solomon's Frogs enters, if you cast it, for each opponent, exile up to one target permanent that player controls with mana value 3 or greater. For each permanent exiled this way, its controller draws a card.\n{3}, {T}, Exile King Solomon's Frogs: You become the monarch."}, true
 	case "Knight Luminary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Knight Luminary",
@@ -13966,6 +13974,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Kindred Dominance"},
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "King Solomon's Frogs":
+		return printed{
+			Name: "King Solomon's Frogs", Layout: "normal",
+			Faces:         []string{"King Solomon's Frogs"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flash"},
 		}, true
 	case "Knight Luminary":
 		return printed{

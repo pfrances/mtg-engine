@@ -5439,6 +5439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"King Solomon's Frogs": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Knight Luminary": {
 		"commander": "legal",
 		"legacy": "legal",

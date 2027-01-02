@@ -33,6 +33,8 @@ type Object struct {
 	AlternativeCost AlternativeCostKind
 	// OptionalPaid is the optional additional costs paid to cast it (601.2b), for a spell or the permanent it became, as AlternativeCost is.
 	OptionalPaid OptionalPaid
+	// CastBy is who cast it, for a spell or the permanent it became, as AlternativeCost is; nobody for one not cast, as a copy of a spell (707.10).
+	CastBy Caster
 	// ColorsSpent is the colors of the mana spent to cast the spell (601.2h); none for any other object: the permanent it became, which doesn't keep them yet,
 	// and a copy of a spell, which isn't cast (707.10).
 	ColorsSpent Colors
@@ -81,3 +83,9 @@ func (o Object) ManaValue() int {
 	}
 	return value
 }
+
+// Caster is who cast a spell: a player, or nobody, which is the zero value.
+type Caster int // player p is p+1
+
+// CasterOf returns the player as the one who cast a spell, which "if you cast it" asks of the [Object]'s CastBy.
+func CasterOf(p PlayerID) Caster { return Caster(p) + 1 }

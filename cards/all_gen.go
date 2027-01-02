@@ -552,6 +552,7 @@ func All() []*model.OracleCard {
 		kimoyoBeads(),
 		kindredDiscovery(),
 		kindredDominance(),
+		kingSolomonsFrogs(),
 		knightLuminary(),
 		kodamasReach(),
 		kolothTribbleHunter(),

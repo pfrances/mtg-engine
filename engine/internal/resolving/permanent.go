@@ -29,10 +29,10 @@ func (r *Resolving) resolveAura(w *world.State, g Asks, id model.ObjectID) bool 
 }
 
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
-// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
+// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with who cast it and the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
 // The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects that came with the spell.
 func asPermanent(w *world.State, id model.ObjectID) objects.ZoneChange {
 	st, cast := w.Objects.Object(id).ObjectState, w.Objects.Object(id).Cast()
 	st.Zone = model.ZoneBattlefield
-	return objects.ZoneChange{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, OptionalPaid: cast.OptionalPaid, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
+	return objects.ZoneChange{ID: id, Enters: st, Cast: objects.CastRecord{CastBy: cast.CastBy, AlternativeCost: cast.AlternativeCost, OptionalPaid: cast.OptionalPaid, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
 }
