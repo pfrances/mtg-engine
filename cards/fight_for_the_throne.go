@@ -14,7 +14,7 @@ func fightForTheThrone() *model.OracleCard {
 					if len(yours) == 1 {
 						ctx.Fight(yours[0], theirs[0])
 					}
-					thatCreature := where(creature(), func(_ model.View, o model.Object) bool { return o.ID == theirs[0] })
+					thatCreature := where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.ID == theirs[0] })
 					ctx.CreateDelayedTriggerThisTurn(model.Whenever(model.Dies(model.A(thatCreature)).If(func(v model.View, _ model.List[model.LeftZone]) bool {
 						return youControlYourCommander(v)
 					}), model.Do(becomeMonarch)))
