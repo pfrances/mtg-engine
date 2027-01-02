@@ -10849,6 +10849,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Vandalblast": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vanguard Seraph": {
 		"commander": "legal",
 		"legacy": "legal",

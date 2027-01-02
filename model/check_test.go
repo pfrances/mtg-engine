@@ -1160,4 +1160,31 @@ func TestCheckRejectsAnEscalateCostItCantAsk(t *testing.T) {
 	}
 }
 
+// TestRule702_96b_CheckRejectsAnOverloadedSpellThatHasTargets checks 702.96b: an overloaded spell has no targets, so neither does what its cost has it do.
+func TestRule702_96b_CheckRejectsAnOverloadedSpellThatHasTargets(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		each    model.Effect
+		wantErr bool
+	}{
+		{name: "no_target", each: model.Do(nothing)},
+		{name: "a_target", each: model.On(model.TargetAPlayer(), func(model.Ctx, []model.PlayerID) {}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Instant(model.CopiableValues{
+				Name: "Card", Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(nothing)}},
+				AlternativeCosts: []model.AlternativeCost{model.Overload(model.Cost{}, tc.each)},
+			})
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want an error: %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 func nothingCounted(model.Ctx, int) {}

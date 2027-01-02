@@ -185,6 +185,14 @@ func (Grant) Layer() Layer { return LayerAbility }
 
 func (Grant) isMod() {}
 
+// SpellText is [model.OverloadedText]: the spell ability the spell has instead of its own, whose key it keeps.
+type SpellText struct{ Def AbilityDef }
+
+// Layer returns the text layer (613.1c).
+func (SpellText) Layer() Layer { return LayerText }
+
+func (SpellText) isMod() {}
+
 // AddEnchant is [model.AddEnchant], whose filter is the same one in every table of the layers.
 type AddEnchant struct{ Enchants *model.ObjectFilter }
 
@@ -258,6 +266,8 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 		return LoseKeywords{m.Keywords.WithVariants()}, true // 702.11e
 	case model.GrantAbility:
 		return Grant{Def: compileAbility(m.Ability, model.NewZoneSet(model.ZoneBattlefield)), Index: index}, true
+	case model.OverloadedText:
+		return SpellText{Def: compileAbility(model.SpellAbility{Effect: m.Each()}, model.NewZoneSet(model.ZoneStack))}, true
 	case model.AddEnchant:
 		return AddEnchant{&m.Enchants}, true
 	case model.SetPT:
@@ -279,7 +289,7 @@ func Reads(m Mod) bool {
 		return m.Reads
 	case SetCreatureTypes:
 		return m.Reads
-	case CopyOf, Control, ControlOf, SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant, SpellText:
 	}
 	return false
 }
@@ -297,7 +307,7 @@ func Bind(m Mod, v model.View, o model.Object) Mod {
 		return ModifyPT{PT: model.Fixed(s.PT.At(v, o))}
 	case SetCreatureTypes:
 		return SetCreatureTypes{Types: model.Fixed(s.Types.At(v, o))}
-	case CopyOf, Control, ControlOf, SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant, SpellText:
 	}
 	return m
 }
@@ -314,7 +324,7 @@ func SameRead(a, b Mod) bool {
 	case SetCreatureTypes:
 		b, same := b.(SetCreatureTypes)
 		return same && read(a.Types).Equal(read(b.Types))
-	case CopyOf, Control, ControlOf, SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant, SpellText:
 	}
 	return true
 }

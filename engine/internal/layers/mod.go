@@ -57,6 +57,8 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		if g, ok := m.Of(by.chosen.CardType); ok {
 			c.grant(g, by)
 		}
+	case cardtext.SpellText:
+		c.retext(m)
 	case cardtext.AddEnchant:
 		c.Enchant = m.Enchants
 	case cardtext.SetPT:
@@ -75,6 +77,16 @@ func (c *Characteristics) grant(g cardtext.Grant, by appliedBy) {
 	key.Mod = g.Index
 	c.Abilities = append(slices.Clip(c.Abilities), cardtext.Ability{Def: g.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
 	c.Keywords |= cardtext.KeywordsOf(g.Def)
+}
+
+// retext has the spell's ability read as the text-changing effect has it (612.1).
+func (c *Characteristics) retext(t cardtext.SpellText) {
+	c.Abilities = slices.Clone(c.Abilities) // the face's own slice, which every object of the card shares, isn't ours to write in
+	for i := range c.Abilities {
+		if _, ok := c.Abilities[i].Def.(*cardtext.SpellDef); ok {
+			c.Abilities[i].Def = t.Def
+		}
+	}
 }
 
 // createdAt returns the abilities a resolution's copy effect gives, each with the effect's timestamp as that of the effect that created it (613.7a).

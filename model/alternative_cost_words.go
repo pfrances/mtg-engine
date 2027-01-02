@@ -30,6 +30,7 @@ const (
 	AlternativeCostKindRatherThanPayingManaCost
 	// AlternativeCostKindMorph is {3} to cast the card face down (702.37c), which [CopiableValues.CostsThrough] gives a face with [Morph].
 	AlternativeCostKindMorph
+	AlternativeCostKindOverload // [Overload] (702.96a)
 )
 
 // String returns the name the rules give the cost, "none" for the mana cost.
@@ -57,6 +58,8 @@ func (k AlternativeCostKind) String() string {
 		return "from another effect"
 	case AlternativeCostKindRatherThanPayingManaCost:
 		return "rather than paying its mana cost"
+	case AlternativeCostKindOverload:
+		return "overload"
 	case AlternativeCostKindMorph:
 		return "morph"
 	}

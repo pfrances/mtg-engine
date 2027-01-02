@@ -149,8 +149,11 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 		case AlternativeCostKindFromAnotherEffect:
 			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
 		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending,
-			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
+			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph, AlternativeCostKindOverload:
 			kinds = append(kinds, a.kind)
+		}
+		if err := a.checkOverload(); err != nil {
+			return err
 		}
 	}
 	slices.Sort(kinds)
@@ -400,7 +403,7 @@ func (s Static) checkDefining() error {
 	for _, mod := range s.Effect.Mods {
 		switch mod.(type) {
 		case SetColors, SetCreatureTypes, SetPT:
-		case SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, AddColors, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, ProtectionFromChosenCardType, AddEnchant, ModifyPT:
+		case SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, AddColors, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, ProtectionFromChosenCardType, AddEnchant, ModifyPT, OverloadedText:
 			return errors.New("a characteristic-defining ability that defines what isn't colors, subtypes, power or toughness") // 604.3a(1)
 		}
 	}
@@ -602,6 +605,8 @@ func checkMod(m Mod) error {
 		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
+	case OverloadedText:
+		return errors.New("a text change of overload that is no part of its cost") // 702.96a
 	case PlayerGainsControl:
 		return errors.New("a static ability that gives a player it names control, which only a resolution's effect can name") // 611.3a
 	case SetTypes, SetCreatureTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, GainControl, LoseAll, LoseKeywords, ProtectionFromChosenCardType, AddEnchant, SetPT, ModifyPT:
@@ -629,7 +634,7 @@ func checkGrantedStatic(s Static) error {
 			// TODO(#186): the layers generate a granted static ability's effect in layer 6 and append it, so its parts after layer 6 apply where it was appended;
 			// lifting this needs the effects sorted again by timestamp once layer 6 has applied (613.7a), for its parts in layers 7a, 7b and 7d.
 			return errors.New("a grant of a static ability that sets power and toughness, which the layers don't put in its timestamp order yet (#186)") // 613.4b, 613.7a
-		case LoseAll, AddKeywords, LoseKeywords, AddEnchant, ModifyPT:
+		case LoseAll, AddKeywords, LoseKeywords, AddEnchant, ModifyPT, OverloadedText:
 		}
 	}
 	if slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesItself(r.Effect) }) {
@@ -733,7 +738,7 @@ func (p CastPermission) checkCost() error {
 func isKeywordCost(k AlternativeCostKind) bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback,
-		AlternativeCostKindImpending, AlternativeCostKindMorph:
+		AlternativeCostKindImpending, AlternativeCostKindMorph, AlternativeCostKindOverload:
 		return true
 	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
@@ -749,7 +754,7 @@ func isCastableUsing(k AlternativeCostKind) bool {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
 	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
-		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
+		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph, AlternativeCostKindOverload:
 	}
 	return false
 }

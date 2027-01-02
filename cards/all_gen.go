@@ -1093,6 +1093,7 @@ func All() []*model.OracleCard {
 		valeriaRichardsPrecocious(),
 		valorousStance(),
 		vampireNighthawk(),
+		vandalblast(),
 		vanguardSeraph(),
 		vanquishTheHorde(),
 		vanquishersBanner(),

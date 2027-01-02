@@ -1093,6 +1093,7 @@ func generatedNames() []string {
 		"Valeria Richards, Precocious",
 		"Valorous Stance",
 		"Vampire Nighthawk",
+		"Vandalblast",
 		"Vanguard Seraph",
 		"Vanquish the Horde",
 		"Vanquisher's Banner",
@@ -9473,6 +9474,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)"}, true
+	case "Vandalblast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Vandalblast",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")"}, true
 	case "Vanguard Seraph":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Vanguard Seraph",
@@ -17792,6 +17799,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying", "Lifelink"},
+		}, true
+	case "Vandalblast":
+		return printed{
+			Name: "Vandalblast", Layout: "normal",
+			Faces:         []string{"Vandalblast"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Overload"},
 		}, true
 	case "Vanguard Seraph":
 		return printed{

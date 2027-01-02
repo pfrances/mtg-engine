@@ -58,7 +58,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 		"model.CopiableValues.AdditionalCostChoice", "model.CopiableValues.Escalate",
 	},
 	"reflexive abilities, a static ability's replacement effects, and a granted ability, written as what grants it": {
-		"model.Effect.reflexive", "model.Continuous.Replacements", "model.GrantAbility.Ability", "cardtext.Grant.Def", "cardtext.ProtectionFromChosenCardType.byType",
+		"model.Effect.reflexive", "model.Continuous.Replacements", "model.GrantAbility.Ability", "cardtext.Grant.Def", "cardtext.SpellText.Def", "cardtext.ProtectionFromChosenCardType.byType",
 	},
 	"a choice of the declaration of attackers, which nothing reads once the creature attacks": {"model.Attack.Exert"},
 	"what reversing an illegal action takes back, and which ability a waiting one is: they follow from the acts, and show in what is written once used": {
@@ -142,7 +142,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[cardtext.Mod](): {
 		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.ControlOf](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.NotACreature](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.AddChosenType](), reflect.TypeFor[cardtext.LoseKeywords](),
 		reflect.TypeFor[cardtext.SetColors](), reflect.TypeFor[cardtext.AddColors](), reflect.TypeFor[cardtext.LoseAll](), reflect.TypeFor[cardtext.AddKeywords](), reflect.TypeFor[cardtext.Grant](), reflect.TypeFor[cardtext.ProtectionFromChosenCardType](),
-		reflect.TypeFor[cardtext.AddEnchant](), reflect.TypeFor[cardtext.SetPT](), reflect.TypeFor[cardtext.ModifyPT](),
+		reflect.TypeFor[cardtext.AddEnchant](), reflect.TypeFor[cardtext.SpellText](), reflect.TypeFor[cardtext.SetPT](), reflect.TypeFor[cardtext.ModifyPT](),
 	},
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
@@ -158,7 +158,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.Mod](): {
 		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.NotACreature](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.AddChosenType](), reflect.TypeFor[model.ProtectionFromChosenCardType](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](), reflect.TypeFor[model.PlayerGainsControl](),
 		reflect.TypeFor[model.SetColors](), reflect.TypeFor[model.AddColors](), reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](),
-		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
+		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.OverloadedText](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](), reflect.TypeFor[model.AdditionalTriggerOnEntering](), reflect.TypeFor[model.AdditionalTriggerOnAttacking](),
