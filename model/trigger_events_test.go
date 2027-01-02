@@ -151,3 +151,40 @@ func TestRule508_1b_ACreatureAttackingAPlaneswalkerAttacksNoPlayer(t *testing.T)
 		})
 	}
 }
+
+// TestRule109_2_BecomingTheTargetOfAnAbilityIsSaidApart checks the wordings about permanents becoming targets, a description without "spell" meaning a permanent
+// (109.2): a permanent that an ability on the stack targets becomes the target of no spell, and a targeted spell isn't a permanent that becomes a target.
+func TestRule109_2_BecomingTheTargetOfAnAbilityIsSaidApart(t *testing.T) {
+	t.Parallel()
+
+	view := board{objects: map[model.ObjectID]model.Object{
+		1: {Kind: model.ObjectKindPermanent},
+		2: {Kind: model.ObjectKindSpell},
+		3: {Kind: model.ObjectKindAbility},
+		4: {Kind: model.ObjectKindSpell},
+	}}
+	anything := model.A(model.ObjectFilter{})
+	spells := model.Whenever(model.BecomesTheTargetOf(anything, anything), model.Do(nothing))
+	spellsOrAbilities := model.Whenever(model.BecomesTheTargetOfSpellOrAbility(anything, anything), model.Do(nothing))
+	for _, tt := range []struct {
+		name                      string
+		target, of                model.ObjectID
+		spells, spellsOrAbilities int
+	}{
+		{name: "a_permanent_of_a_spell", target: 1, of: 2, spells: 1, spellsOrAbilities: 1},
+		{name: "a_permanent_of_an_ability", target: 1, of: 3, spellsOrAbilities: 1},
+		{name: "a_spell_of_a_spell", target: 4, of: 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			events := model.Batch{Events: []model.Event{model.BecameTarget{Object: tt.target, Of: tt.of}}}
+			if got := len(spells.Triggers(view, events)); got != tt.spells {
+				t.Errorf("target of a spell triggered %d times, want %d", got, tt.spells)
+			}
+			if got := len(spellsOrAbilities.Triggers(view, events)); got != tt.spellsOrAbilities {
+				t.Errorf("target of a spell or ability triggered %d times, want %d", got, tt.spellsOrAbilities)
+			}
+		})
+	}
+}
