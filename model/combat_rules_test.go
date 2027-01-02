@@ -85,3 +85,66 @@ func TestRule603_2d_AnAdditionalTriggerIsCausedByWhatItsTextNames(t *testing.T) 
 		})
 	}
 }
+
+// mustRuleOfKeyword returns the keyword's rule of the kind M.
+func mustRuleOfKeyword[M any](t *testing.T, k model.Keyword) M {
+	t.Helper()
+	for _, rule := range model.RulesOfKeyword(k) {
+		if mod, ok := rule.Mod.(M); ok {
+			return mod
+		}
+	}
+	var none M
+	t.Fatalf("keyword %v has no rule of type %T", k, none)
+	return none
+}
+
+// TestRule702_9b_EvasionLeavesOutTheBlockersItsRuleNames checks 702.9b, 702.36b and 702.28b: which creatures can't block one with flying, fear or shadow.
+func TestRule702_9b_EvasionLeavesOutTheBlockersItsRuleNames(t *testing.T) {
+	t.Parallel()
+
+	creature := func(c model.Object) model.Object {
+		c.Kind, c.Types = model.ObjectKindPermanent, c.Types|model.NewTypeSet(model.CardTypeCreature)
+		return c
+	}
+	plain := creature(model.Object{})
+	for _, tt := range []struct {
+		name    string
+		keyword model.Keyword
+		blocker model.Object
+		blocks  bool
+	}{
+		{name: "flying_and_no_keyword", keyword: model.KeywordFlying, blocker: plain},
+		{name: "flying_and_flying", keyword: model.KeywordFlying, blocker: creature(model.Object{Keywords: model.NewKeywordSet(model.KeywordFlying)}), blocks: true},
+		{name: "flying_and_reach", keyword: model.KeywordFlying, blocker: creature(model.Object{Keywords: model.NewKeywordSet(model.KeywordReach)}), blocks: true},
+		{name: "fear_and_no_color", keyword: model.KeywordFear, blocker: plain},
+		{name: "fear_and_black", keyword: model.KeywordFear, blocker: creature(model.Object{Colors: model.NewColors(model.ColorBlack)}), blocks: true},
+		{name: "fear_and_artifact", keyword: model.KeywordFear, blocker: creature(model.Object{Types: model.NewTypeSet(model.CardTypeArtifact)}), blocks: true},
+		{name: "shadow_and_no_shadow", keyword: model.KeywordShadow, blocker: plain},
+		{name: "shadow_and_shadow", keyword: model.KeywordShadow, blocker: creature(model.Object{Keywords: model.NewKeywordSet(model.KeywordShadow)}), blocks: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			restriction := mustRuleOfKeyword[model.CantBeBlocked](t, tt.keyword)
+			if got := !restriction.By.Matches(board{}, tt.blocker); got != tt.blocks {
+				t.Errorf("can block = %t, want %t", got, tt.blocks)
+			}
+		})
+	}
+}
+
+// TestRule702_28b_ACreatureWithShadowCantBeBlockedWithoutItNorBlockWithoutIt checks the second half of 702.28b: one with shadow can't block one without it.
+func TestRule702_28b_ACreatureWithShadowCantBeBlockedWithoutItNorBlockWithoutIt(t *testing.T) {
+	t.Parallel()
+
+	restriction := mustRuleOfKeyword[model.CantBlock](t, model.KeywordShadow)
+	attacker := model.Object{Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature)}
+	if !restriction.Attackers.Matches(board{}, attacker) {
+		t.Error("can block a creature without shadow, want it can't")
+	}
+	attacker.Keywords = model.NewKeywordSet(model.KeywordShadow)
+	if restriction.Attackers.Matches(board{}, attacker) {
+		t.Error("can't block a creature with shadow, want it can")
+	}
+}
