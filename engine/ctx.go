@@ -981,7 +981,7 @@ func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kin
 	counters.PutAll(&r.g.world, (*asks)(r.g), proposed)
 }
 
-// PutOntoBattlefield puts the cards onto the battlefield, under the control, tapped and with the counters how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
+// PutOntoBattlefield puts the cards onto the battlefield, under the control, tapped, with the counters and attached to what how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
 // The effect is created in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // (eventbatch.Batch.close), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForZoneChange]):
@@ -1007,7 +1007,7 @@ func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectI
 }
 
 // putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it,
-// tapped and with the counters how says.
+// tapped, with the counters and attached to what how says.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
 // One that would be under the control of a player who has left stays where it is (800.4b), APNAP order having no place for it.
 // They enter in that order, in one event: each controller makes all the choices of how theirs enter, the counters they enter with included (614.1c, 122.6, 616.2),
@@ -1021,8 +1021,9 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 	}
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
 	ms := make([]objects.ZoneChange, len(ordered))
+	attachTo, said := how.Attached.To()
 	for i, id := range ordered {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: attachTo, AttachSaid: said}
 	}
 	return zonechange.MoveInTurn(&r.g.world, (*asks)(r.g), ms)
 }

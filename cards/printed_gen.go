@@ -409,6 +409,7 @@ func generatedNames() []string {
 		"Giada, Font of Hope",
 		"Giant Space Amoeba",
 		"Giant Spider",
+		"Gift of Immortality",
 		"Gift of Perfection",
 		"Gigantosaurus",
 		"Gigastorm Titan",
@@ -4171,6 +4172,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 4,
 		}, Oracle: "Reach (This creature can block creatures with flying.)"}, true
+	case "Gift of Immortality":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Gift of Immortality",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant creature\nWhen enchanted creature dies, return that card to the battlefield under its owner's control. Return this card to the battlefield attached to that creature at the beginning of the next end step."}, true
 	case "Gift of Perfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Gift of Perfection",
@@ -12841,6 +12849,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach"},
+		}, true
+	case "Gift of Immortality":
+		return printed{
+			Name: "Gift of Immortality", Layout: "normal",
+			Faces:         []string{"Gift of Immortality"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Enchant"},
 		}, true
 	case "Gift of Perfection":
 		return printed{

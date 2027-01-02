@@ -409,6 +409,7 @@ func All() []*model.OracleCard {
 		giadaFontOfHope(),
 		giantSpaceAmoeba(),
 		giantSpider(),
+		giftOfImmortality(),
 		giftOfPerfection(),
 		gigantosaurus(),
 		gigastormTitan(),

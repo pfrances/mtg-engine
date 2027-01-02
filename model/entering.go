@@ -19,4 +19,7 @@ type Entering struct {
 	// as [Ctx.Create]'s, are about the permanents put, the effect lasts until the end of the game (611.2a), and its "you" is the controller of what resolves.
 	// What "becomes [characteristic]" or "gains [an ability]" applies once the permanent is on the battlefield (611.2e): that is [Ctx.Create], after the permanent is put.
 	ThatIs []Mod
+	// Attached is what the permanents enter attached to (303.4, 301.5), if the instruction says: "attached to that creature". An Aura then enchants that or stays where it is,
+	// and nobody chooses what it enchants (303.4f, 303.4i); what isn't an Aura or an Equipment, or can't be attached there, enters unattached (303.4h, 301.5e).
+	Attached Attachment
 }
