@@ -280,6 +280,7 @@ func generatedNames() []string {
 		"Door to Nothingness",
 		"Dora Milaje Elite",
 		"Dr. Pulaski, Cynical Clinician",
+		"Dragon Man, Reformed Robot",
 		"Dragon Tempest",
 		"Dragon's Hoard",
 		"Dragonhawk, Fate's Tempest",
@@ -3233,6 +3234,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, you gain 4 life."}, true
+	case "Dragon Man, Reformed Robot":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Dragon Man, Reformed Robot",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dragon", "Robot"),
+			Toughness:  5,
+		}, Oracle: "Flying\nDragon Man's power is equal to the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard.\nYou may cast this card from your graveyard by discarding a card in addition to paying its other costs."}, true
 	case "Dragon Tempest":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dragon Tempest",
@@ -12027,6 +12037,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Dragon Man, Reformed Robot":
+		return printed{
+			Name: "Dragon Man, Reformed Robot", Layout: "normal",
+			Faces:         []string{"Dragon Man, Reformed Robot"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Dragon Tempest":
 		return printed{

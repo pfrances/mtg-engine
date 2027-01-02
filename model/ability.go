@@ -50,6 +50,16 @@ func PowerAndToughnessEqualTo(n func(v View) int) Static {
 	}
 }
 
+// PowerEqualTo returns "[This object]'s power is equal to [a number]", a characteristic-defining ability (604.3a) that leaves its toughness as it is,
+// whose number is read as [PowerAndToughnessEqualTo]'s is.
+func PowerEqualTo(n func(v View) int) Static {
+	pt := func(v View, o Object) PT { return PT{Power: n(v), Toughness: o.Toughness} }
+	return Static{
+		Effect:                 Continuous{Objects: Matching{Filter: ObjectFilter{This: true}}, Mods: []Mod{SetPT{PT: Dynamic(pt)}}},
+		CharacteristicDefining: true,
+	}
+}
+
 // SpellAbility is the spell ability of an instant or sorcery (113.3a): what it does as it resolves (608.2). An instant or sorcery has exactly one, where it is printed.
 type SpellAbility struct {
 	Effect Effect

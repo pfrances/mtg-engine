@@ -2719,6 +2719,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dragon Man, Reformed Robot": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dragon Tempest": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -280,6 +280,7 @@ func All() []*model.OracleCard {
 		doorToNothingness(),
 		doraMilajeElite(),
 		drPulaskiCynicalClinician(),
+		dragonManReformedRobot(),
 		dragonTempest(),
 		dragonsHoard(),
 		dragonhawkFatesTempest(),
