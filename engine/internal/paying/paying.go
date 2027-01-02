@@ -230,7 +230,7 @@ func PayCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay pa
 	}
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
 	g.ReturnToHand(pay.Returned()...)  // 400.3
-	if cost.ExileFromGraveyard {
+	if cost.ExileSelf || cost.ExileFromGraveyard {
 		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}}) // 701.13a
 	}
 	return spent

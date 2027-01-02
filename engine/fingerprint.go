@@ -215,6 +215,9 @@ func (w *writer) ability(a model.Ability) {
 		w.text("mana")
 		w.num(int(a.Kind))
 		ints(w, a.Mana[:])
+		if a.Among != nil {
+			w.filter(a.Among)
+		}
 		w.num(a.Damage)
 	case model.TriggeredManaAbility:
 		w.text("triggered mana")

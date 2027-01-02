@@ -273,6 +273,9 @@ func (a ManaAbility) check() error {
 	if a.Kind == 0 {
 		return errors.New("a mana ability that adds no mana") // 605.1a
 	}
+	if (a.Kind == ManaAbilityKindColorAmong) != (a.Among != nil) {
+		return errors.New("a mana ability that takes colors from permanents it doesn't name, or names permanents it doesn't take colors from")
+	}
 	if r := a.Terms.Spent; r != nil {
 		if r.On == nil {
 			return errors.New("a mana rider that nothing triggers")

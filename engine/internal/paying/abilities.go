@@ -616,6 +616,8 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 			return model.Mana{}, nil // 607.5a: it chose no color, so the ability adds nothing
 		}
 		return oneOf(colors, choice.Color)
+	case model.ManaAbilityKindColorAmong:
+		return oneOf(colorsAmong(w, p, id, ability.Among), choice.Color)
 	case model.ManaAbilityKindAnyCombination: // [manaAdded] reads the mana chosen, not a kind added several times over
 	}
 	return model.Mana{}, nil
@@ -625,6 +627,16 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 func chosenColor(w *world.State, p model.PlayerID, id model.ObjectID) manaTypes {
 	chosen := w.View(id, p).Object(id).Chosen.Color
 	return colorsWhere(func(c model.Color) bool { return c == chosen })
+}
+
+// colorsAmong returns the colors of the permanents that match the filter, for the ability of the permanent player p controls (105.2).
+func colorsAmong(w *world.State, p model.PlayerID, id model.ObjectID, f *model.ObjectFilter) manaTypes {
+	v := w.View(id, p)
+	var colors model.Colors
+	for _, permanent := range v.Permanents(*f) {
+		colors |= v.Object(permanent).Colors
+	}
+	return colorsWhere(colors.Has)
 }
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).

@@ -72,6 +72,8 @@ func couldProduce(w *world.State, id model.ObjectID) (types manaTypes, looks []l
 			looks = append(looks, landsLooked{p: w.Controller(id), opponents: true, adds: allFiveColors()})
 		case model.ManaAbilityKindYourLandType:
 			looks = append(looks, landsLooked{p: w.Controller(id), adds: allTypes()})
+		case model.ManaAbilityKindColorAmong:
+			types |= colorsAmong(w, w.Controller(id), id, a.Among)
 		case model.ManaAbilityKindChosenColor:
 			types |= chosenColor(w, w.Controller(id), id)
 		}

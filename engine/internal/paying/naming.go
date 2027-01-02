@@ -230,7 +230,7 @@ func mayName(w *world.State, p model.PlayerID, source model.ObjectID, cost model
 	default:
 		return nil
 	}
-	if payment.TapsNamed(cost) && cost.Tap || (cost.SacrificeN.N > 0 || cost.Return.N > 0) && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or leaves twice
+	if payment.TapsNamed(cost) && cost.Tap || (cost.SacrificeN.N > 0 || cost.Return.N > 0) && (cost.SacrificeSelf || cost.ExileSelf) { // 107.5, 118.3: the cost taps, sacrifices or exiles the source besides, and nothing is tapped or leaves twice
 		among = slices.DeleteFunc(slices.Clone(among), func(id model.ObjectID) bool { return id == source })
 	}
 	matches := matcher(w, source, p)

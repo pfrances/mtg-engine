@@ -742,6 +742,7 @@ func All() []*model.OracleCard {
 		planetKiller(),
 		platinumAngel(),
 		platinumEmperion(),
+		plazaOfHeroes(),
 		ponder(),
 		pongify(),
 		porcelainLegionnaire(),

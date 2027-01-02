@@ -742,6 +742,7 @@ func generatedNames() []string {
 		"Planet Killer",
 		"Platinum Angel",
 		"Platinum Emperion",
+		"Plaza of Heroes",
 		"Ponder",
 		"Pongify",
 		"Porcelain Legionnaire",
@@ -6830,6 +6831,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     8,
 			Toughness: 8,
 		}, Oracle: "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)"}, true
+	case "Plaza of Heroes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Plaza of Heroes",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.\n{T}: Add one mana of any color among legendary permanents you control.\n{3}, {T}, Exile this land: Target legendary creature gains hexproof and indestructible until end of turn."}, true
 	case "Ponder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Ponder",
@@ -15280,6 +15286,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Platinum Emperion", Layout: "normal",
 			Faces:     []string{"Platinum Emperion"},
 			ManaValue: 8,
+		}, true
+	case "Plaza of Heroes":
+		return printed{
+			Name: "Plaza of Heroes", Layout: "normal",
+			Faces: []string{"Plaza of Heroes"},
 		}, true
 	case "Ponder":
 		return printed{
