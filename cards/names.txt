@@ -466,6 +466,7 @@ Heraldic Banner
 Hercules, Olympian Hero
 Hero's Blade
 Heroic Intervention
+Heroic Return
 Hill Giant
 Hinterland Harbor
 History of Benalia
@@ -1143,6 +1144,7 @@ Willie Lumpkin, Postman
 Windborn Muse
 Windcrag Siege
 Windfall
+Winter Soldier, Reborn Avenger
 Witch's Clinic
 Witch's Cottage
 Withering Torment

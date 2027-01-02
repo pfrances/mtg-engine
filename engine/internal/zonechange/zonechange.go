@@ -126,7 +126,7 @@ func Move(w *world.State, g Asks, m objects.ZoneChange) model.LeftZone {
 	}
 	w.Batch.Begin()
 	defer w.End(g)
-	p.event = replacement.Replace(w, g, replacement.NewZoneChangeProcess(w, g, p.event, m.Enters))
+	p.event = replacement.Replace(w, g, replacement.NewZoneChangeProcess(w, g, p.event, m.Enters, m.SelfReplacement))
 	s := settle(w, g, p)
 	if !s.moves {
 		return s.left
@@ -161,7 +161,7 @@ func MoveAll(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZone {
 	events := make([]replacement.Process[model.ProposedZoneChange], len(ms))
 	for i := range proposed {
 		if proposed[i].m.ID != 0 {
-			events[i] = replacement.NewZoneChangeProcess(w, g, proposed[i].event, proposed[i].m.Enters)
+			events[i] = replacement.NewZoneChangeProcess(w, g, proposed[i].event, proposed[i].m.Enters, proposed[i].m.SelfReplacement)
 		}
 	}
 	replacement.ReplaceAll(w, g, events)
@@ -211,7 +211,7 @@ func MoveInTurn(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZon
 	settled := make([]settledZoneChange, len(ms))
 	for i, p := range proposed {
 		if p.m.ID != 0 {
-			p.event = replacement.Replace(w, g, replacement.NewZoneChangeProcess(w, g, p.event, p.m.Enters))
+			p.event = replacement.Replace(w, g, replacement.NewZoneChangeProcess(w, g, p.event, p.m.Enters, p.m.SelfReplacement))
 			settled[i] = settle(w, g, p)
 		}
 	}

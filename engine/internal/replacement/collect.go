@@ -114,7 +114,7 @@ func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z mode
 
 // ForZoneChange returns the replacement effects that may apply to the zone change of the object, which would enter in the state enters, in the order the one who chooses
 // is offered them (616.1e): the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it as a spell was cast ([ForSpell]);
-// those the rules give a commander (903.9b) and a permanent with finality counters (122.1h); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
+// the self-replacement effect of the spell or ability that moves it, self, which comes with the move (614.15); those the rules give a commander (903.9b) and a permanent with finality counters (122.1h); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
 // last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
 //
 // A permanent entering is read as it would exist on the battlefield (614.12, [AsItWouldExist]), in the state it enters in with the counters of the event, with the continuous effects that would then apply:
@@ -124,9 +124,8 @@ func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z mode
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
 // With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's, and the effects read the permanent as they have it enter ([NewZoneChangeProcess]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
-// TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone, after the effects that replace creating tokens applied to its [model.ProposedTokens] (614.16).
-func ForZoneChange(w zoneChangeCollecting, g forbidding, id model.ObjectID, enters layers.ObjectState, counters model.Counters) []Of[model.ProposedZoneChange] {
+func ForZoneChange(w zoneChangeCollecting, g forbidding, id model.ObjectID, enters layers.ObjectState, counters model.Counters, self *Of[model.ProposedZoneChange]) []Of[model.ProposedZoneChange] {
 	before := BeforeEvent(w)
 	var rs []Of[model.ProposedZoneChange]
 	st := w.ObjectState(id)
@@ -146,6 +145,9 @@ func ForZoneChange(w zoneChangeCollecting, g forbidding, id model.ObjectID, ente
 		rs = AppendOwn(rs, c, st.Zone, id, st.Controller)
 	}
 	rs = append(rs, w.CastReplacements(id)...)
+	if self != nil {
+		rs = append(rs, *self)
+	}
 	if w.IsCommander(id) {
 		rs = append(rs, Of[model.ProposedZoneChange]{Replacement: commandZone(), Source: id, You: w.Owner(id)}) // 903.9b
 	}
@@ -159,8 +161,8 @@ func ForZoneChange(w zoneChangeCollecting, g forbidding, id model.ObjectID, ente
 // The effects read an object that would enter the battlefield as it would exist there (614.12), as those applied so far have it enter: under its controller, a copy of what it copies,
 // with its counters.
 // If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy (707.5).
-func NewZoneChangeProcess(w zoneChangeCollecting, g forbidding, e model.ProposedZoneChange, enters layers.ObjectState) Process[model.ProposedZoneChange] {
-	r := NewProcess(e, ForZoneChange(w, g, e.Object, enters, e.Counters))
+func NewZoneChangeProcess(w zoneChangeCollecting, g forbidding, e model.ProposedZoneChange, enters layers.ObjectState, self *Of[model.ProposedZoneChange]) Process[model.ProposedZoneChange] {
+	r := NewProcess(e, ForZoneChange(w, g, e.Object, enters, e.Counters, self))
 	if enters.Zone != model.ZoneBattlefield || len(r.Effects) == 0 {
 		return r // nothing reads a permanent as it would exist, and no other move pays for it
 	}

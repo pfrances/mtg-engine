@@ -476,6 +476,7 @@ func generatedNames() []string {
 		"Hercules, Olympian Hero",
 		"Hero's Blade",
 		"Heroic Intervention",
+		"Heroic Return",
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
@@ -1153,6 +1154,7 @@ func generatedNames() []string {
 		"Windborn Muse",
 		"Windcrag Siege",
 		"Windfall",
+		"Winter Soldier, Reborn Avenger",
 		"Witch's Clinic",
 		"Witch's Cottage",
 		"Withering Torment",
@@ -4712,6 +4714,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Permanents you control gain hexproof and indestructible until end of turn."}, true
+	case "Heroic Return":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heroic Return",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "This spell costs {2} less to cast if a creature is attacking you.\nReturn target creature card from your graveyard to the battlefield. If a Hero enters this way, it enters with two additional +1/+1 counters on it."}, true
 	case "Hill Giant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hill Giant",
@@ -9941,6 +9949,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Winter Soldier, Reborn Avenger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Winter Soldier, Reborn Avenger",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Soldier", "Hero"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Whenever Winter Soldier attacks, return target creature card with mana value less than or equal to Winter Soldier's power from your graveyard to the battlefield. If a Hero enters this way, it enters with an additional +1/+1 counter on it."}, true
 	case "Witch's Clinic":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Witch's Clinic",
@@ -13432,6 +13450,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Heroic Intervention"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Heroic Return":
+		return printed{
+			Name: "Heroic Return", Layout: "normal",
+			Faces:         []string{"Heroic Return"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Hill Giant":
 		return printed{
@@ -18319,6 +18344,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Winter Soldier, Reborn Avenger":
+		return printed{
+			Name: "Winter Soldier, Reborn Avenger", Layout: "normal",
+			Faces:         []string{"Winter Soldier, Reborn Avenger"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Witch's Clinic":
 		return printed{

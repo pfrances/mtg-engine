@@ -19,6 +19,7 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/priority"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -700,6 +701,10 @@ func (r *resolution) createTokensAs(how model.Entering, def *cardtext.Entry, n i
 
 // createTokens creates the tokens of the sets at once, has them be what how says they are, and returns them all.
 func (r *resolution) createTokens(how model.Entering, sets ...zonechange.Tokens) []model.ObjectID {
+	self := r.selfReplacement(how)
+	for i := range sets {
+		sets[i].Move.SelfReplacement = self
+	}
 	r.g.world.Batch.Begin()
 	created := slices.Concat(zonechange.CreateTokens(&r.g.world, (*asks)(r.g), sets)...)
 	r.thatAre(created, how.ThatIs)
@@ -1022,10 +1027,19 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
 	ms := make([]objects.ZoneChange, len(ordered))
 	attachTo, said := how.Attached.To()
+	self := r.selfReplacement(how)
 	for i, id := range ordered {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: attachTo, AttachSaid: said}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: attachTo, AttachSaid: said, SelfReplacement: self}
 	}
 	return zonechange.MoveInTurn(&r.g.world, (*asks)(r.g), ms)
+}
+
+// selfReplacement returns the self-replacement effect how what is put says it enters has (614.15); nil for none.
+func (r *resolution) selfReplacement(how model.Entering) *replacement.Of[model.ProposedZoneChange] {
+	if how.AlsoIf.Counters.IsZero() {
+		return nil
+	}
+	return &replacement.Of[model.ProposedZoneChange]{Replacement: how.AlsoIf.SelfReplacement(), Source: r.source, You: r.you}
 }
 
 // thatAre creates the effect of [model.Entering.ThatIs] on the objects that entered; those that went elsewhere aren't permanents, which create leaves out (611.2e).
