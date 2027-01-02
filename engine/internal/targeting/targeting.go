@@ -218,22 +218,22 @@ func playerCanBeTargetedBy(w *world.State, p model.PlayerID, source model.Object
 
 // AnnounceAsPut has player p choose, as they put the ability on the stack, its modes, their targets and the divisions among them (603.3c-d, 601.2c-d), and gives it those.
 // The game chooses instead, with its seeded source, the targets the announcement says are chosen at random and its one mode if that is ([model.Announcement.ModesAtRandom]).
-// It returns false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack. Of an ability that chooses a mode not chosen this turn,
-// those its ability already had chosen can't be, and those chosen now are noted, whether or not it goes on to resolve (700.2b).
+// It returns false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack. Of an ability that chooses a mode not chosen before,
+// in the turn or at all, those its ability already had chosen can't be, and those chosen now are noted, whether or not it goes on to resolve (700.2b).
 func AnnounceAsPut(w *world.State, g Asks, id model.ObjectID, a model.Announcement, p model.PlayerID) bool {
 	v := g.SightOf(id)
 	o := optionsFor(w, a, v, id)
-	if a.NotChosenThisTurn {
+	if a.Limit != model.ModeLimitNone {
 		ability, turn := w.Objects.SourceAbility(id), w.Turn.Number()
-		o.Modes = slices.DeleteFunc(o.Modes, func(m choices.ModeOption) bool { return w.Objects.ModeChosenIn(ability, m.Mode, turn) })
+		o.Modes = slices.DeleteFunc(o.Modes, func(m choices.ModeOption) bool { return w.Objects.ModeChosen(ability, m.Mode, a.Limit, turn) })
 	}
 	modes, targets, division, ok := chooseAnnounced(g, id, o, p, a, a.ModesAtRandom(v.Cards()))
 	if !ok || len(modes) == 0 {
 		return false // 700.2b: of a spell or an activated ability no mode may be chosen, of a triggered one it removes it
 	}
-	if a.NotChosenThisTurn {
+	if a.Limit != model.ModeLimitNone {
 		for _, m := range modes {
-			w.Objects.MarkModeChosen(w.Objects.SourceAbility(id), m, w.Turn.Number())
+			w.Objects.MarkModeChosen(w.Objects.SourceAbility(id), m, a.Limit, w.Turn.Number())
 		}
 	}
 	SetChoices(w, g, id, modes, targets, division)

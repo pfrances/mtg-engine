@@ -766,8 +766,8 @@ func (e Effect) check() error {
 	if e.once != nil {
 		return errors.New("\"Do this only once each turn\" on what isn't a triggered ability of an object") // 603.2h
 	}
-	if e.remembersThisTurn() {
-		return errors.New("an effect that remembers what it did this turn on what isn't a triggered ability of an object (#711)")
+	if e.remembersEarlierUses() {
+		return errors.New("an effect that remembers what it did earlier on what isn't a triggered ability of an object (#711)")
 	}
 	if e.announcement.randomUnless != nil {
 		return errors.New("modes chosen at random by what isn't a triggered ability, which the engine has its player choose (#743)")

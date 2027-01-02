@@ -547,6 +547,7 @@ func generatedNames() []string {
 		"Kher Keep",
 		"Khorvath Brightflame",
 		"Killmonger, Ruthless Usurper",
+		"Kimoyo Beads",
 		"Kindred Discovery",
 		"Kindred Dominance",
 		"Knight Luminary",
@@ -5286,6 +5287,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Trample\nWhenever Killmonger attacks, he gets +1/+0 until end of turn for each artifact defending player controls.\nWhenever Killmonger deals combat damage to a player, that player sacrifices an artifact of their choice and you create a Treasure token."}, true
+	case "Kimoyo Beads":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kimoyo Beads",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "At the beginning of your end step, choose one that hasn't been chosen —\n• AV Bead — Draw a card.\n• Communication Bead — Create two 1/1 white Soldier creature tokens.\n• Prime Bead — You gain 3 life. Exile this artifact, then return it to the battlefield under its owner's control."}, true
 	case "Kindred Discovery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Kindred Discovery",
@@ -13875,6 +13882,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Treasure", "Trample"},
+		}, true
+	case "Kimoyo Beads":
+		return printed{
+			Name: "Kimoyo Beads", Layout: "normal",
+			Faces:     []string{"Kimoyo Beads"},
+			ManaValue: 4,
+			Keywords:  []string{"AV Bead", "Prime Bead", "Communication Bead"},
 		}, true
 	case "Kindred Discovery":
 		return printed{

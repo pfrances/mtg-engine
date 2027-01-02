@@ -30,11 +30,11 @@ type resolveMode func(ctx Ctx, legal [][]Target, division [][]int)
 type Announcement struct {
 	Modal        bool // it is modal (700.2)
 	MoreThanOnce bool // a mode can be chosen more than once (700.2d)
-	// NotChosenThisTurn reports whether it reads "choose one that hasn't been chosen this turn": a mode chosen for the ability of that object this turn can't be.
-	NotChosenThisTurn bool
-	Modes             []AnnouncedMode
-	least, most       count
-	randomUnless      func(View) bool // [Effect.AtRandomUnless]
+	// Limit is how often each mode of the ability of that object can be chosen, if the text limits it.
+	Limit        ModeLimit
+	Modes        []AnnouncedMode
+	least, most  count
+	randomUnless func(View) bool // [Effect.AtRandomUnless]
 }
 
 // NotModal returns what is chosen for what isn't modal and has the instances of the word "target".
@@ -170,19 +170,24 @@ func Choose[L, M Number](least L, most M, modes ...Mode) Effect {
 
 // MoreThanOnce returns the modal effect with "You may choose the same mode more than once" (700.2d).
 func (e Effect) MoreThanOnce() Effect {
-	if !e.announcement.Modal || e.announcement.NotChosenThisTurn {
-		return e.failing(errors.New("modes chosen more than once of an effect without modes, or whose modes are chosen once a turn"))
+	if !e.announcement.Modal || e.announcement.Limit != ModeLimitNone {
+		return e.failing(errors.New("modes chosen more than once of an effect without modes, or whose modes are chosen once"))
 	}
 	e.announcement.MoreThanOnce = true
 	return e
 }
 
 // NotChosenThisTurn returns the modal effect of a triggered ability with "choose one that hasn't been chosen this turn".
-func (e Effect) NotChosenThisTurn() Effect {
+func (e Effect) NotChosenThisTurn() Effect { return e.limitingModes(ModeLimitOncePerTurn) }
+
+// NotChosen returns the modal effect of a triggered ability with "choose one that hasn't been chosen".
+func (e Effect) NotChosen() Effect { return e.limitingModes(ModeLimitOnce) }
+
+func (e Effect) limitingModes(l ModeLimit) Effect {
 	if !e.announcement.Modal || e.announcement.MoreThanOnce {
-		return e.failing(errors.New("modes not chosen this turn of an effect without modes, or whose modes can be chosen more than once"))
+		return e.failing(errors.New("modes not chosen before of an effect without modes, or whose modes can be chosen more than once"))
 	}
-	e.announcement.NotChosenThisTurn = true
+	e.announcement.Limit = l
 	return e
 }
 

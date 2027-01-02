@@ -287,7 +287,10 @@ func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 func (w *writer) announcement(a model.Announcement) {
 	w.flag(a.Modal)
 	w.flag(a.MoreThanOnce)
-	w.flag(a.NotChosenThisTurn)
+	w.flag(a.Limit == model.ModeLimitOncePerTurn)
+	if a.Limit == model.ModeLimitOnce {
+		w.text("modes chosen once")
+	}
 	if a.ModesAtRandom(&w.v) {
 		w.text("modes at random")
 	}

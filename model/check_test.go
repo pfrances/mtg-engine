@@ -188,6 +188,8 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "not_chosen_this_turn_spell", card: sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell)).NotChosenThisTurn()), wantErr: true},
 		{name: "not_chosen_this_turn_more_than_once", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).MoreThanOnce().NotChosenThisTurn())), wantErr: true},
 		{name: "more_than_once_not_chosen_this_turn", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).NotChosenThisTurn().MoreThanOnce())), wantErr: true},
+		{name: "not_chosen", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).NotChosen()))},
+		{name: "not_chosen_more_than_once", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).MoreThanOnce().NotChosen())), wantErr: true},
 		{name: "counts_resolutions", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nothingCounted)))},
 		{name: "counts_resolutions_twice", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nothingCounted).ThenCountingResolutions(nothingCounted))), wantErr: true},
 		{name: "counts_resolutions_without_instructions", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nil))), wantErr: true},
