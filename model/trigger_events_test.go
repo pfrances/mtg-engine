@@ -218,3 +218,26 @@ func TestRule701_9c_ADiscardIntoAHiddenZoneShowsNoCharacteristics(t *testing.T) 
 		})
 	}
 }
+
+// TestRule113_6k_AnAbilityAboutThisCardFunctionsWhereTheEventPutsIt checks 113.6k and 702.29c: an ability about casting "this spell" functions on the stack, and one
+// about cycling "this card" in the zones the discard can put it in that all players see.
+func TestRule113_6k_AnAbilityAboutThisCardFunctionsWhereTheEventPutsIt(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name    string
+		ability model.TriggeredAbility
+		want    model.ZoneSet
+	}{
+		{name: "cast_this_spell", ability: model.Whenever(model.Cast(model.You(), model.This()), model.Do(nothing)), want: model.NewZoneSet(model.ZoneStack)},
+		{name: "cycle_this_card", ability: model.Whenever(model.Cycles(model.You(), model.This()), model.Do(nothing)), want: model.NewZoneSet(model.ZoneGraveyard, model.ZoneExile, model.ZoneCommand)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tt.ability.Zones(); got != tt.want {
+				t.Errorf("Zones() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
