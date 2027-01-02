@@ -845,6 +845,7 @@ func All() []*model.OracleCard {
 		samKirkXenoanthropologist(),
 		sarkhanDragonAscendant(),
 		satyrWayfinder(),
+		scarletWitchChaoticAvenger(),
 		scatteredGroves(),
 		scavengerGrounds(),
 		scavengingOoze(),

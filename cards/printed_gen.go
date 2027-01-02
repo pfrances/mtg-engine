@@ -845,6 +845,7 @@ func generatedNames() []string {
 		"Sam Kirk, Xenoanthropologist",
 		"Sarkhan, Dragon Ascendant",
 		"Satyr Wayfinder",
+		"Scarlet Witch, Chaotic Avenger",
 		"Scattered Groves",
 		"Scavenger Grounds",
 		"Scavenging Ooze",
@@ -7622,6 +7623,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "When this creature enters, reveal the top four cards of your library. You may put a land card from among them into your hand. Put the rest into your graveyard."}, true
+	case "Scarlet Witch, Chaotic Avenger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Scarlet Witch, Chaotic Avenger",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Mutant", "Warlock", "Hero"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Flying\nWhenever Scarlet Witch deals combat damage to a player, look at the top two cards of your library, then exile them face down. Then you may cast a Hero or noncreature spell from among cards exiled with Scarlet Witch without paying its mana cost."}, true
 	case "Scattered Groves":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Scattered Groves",
@@ -16208,6 +16219,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Satyr Wayfinder"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Scarlet Witch, Chaotic Avenger":
+		return printed{
+			Name: "Scarlet Witch, Chaotic Avenger", Layout: "normal",
+			Faces:         []string{"Scarlet Witch, Chaotic Avenger"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Scattered Groves":
 		return printed{
