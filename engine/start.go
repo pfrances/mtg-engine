@@ -170,7 +170,7 @@ func (p Permanent) entry(catalog *Catalog) (*cardtext.Entry, error) {
 // numbered as the start's. From the draw step on, their turn goes on without them (800.4j).
 // Nothing has happened in its turn before the step it begins at: what a card reads of this turn, such as the spells cast, the life lost or the permanents
 // that entered, starts empty.
-// The game may already be waiting for a choice ([Game.Question]), or be over. The start's objects are new objects (400.7), whose IDs follow the order [Start] gives.
+// The game may already be waiting for a choice ([Game.WaitsOn]), or be over. The start's objects are new objects (400.7), whose IDs follow the order [Start] gives.
 // It returns [ErrTooFewPlayers] for fewer than two players, then the errors [NewGame] returns for the configuration, [ErrNoFormat] and those of its checks, before the start's other errors:
 // an error for a start whose fields break their own docs, wrapping [ErrUnknownCard] where it applies.
 // For a player's commanders, it returns what [CheckCommanders] does.

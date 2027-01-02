@@ -72,12 +72,12 @@ func TestGameKeptKeepsNoJournal(t *testing.T) {
 
 	g := mustFingerprintedGame(t)
 	for range 2 * actsKept { // kept again at least once, from a game that kept one already
-		if q, _ := g.Question(); q.Kind == QuestionKindAttackers {
-			if err := g.DeclareAttackers(q.Player, nil); err != nil {
-				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", q.Player, err)
+		if w, _ := g.WaitsOn(); w.Kind == WaitKindAttackers {
+			if err := g.DeclareAttackers(w.Player, nil); err != nil {
+				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", w.Player, err)
 			}
 		} else {
-			mustPass(t, g, q.Player)
+			mustPass(t, g, w.Player)
 		}
 		g.Clone() // which lends the game kept, so that keeping again keeps another
 	}

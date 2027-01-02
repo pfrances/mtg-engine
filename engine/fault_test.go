@@ -33,7 +33,7 @@ func TestFaultOutlivesAChoiceAndAClone(t *testing.T) {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
 	}
 	passUntilAChoice := func() {
-		for q, ok := g.Question(); ok && q.Kind == engine.QuestionKindPriority && g.Turn() < 6; q, ok = g.Question() {
+		for w, ok := g.WaitsOn(); ok && w.Kind == engine.WaitKindPriority && g.Turn() < 6; w, ok = g.WaitsOn() {
 			mustPass(t, g, waitedOn(g))
 		}
 	}

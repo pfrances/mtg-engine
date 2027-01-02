@@ -45,7 +45,7 @@ func manaInPool(g *engine.Game) model.Mana {
 	return mana
 }
 
-// asksToPayMana returns a chooser that chooses whether to pay mana as an effect asks with pays, counting the questions in asked, and chooses everything else as DefaultChooser does.
+// asksToPayMana returns a chooser that chooses whether to pay mana as an effect asks with pays, counting those choices in asked, and chooses everything else as DefaultChooser does.
 func asksToPayMana(pays bool, asked *int) engine.Chooser {
 	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayMana || len(c.Options) == 0 || c.Options[0].Kind != choices.OptionKindDo {
@@ -246,7 +246,7 @@ func TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure(t *testin
 	mustResolveStack(t, g)
 
 	if !paid || asked != 1 {
-		t.Errorf("paid = %t after %d questions, want true after 1", paid, asked)
+		t.Errorf("paid = %t after %d choices asked, want true after 1", paid, asked)
 	}
 	if got := g.Life(0); got != life {
 		t.Errorf("Life(0) = %d, want %d: {W/P} was paid with the Treasure's mana", got, life)

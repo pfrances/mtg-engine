@@ -167,7 +167,7 @@ func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
 	g := observedStrike(t, engine.Config{Observer: waited, Chooser: engine.Declining{}})
 
 	castStrike(t, g)
-	for q, _ := g.Question(); q.Kind == engine.QuestionKindChoice; q, _ = g.Question() {
+	for w, _ := g.WaitsOn(); w.Kind == engine.WaitKindChoice; w, _ = g.WaitsOn() {
 		if got := len(waited.tellings); got != 1 {
 			t.Fatalf("observer was told %d times while the game waits, want only of the start", got)
 		}
@@ -289,8 +289,8 @@ func TestObserverCannotAct(t *testing.T) {
 
 	fail = true
 	castStrike(t, g)
-	if !errors.Is(refused, engine.ErrWaiting) {
-		t.Errorf("CastSpell from inside Observe = %v, want %v", refused, engine.ErrWaiting)
+	if !errors.Is(refused, engine.ErrActUnderWay) {
+		t.Errorf("CastSpell from inside Observe = %v, want %v", refused, engine.ErrActUnderWay)
 	}
 
 	fail, panics = false, true
@@ -299,7 +299,7 @@ func TestObserverCannotAct(t *testing.T) {
 		mustPass(t, g, 0)
 	}()
 	panics = false
-	if err := g.CastSpell(0, 0, engine.CastChoices{}); errors.Is(err, engine.ErrWaiting) {
+	if err := g.CastSpell(0, 0, engine.CastChoices{}); errors.Is(err, engine.ErrActUnderWay) {
 		t.Errorf("CastSpell after a panic of the observer = %v, want the game still playable", err)
 	}
 }

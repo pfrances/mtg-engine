@@ -19,6 +19,6 @@ func mustPass(tb testing.TB, g *Game, p model.PlayerID) {
 
 // waitedOn returns the player the game waits on; 0 once it is over.
 func waitedOn(g *Game) model.PlayerID {
-	q, _ := g.Question()
-	return q.Player
+	w, _ := g.WaitsOn()
+	return w.Player
 }

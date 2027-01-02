@@ -37,7 +37,7 @@ func TestRule800_4a_APlayerWhoLeftSearchesNoLibrary(t *testing.T) {
 func TestRule800_4g_TheControllerChoosesWhoChoosesForAPlayerWhoLeft(t *testing.T) {
 	t.Parallel()
 
-	var asked []question
+	var asked []askedChoice
 	standIns := []int{1, 0} // player 3, then player 2
 	chooser := asking(&asked, func(c choices.Choice) []int {
 		switch {
@@ -57,14 +57,14 @@ func TestRule800_4g_TheControllerChoosesWhoChoosesForAPlayerWhoLeft(t *testing.T
 		number = ctx.ChooseNumber(1, model.Purpose{}, 2, 3)
 	}, 1)
 
-	want := []question{
+	want := []askedChoice{
 		{player: 0, action: model.ActionChoosePlayer, players: []model.PlayerID{2, 3}, options: 2},
 		{player: 3, options: 5},
 		{player: 0, action: model.ActionChoosePlayer, players: []model.PlayerID{2, 3}, options: 2},
 		{player: 2, options: 2},
 	}
-	if diff := cmp.Diff(want, asked, cmp.AllowUnexported(question{})); diff != "" {
-		t.Errorf("questions mismatch (-want +got):\n%s", diff)
+	if diff := cmp.Diff(want, asked, cmp.AllowUnexported(askedChoice{})); diff != "" {
+		t.Errorf("choices asked mismatch (-want +got):\n%s", diff)
 	}
 	if color != model.ColorGreen || number != 2 {
 		t.Errorf("ChooseColor(1), ChooseNumber(1) = %v, %d, want %v, 2", color, number, model.ColorGreen)
@@ -75,14 +75,14 @@ func TestRule800_4g_TheControllerChoosesWhoChoosesForAPlayerWhoLeft(t *testing.T
 func TestRule800_4g_TheOneOpponentLeftChoosesForAnother(t *testing.T) {
 	t.Parallel()
 
-	var asked []question
+	var asked []askedChoice
 	var chosen []model.ObjectID
 	mustResolveWithoutPlayers(t, asking(&asked, func(choices.Choice) []int { return nil }), func(ctx model.Ctx) {
 		chosen = ctx.ChooseSome(1, model.Purpose{}, 1, 1, []model.ObjectID{1, 2})
 	}, 1, 2)
 
-	if diff := cmp.Diff([]question{{player: 3, options: 2}}, asked, cmp.AllowUnexported(question{})); diff != "" {
-		t.Errorf("questions mismatch (-want +got):\n%s", diff)
+	if diff := cmp.Diff([]askedChoice{{player: 3, options: 2}}, asked, cmp.AllowUnexported(askedChoice{})); diff != "" {
+		t.Errorf("choices asked mismatch (-want +got):\n%s", diff)
 	}
 	if len(chosen) != 1 {
 		t.Errorf("chosen = %v, want one object", chosen)
@@ -94,13 +94,13 @@ func TestRule800_4g_TheOneOpponentLeftChoosesForAnother(t *testing.T) {
 func TestRule800_4g_NobodyChoosesWhoMakesAChoiceThatIsNone(t *testing.T) {
 	t.Parallel()
 
-	var asked []question
+	var asked []askedChoice
 	mustResolveWithoutPlayers(t, asking(&asked, func(choices.Choice) []int { return nil }), func(ctx model.Ctx) {
 		ctx.Choose(1, model.Purpose{}, nil)
 	}, 1)
 
 	if len(asked) != 0 {
-		t.Errorf("questions = %+v, want none", asked)
+		t.Errorf("choices asked = %+v, want none", asked)
 	}
 }
 
@@ -109,14 +109,14 @@ func TestRule800_4g_NobodyChoosesWhoMakesAChoiceThatIsNone(t *testing.T) {
 func TestRule800_4g_NobodyChoosesWhoMakesAChoiceWithOneOutcome(t *testing.T) {
 	t.Parallel()
 
-	var asked []question
+	var asked []askedChoice
 	var chosen []model.ObjectID
 	mustResolveWithoutPlayers(t, asking(&asked, func(choices.Choice) []int { return nil }), func(ctx model.Ctx) {
 		chosen = ctx.ChooseSome(1, model.Purpose{}, 1, 1, []model.ObjectID{1})
 	}, 1)
 
 	if len(asked) != 0 || !slices.Equal(chosen, []model.ObjectID{1}) {
-		t.Errorf("questions = %+v, chosen %v, want none asked and object 1", asked, chosen)
+		t.Errorf("choices asked = %+v, chosen %v, want none asked and object 1", asked, chosen)
 	}
 }
 
@@ -143,24 +143,24 @@ func mustResolveWithoutPlayers(t *testing.T, chooser engine.Chooser, do func(ctx
 	}
 }
 
-// question is what a choice asks and of whom: the player it asks, what for and what it offers.
-type question struct {
+// askedChoice is what a choice asks and of whom: the player it asks, what for and what it offers.
+type askedChoice struct {
 	player  model.PlayerID
 	action  model.Action
 	players []model.PlayerID // the players offered, if players are
 	options int
 }
 
-// asking chooses what pick returns, nil being DefaultChooser's choice, and records the questions.
-func asking(asked *[]question, pick func(c choices.Choice) []int) picker {
+// asking chooses what pick returns, nil being DefaultChooser's choice, and records the choices asked.
+func asking(asked *[]askedChoice, pick func(c choices.Choice) []int) picker {
 	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
-		q := question{player: c.Player, action: c.Purpose.Action, options: len(c.Options)}
+		recorded := askedChoice{player: c.Player, action: c.Purpose.Action, options: len(c.Options)}
 		for _, o := range c.Options {
 			if o.Kind == choices.OptionKindPlayer {
-				q.players = append(q.players, o.Player)
+				recorded.players = append(recorded.players, o.Player)
 			}
 		}
-		*asked = append(*asked, q)
+		*asked = append(*asked, recorded)
 		return pick(c)
 	}}
 }

@@ -23,32 +23,32 @@ func attackStart() engine.Start {
 	}
 }
 
-func TestRule117_1_TheQuestionAsksThePlayerWithPriority(t *testing.T) {
+func TestRule117_1_TheGameWaitsOnThePlayerWithPriority(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, attackStart())
 
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority, Player: 1}) {
-		t.Errorf("Question() = %+v, %t, want a question of kind priority asked of player 1", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 1}) {
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 1", got, ok)
 	}
 	mustPass(t, g, 1)
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority, Player: 2}) {
-		t.Errorf("Question() = %+v, %t, want a question of kind priority asked of player 2", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 2}) {
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 2", got, ok)
 	}
 }
 
-func TestRule508_1_TheQuestionAsksTheActivePlayerToDeclareAttackers(t *testing.T) {
+func TestRule508_1_TheGameWaitsOnTheActivePlayerToDeclareAttackers(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, attackStart())
 	mustReachDeclareAttackers(t, g)
 
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindAttackers, Player: 1}) {
-		t.Errorf("Question() = %+v, %t, want a question of kind attackers asked of player 1", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindAttackers, Player: 1}) {
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind attackers on player 1", got, ok)
 	}
 }
 
-func TestRule802_4_TheQuestionAsksEachAttackedPlayerInTurnToDeclareBlockers(t *testing.T) {
+func TestRule802_4_TheGameWaitsOnEachAttackedPlayerInTurnToDeclareBlockers(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, attackStart())
@@ -57,31 +57,31 @@ func TestRule802_4_TheQuestionAsksEachAttackedPlayerInTurnToDeclareBlockers(t *t
 	mustDeclareAttackers(t, g, model.Attack{Attacker: mine[0], Defender: 0}, model.Attack{Attacker: mine[1], Defender: 2})
 	passAll(t, g)
 
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindBlockers, Player: 2}) { // the first in APNAP order after player 1
-		t.Errorf("Question() = %+v, %t, want a question of kind blockers asked of player 2", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindBlockers, Player: 2}) { // the first in APNAP order after player 1
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind blockers on player 2", got, ok)
 	}
 	mustDeclareBlockers(t, g, 2)
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindBlockers, Player: 0}) {
-		t.Errorf("Question() = %+v, %t, want a question of kind blockers asked of player 0", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindBlockers, Player: 0}) {
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind blockers on player 0", got, ok)
 	}
 	mustDeclareBlockers(t, g, 0)
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority, Player: 1}) {
-		t.Errorf("Question() = %+v, %t, want a question of kind priority asked of player 1", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 1}) {
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 1", got, ok)
 	}
 }
 
 // Player 0, who has priority as Mind Rot resolves, is asked nothing: player 1 is, to choose what they discard (701.9b).
-func TestRule608_2d_TheQuestionOfAChoiceHidesPriority(t *testing.T) {
+func TestRule608_2d_TheWaitOnAChoiceHidesPriority(t *testing.T) {
 	t.Parallel()
 
 	var asked []choices.Choice
-	var during []engine.Question
+	var during []engine.Wait
 	var clones []*engine.Game
 	g := mustStartAt(t, engine.Config{Chooser: waiter{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionDiscard {
 			g := engine.Referee(v)
-			q, _ := g.Question()
-			asked, during, clones = append(asked, c), append(during, q), append(clones, g.Clone())
+			w, _ := g.WaitsOn()
+			asked, during, clones = append(asked, c), append(during, w), append(clones, g.Clone())
 		}
 		return nil // not at once: the game waits
 	}}}, engine.Start{
@@ -97,35 +97,35 @@ func TestRule608_2d_TheQuestionOfAChoiceHidesPriority(t *testing.T) {
 		t.Errorf("discard asked = %+v, want player 1's among three cards", asked[0])
 	}
 
-	want := engine.Question{Kind: engine.QuestionKindChoice, Player: 1, Choice: asked[0]}
-	got, ok := g.Question()
+	want := engine.Wait{Kind: engine.WaitKindChoice, Player: 1, Choice: asked[0]}
+	got, ok := g.WaitsOn()
 	for _, c := range []struct {
 		when string
-		got  engine.Question
+		got  engine.Wait
 	}{
 		{"as the game waits", got},
 		{"while the choice is made", during[0]},
-		{"of a clone made then", questionOf(clones[0])},
-		{"of a clone made as the game waits", questionOf(g.Clone())},
+		{"of a clone made then", waitOf(clones[0])},
+		{"of a clone made as the game waits", waitOf(g.Clone())},
 	} {
 		if !ok || !cmp.Equal(c.got, want) {
-			t.Errorf("Question() %s = %+v, want %+v", c.when, c.got, want)
+			t.Errorf("WaitsOn() %s = %+v, want %+v", c.when, c.got, want)
 		}
 	}
 	mustChoose(t, g, 0, 1)
-	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority}) {
-		t.Errorf("Question() = %+v, %t, want a question of priority asked of player 0", got, ok)
+	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority}) {
+		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 0", got, ok)
 	}
 }
 
-// questionOf returns what the game waits on, the zero Question for none.
-func questionOf(g *engine.Game) engine.Question {
-	q, _ := g.Question()
-	return q
+// waitOf returns what the game waits on, the zero Wait for none.
+func waitOf(g *engine.Game) engine.Wait {
+	w, _ := g.WaitsOn()
+	return w
 }
 
 // The cards Assimilate the Wounded's wording targets, one for each opponent, make a choice that holds the opponent of each option (601.2c).
-func TestQuestionReturnsACopyOfTheChoice(t *testing.T) {
+func TestWaitsOnReturnsACopyOfTheChoice(t *testing.T) {
 	t.Parallel()
 
 	gather := instant("Gather the Fallen", model.On(model.UpToOneForEachOpponent(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})),
@@ -136,33 +136,33 @@ func TestQuestionReturnsACopyOfTheChoice(t *testing.T) {
 	})
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 
-	first := questionOf(g)
+	first := waitOf(g)
 	if len(first.Choice.Options) != 2 || len(first.Choice.Opponents) != 2 {
-		t.Fatalf("Question() = %+v, want a choice of two targets and their opponents", first)
+		t.Fatalf("WaitsOn() = %+v, want a choice of two targets and their opponents", first)
 	}
 	want := first
 	want.Choice.Options, want.Choice.Opponents = slices.Clone(first.Choice.Options), slices.Clone(first.Choice.Opponents)
 	first.Choice.Options[0], first.Choice.Opponents[0] = choices.Option{}, 0
 
-	if got := questionOf(g); !cmp.Equal(got, want) {
-		t.Errorf("Question() = %+v once the caller changed what it returned, want %+v", got, want)
+	if got := waitOf(g); !cmp.Equal(got, want) {
+		t.Errorf("WaitsOn() = %+v once the caller changed what it returned, want %+v", got, want)
 	}
 }
 
-func TestRule104_1_NoQuestionOnceTheGameIsOver(t *testing.T) {
+func TestRule104_1_NoWaitOnceTheGameIsOver(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, attackStart())
 	mustConcede(t, g, 0)
 	mustConcede(t, g, 1)
 
-	if got, ok := g.Question(); ok {
-		t.Errorf("Question() = %+v, true once the game is over, want none", got)
+	if got, ok := g.WaitsOn(); ok {
+		t.Errorf("WaitsOn() = %+v, true once the game is over, want none", got)
 	}
 }
 
 // The spell has its controller win the game and then choose a permanent, a choice a game that has ended no longer asks.
-func TestRule104_1_NoQuestionForAChoiceOfAGameThatHasEnded(t *testing.T) {
+func TestRule104_1_NoWaitForAChoiceOfAGameThatHasEnded(t *testing.T) {
 	t.Parallel()
 
 	triumph := instant("Hollow Triumph", model.Do(func(ctx model.Ctx) {
@@ -176,8 +176,8 @@ func TestRule104_1_NoQuestionForAChoiceOfAGameThatHasEnded(t *testing.T) {
 	if !g.IsOver() {
 		t.Fatal("IsOver() = false, want the game won")
 	}
-	if got, ok := g.Question(); ok {
-		t.Errorf("Question() = %+v, true once the game is over, want none", got)
+	if got, ok := g.WaitsOn(); ok {
+		t.Errorf("WaitsOn() = %+v, true once the game is over, want none", got)
 	}
 	for name, err := range map[string]error{"Concede(0)": g.Concede(0), "Concede(1)": g.Concede(1)} {
 		if !errors.Is(err, engine.ErrGameOver) {

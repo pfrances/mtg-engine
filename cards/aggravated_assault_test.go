@@ -75,12 +75,12 @@ func mustStepsOfTheRestOfTheTurn(t *testing.T, g *engine.Game) []model.Step {
 	steps := []model.Step{g.Step()}
 	for range 200 {
 		var err error
-		switch q, _ := g.Question(); q.Kind {
-		case engine.QuestionKindAttackers:
-			err = g.DeclareAttackers(q.Player, nil)
-		case engine.QuestionKindBlockers:
-			err = g.DeclareBlockers(q.Player, nil)
-		case engine.QuestionKindPriority, engine.QuestionKindChoice:
+		switch w, _ := g.WaitsOn(); w.Kind {
+		case engine.WaitKindAttackers:
+			err = g.DeclareAttackers(w.Player, nil)
+		case engine.WaitKindBlockers:
+			err = g.DeclareBlockers(w.Player, nil)
+		case engine.WaitKindPriority, engine.WaitKindChoice:
 			mustPass(t, g, waitedOn(g))
 		}
 		if err != nil {

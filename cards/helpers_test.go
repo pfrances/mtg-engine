@@ -155,8 +155,8 @@ func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
 
 // waitedOn returns the player the game waits on; 0 once it is over.
 func waitedOn(g *engine.Game) model.PlayerID {
-	q, _ := g.Question()
-	return q.Player
+	w, _ := g.WaitsOn()
+	return w.Player
 }
 
 // passRound has every player still in the game pass priority once.
@@ -230,12 +230,12 @@ func mustPassTo(t *testing.T, g *engine.Game, turn int, step model.Step) {
 			return
 		}
 		var err error
-		switch q, _ := g.Question(); q.Kind {
-		case engine.QuestionKindAttackers:
-			err = g.DeclareAttackers(q.Player, nil)
-		case engine.QuestionKindBlockers:
-			err = g.DeclareBlockers(q.Player, nil)
-		case engine.QuestionKindPriority, engine.QuestionKindChoice:
+		switch w, _ := g.WaitsOn(); w.Kind {
+		case engine.WaitKindAttackers:
+			err = g.DeclareAttackers(w.Player, nil)
+		case engine.WaitKindBlockers:
+			err = g.DeclareBlockers(w.Player, nil)
+		case engine.WaitKindPriority, engine.WaitKindChoice:
 			mustPass(t, g, waitedOn(g))
 		}
 		if err != nil {
