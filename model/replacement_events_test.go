@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -172,5 +173,57 @@ func TestRule614_1a_ExileInsteadOfGraveyardAppliesToAMoveIntoAGraveyard(t *testi
 	}
 	if got := r.Modify(asking{}, model.ProposedZoneChange{Object: 1, To: model.ZoneGraveyard}).To; got != model.ZoneExile {
 		t.Errorf("To = %v, want exile", got)
+	}
+}
+
+// TestRule611_2a_ACopyUntilAPointLeavesTheLastingCopyUnderIt checks 611.2a: of the copy effects that apply to a permanent's entering, the one that lasts comes back
+// as one that ends does.
+func TestRule611_2a_ACopyUntilAPointLeavesTheLastingCopyUnderIt(t *testing.T) {
+	t.Parallel()
+
+	lasting := model.MayEnterAsCopy("text", model.ObjectFilter{}, nil)
+	untilEndOfTurn := model.MayEnterAsCopyUntil(model.UntilEndOfTurn, "text", model.ObjectFilter{}, nil)
+	for _, tt := range []struct {
+		name      string
+		abilities []model.Static
+		of, under model.ObjectID // under is 0 for no lasting copy under it
+	}{
+		{name: "lasting_then_temporary", abilities: []model.Static{lasting, untilEndOfTurn}, of: 6, under: 5},
+		{name: "temporary_twice_over_a_lasting_one", abilities: []model.Static{lasting, untilEndOfTurn, untilEndOfTurn}, of: 7, under: 5},
+		{name: "lasting_over_a_temporary_one", abilities: []model.Static{untilEndOfTurn, lasting}, of: 6},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []string
+			move := model.ProposedZoneChange{Object: 1, To: model.ZoneBattlefield}
+			for i, a := range tt.abilities {
+				view := asking{chosen: []model.ObjectID{model.ObjectID(5 + i)}, asked: &asked}
+				move = mustReplacement(t, a).Modify(view, move)
+			}
+			var under model.ObjectID
+			if move.AsCopy.Lasting != nil {
+				under = move.AsCopy.Lasting.Of
+			}
+			if move.AsCopy.Of != tt.of || under != tt.under {
+				t.Errorf("copy of %d over %d, want %d over %d", move.AsCopy.Of, under, tt.of, tt.under)
+			}
+		})
+	}
+}
+
+// TestRule707_5_APermanentMayEnterAsACopyOfACardInAGraveyard checks 707.5 and 614.12a: the player it would enter under the control of chooses, among the cards of the
+// graveyards for a copy of one, and a player who chooses nothing leaves it as it is.
+func TestRule707_5_APermanentMayEnterAsACopyOfACardInAGraveyard(t *testing.T) {
+	t.Parallel()
+
+	var asked []string
+	ability := model.MayEnterAsCopyOfCard("text", model.ObjectFilter{}, nil)
+	move := model.ProposedZoneChange{Object: 1, To: model.ZoneBattlefield, Controller: 2}
+	if got := mustReplacement(t, ability).Modify(asking{asked: &asked}, move).AsCopy; got != nil {
+		t.Errorf("AsCopy = %+v, want nil", got)
+	}
+	if want := []string{fmt.Sprintf("player 2 may choose among zones %v", model.NewZoneSet(model.ZoneGraveyard))}; !slices.Equal(asked, want) {
+		t.Errorf("asked %q, want %q", asked, want)
 	}
 }
