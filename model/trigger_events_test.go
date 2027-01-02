@@ -337,3 +337,34 @@ func TestRule603_2_AnAbilityAboutTheNthTimeInATurnCountsOnlyThatOne(t *testing.T
 		})
 	}
 }
+
+// TestTheNthSpellOfATurnIsCountedAmongItsCastersSpells checks "your second spell each turn": the rank of a spell is among those its caster cast, another player's
+// not counted.
+func TestTheNthSpellOfATurnIsCountedAmongItsCastersSpells(t *testing.T) {
+	t.Parallel()
+
+	objects := map[model.ObjectID]model.Object{2: {Controller: 1}, 3: {Controller: 0}, 4: {Controller: 0}}
+	first := model.Whenever(model.CastNth(model.You(), 1, model.ObjectFilter{}), model.Do(nothing))
+	second := model.Whenever(model.CastNth(model.You(), 2, model.ObjectFilter{}), model.Do(nothing))
+	for _, tt := range []struct {
+		name          string
+		cast          []model.ObjectID
+		first, second int
+	}{
+		{name: "after_an_opponents_spell", cast: []model.ObjectID{2, 3}, first: 1},
+		{name: "after_one_of_yours", cast: []model.ObjectID{4, 3}, second: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			view := casting{objects: objects, spells: tt.cast}
+			events := model.Batch{Events: []model.Event{model.SpellCast{Spell: 3}}}
+			if got := len(first.Triggers(view, events)); got != tt.first {
+				t.Errorf("first spell triggered %d times, want %d", got, tt.first)
+			}
+			if got := len(second.Triggers(view, events)); got != tt.second {
+				t.Errorf("second spell triggered %d times, want %d", got, tt.second)
+			}
+		})
+	}
+}
