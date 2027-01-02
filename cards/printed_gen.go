@@ -573,6 +573,7 @@ func generatedNames() []string {
 		"Lingering Souls",
 		"Linvala, Keeper of Silence",
 		"Linvala, the Preserver",
+		"Living Laser",
 		"Llanowar Elves",
 		"Llanowar Tribe",
 		"Lockjaw, Slobbering Teleporter",
@@ -5502,6 +5503,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Whenever you gain life, you may pay {1}. If you do, put a +1/+1 counter on each creature you control and those creatures gain trample until end of turn."}, true
+	case "Living Laser":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Living Laser",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elemental", "Villain"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Haste\nWhenever Living Laser attacks, for each card you've discarded this turn, create a token that's a copy of Living Laser, except the token isn't legendary. The tokens enter tapped and attacking. Exile the tokens at the beginning of the next end step."}, true
 	case "Llanowar Elves":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Llanowar Elves",
@@ -13967,6 +13978,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Living Laser":
+		return printed{
+			Name: "Living Laser", Layout: "normal",
+			Faces:         []string{"Living Laser"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Haste"},
 		}, true
 	case "Llanowar Elves":
 		return printed{

@@ -573,6 +573,7 @@ func All() []*model.OracleCard {
 		lingeringSouls(),
 		linvalaKeeperOfSilence(),
 		linvalaThePreserver(),
+		livingLaser(),
 		llanowarElves(),
 		llanowarTribe(),
 		lockjawSlobberingTeleporter(),

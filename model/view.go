@@ -28,6 +28,8 @@ type View interface {
 	LifeGained(p PlayerID) int
 	// LifeLost returns the life the player has lost this turn, by effects, damage and payments (119.3, 119.4, 120.3a), whatever they have gained.
 	LifeLost(p PlayerID) int
+	// CardsDiscarded returns how many cards the player has discarded this turn (701.9a), wherever a replacement effect had them put.
+	CardsDiscarded(p PlayerID) int
 	// DamageDealtTo returns the damage dealt to the player this turn, combat or not, whether it made them lose life or gave them poison counters (120.3a-b).
 	// It answers for a player who has left the game too (800.4i).
 	DamageDealtTo(p PlayerID) int

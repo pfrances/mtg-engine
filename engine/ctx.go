@@ -336,6 +336,14 @@ func (v *view) LifeLost(p model.PlayerID) int {
 	return v.g.world.Players.LifeLost(p)
 }
 
+func (v *view) CardsDiscarded(p model.PlayerID) int {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.Discards)
+	return v.g.world.Players.Discarded(p)
+}
+
 func (v *view) DamageDealtTo(p model.PlayerID) int {
 	if v.over || !v.g.world.Players.IsPlayer(p) {
 		return 0
