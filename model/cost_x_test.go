@@ -36,3 +36,14 @@ func TestRule107_3a_OnlyACostWithXTakesAValueForIt(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_125a_ACostChangeForEachOpponentIsMadeOncePerOpponent checks 702.125a: "{1} less for each opponent" reduces once for each opponent.
+func TestRule702_125a_ACostChangeForEachOpponentIsMadeOncePerOpponent(t *testing.T) {
+	t.Parallel()
+
+	undaunted := model.SpellCostEffect{Generic: -1, ForEach: model.Opponents}
+	view := board{players: []model.PlayerID{0, 1, 3}}
+	if got, want := undaunted.Change(view), (model.CostChange{Generic: -2}); got != want {
+		t.Errorf("Change() = %+v, want %+v", got, want)
+	}
+}

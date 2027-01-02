@@ -96,3 +96,7 @@ func (r asking) MayChooseObject(p model.PlayerID, _ model.Purpose, among model.M
 func (asking) ChooseCreatureType(model.PlayerID) string                  { return "" }
 func (asking) ChooseColor(model.PlayerID) model.Color                    { return 0 }
 func (asking) ChooseOption(model.PlayerID, model.Purpose, ...string) int { return 0 }
+
+func (b board) Opponents() []model.PlayerID {
+	return slices.DeleteFunc(slices.Clone(b.players), func(p model.PlayerID) bool { return p == b.You() })
+}
