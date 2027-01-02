@@ -187,15 +187,15 @@ func (t TargetInstance) check() error {
 	}
 	// A number of targets that the amount divided may not reach would leave no legal choice (601.2d), which no printed card needs.
 	if t.amount != nil && !t.least.isFixed(0) && (t.amount.of != nil || t.least.of != nil || t.amount.isLess(t.least)) {
-		return errors.New("an amount divided that may be less than the number of targets")
+		return errors.New("an amount divided that may be less than the number of targets (#720)")
 	}
 	if t.other && (!t.least.isFixed(0) || t.ForEachOpponent) {
 		// Required "other" targets would need the earlier choices to leave some (601.2c), which the engine doesn't see to yet; no card says them of each opponent.
-		return errors.New("other targets that are required, or for each opponent")
+		return errors.New("other targets that are required, or for each opponent (#720)")
 	}
 	for _, s := range t.AnyOf {
 		if t.ForEachOpponent && (s.Kind != TargetKindCard && s.Kind != TargetKindPermanent || s.Kind != t.AnyOf[0].Kind) {
-			return errors.New("a target for each opponent that isn't one of cards or one of permanents") // the opponent of the others isn't told apart
+			return errors.New("a target for each opponent that isn't one of cards or one of permanents (#720)") // the opponent of the others isn't told apart
 		}
 		switch s.Kind {
 		case TargetKindPermanent, TargetKindSpell, TargetKindAbility:

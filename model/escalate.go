@@ -13,7 +13,7 @@ func (v *CopiableValues) checkEscalate() error {
 		return errors.New("escalate without a choice of several modes") // 702.120a
 	}
 	if !repeatableCost(v.Escalate) {
-		return errors.New("an escalate cost that has X or a hybrid symbol, or asks no mana")
+		return errors.New("an escalate cost that has X or a hybrid symbol, or asks no mana (#719)")
 	}
 	return nil
 }
