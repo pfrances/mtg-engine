@@ -56,3 +56,32 @@ func TestRule508_1d_AttacksThatPlayerIfAbleIsObeyedByAttackingThem(t *testing.T)
 		}
 	}
 }
+
+// TestRule603_2d_AnAdditionalTriggerIsCausedByWhatItsTextNames checks the events that cause an ability to trigger an additional time (603.2d), which the two card
+// texts name: a permanent entering for the one, a creature being declared as an attacker for the other.
+func TestRule603_2d_AnAdditionalTriggerIsCausedByWhatItsTextNames(t *testing.T) {
+	t.Parallel()
+
+	entering := model.AdditionalTriggerOnEntering{Entering: model.ObjectFilter{}}
+	attacking := model.AdditionalTriggerOnAttacking{}
+	for _, tt := range []struct {
+		name  string
+		rule  model.AdditionalTrigger
+		event model.Event
+		want  bool
+	}{
+		{name: "entering_the_battlefield", rule: entering, event: model.EnteredZone{Object: 1, To: model.ZoneBattlefield}, want: true},
+		{name: "entering_a_graveyard", rule: entering, event: model.EnteredZone{Object: 1, To: model.ZoneGraveyard}},
+		{name: "attacking_for_an_entering_rule", rule: entering, event: model.AttackerDeclared{Attacker: 1}},
+		{name: "attacking", rule: attacking, event: model.AttackerDeclared{Attacker: 1}, want: true},
+		{name: "becoming_tapped", rule: attacking, event: model.Tapped{Object: 1}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tt.rule.CausedBy(board{}, tt.event); got != tt.want {
+				t.Errorf("CausedBy() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
