@@ -59,6 +59,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Aether Gale": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Aether Spellbomb": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3149,6 +3159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Entrancing Melody": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Eon Hub": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3800,6 +3820,16 @@
 		"vintage": "legal"
 	},
 	"Foundry of the Consuls": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Fracture": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -5070,6 +5100,16 @@
 		"vintage": "legal"
 	},
 	"Infectious Bite": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Infernal Grasp": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -7835,6 +7875,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Putrefy": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -11289,6 +11339,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Vanishing Verse": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vanquish the Horde": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -11649,6 +11709,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Wave Goodbye": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Wayfarer's Bauble": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -11788,6 +11858,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Winds of Rath": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Winter Soldier, Reborn Avenger": {
 		"commander": "legal",
