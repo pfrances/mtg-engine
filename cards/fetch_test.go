@@ -21,6 +21,7 @@ func TestFetchLandIsSacrificedForABasicLand(t *testing.T) {
 		{name: "passage_with_three_lands", land: "Fabled Passage", others: 2, tapped: true},
 		{name: "passage_with_four_lands", land: "Fabled Passage", others: 3},
 		{name: "expanse_untaps_nothing", land: "Terramorphic Expanse", others: 4, tapped: true},
+		{name: "cityscape", land: "Vibrant Cityscape", others: 4, tapped: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

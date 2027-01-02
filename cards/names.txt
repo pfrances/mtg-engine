@@ -1,5 +1,6 @@
 Abomination, World Ravager
 Abrade
+Abundant Countryside
 Academy Ruins
 Act of Treason
 Adaptive Omnitool
@@ -10,6 +11,7 @@ Aetherize
 Age of Ultron
 Aggravated Assault
 Akroma, Angel of Fury
+Alchemist's Refuge
 Alexander, Ship's Fool
 Alhammarret's Archive
 Alicia Masters, Skilled Sculptor
@@ -22,6 +24,7 @@ Ambulatory Reactor
 Ancestral Communion
 Ancient Greenwarden
 Ancient Tomb
+Ancient Ziggurat
 Angel of Finality
 Angel of Vitality
 Angel of the Ruins
@@ -49,6 +52,7 @@ Ardenvale Tactician
 Ares, God of War
 Army of the Damned
 Arrogant Wurm
+Ash Barrens
 Assassin's Trophy
 Assimilate the Wounded
 Assimilation Assessor
@@ -170,6 +174,7 @@ Chromatic Orrery
 Chronomantic Escape
 Chronostutter
 Cinder Glade
+City of Brass
 Class-4 Tactical Cube
 Cleansing Nova
 Clever Concealment
@@ -357,6 +362,7 @@ Festering Thicket
 Fetid Heath
 Fetid Pools
 Fevered Visions
+Fields of Strife
 Fiery Temper
 Fight for the Throne
 Fire Diamond
@@ -368,6 +374,7 @@ Firemane Commando
 Firespitter Whelp
 First Family
 Flame On!
+Flamekin Village
 Flawless Maneuver
 Fleecemane Lion
 Fleet Captain Christopher Pike
@@ -380,6 +387,7 @@ Forest
 Forgotten Cave
 Forsaken Monument
 Fortified Village
+Forum of Amity
 Foundry Inspector
 Foundry of the Consuls
 Fracture
@@ -436,9 +444,11 @@ Go for the Throat
 God-Eternal Bontu
 Goddric, Cloaked Reveler
 Goldlust Triad
+Golgari Rot Farm
 Goreclaw, Terror of Qal Sisma
 Graaz, Unstoppable Juggernaut
 Grand Abolisher
+Grand Coliseum
 Grand Crescendo
 Grasp of Fate
 Grave Titan
@@ -454,6 +464,7 @@ Grim Backwoods
 Grim Monolith
 Grizzly Bears
 Growth Spiral
+Gruul Turf
 Guardian Project
 Guinan, Ancient Advisor
 H.E.R.B.I.E., Lovable Robot
@@ -483,6 +494,7 @@ Hero's Blade
 Heroic Intervention
 Heroic Return
 Heroic Sacrifice
+Hidden Hideout
 High Market
 Hill Giant
 Hinterland Harbor
@@ -610,6 +622,7 @@ Loot, Exuberant Explorer
 Loran of the Third Path
 Lord of the Accursed
 Lord of the Undead
+Lorehold Campus
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
@@ -701,6 +714,7 @@ N'Yami-Class Mother Ship
 Nakia, Wakandan Operative
 Namor, Atlantean King
 Nature's Lore
+Necroblossom Snarl
 Necrogen Rotpriest
 Necrotic Hex
 Negate
@@ -751,6 +765,7 @@ Panharmonicon
 Panther Habit
 Panther Robot
 Paradise Druid
+Paradox Gardens
 Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
@@ -779,6 +794,7 @@ Power Pack
 Praetor's Counsel
 Prairie Stream
 Preordain
+Prismari Campus
 Professional Face-Breaker
 Professor Hulk
 Progenitor's Icon
@@ -792,6 +808,7 @@ Pull from Tomorrow
 Puppet Master, String Puller
 Putrefy
 Qo'noS Quartermaster
+Quandrix Campus
 Quantum Misalignment
 Queen Mother Ramonda
 Queen's Diamond
@@ -801,6 +818,7 @@ Radiant Summit
 Rain-Slicked Copse
 Raise the Palisade
 Raised by Giants
+Rakdos Carnarium
 Rakdos Signet
 Ram Through
 Rampant Growth
@@ -903,6 +921,7 @@ Shark Typhoon
 Shattered Landscape
 Shatterskull Smashing
 She-Hulk, Wallbreaker
+Sheltered Thicket
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shimmer Dragon
@@ -920,6 +939,7 @@ Silence
 Silhana Ledgewalker
 Silver Myr
 Silver Surfer, Galactus's Herald
+Silverquill Campus
 Simic Sky Swallower
 Sink into Stupor
 Sins of the Father
@@ -946,9 +966,11 @@ Spark Double
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
+Spectacle Summit
 Spectator Seating
 Speed, Young Avenger
 Spinerock Knoll
+Spire Garden
 Spire Golem
 Spire of Industry
 Spit Flame
@@ -1026,9 +1048,13 @@ Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
 Tempered Steel
 Temple of Enlightenment
+Temple of Epiphany
+Temple of Malady
 Temple of Malice
 Temple of Mystery
 Temple of Plenty
+Temple of Silence
+Temple of Triumph
 Temple of the False God
 Temporal Tribulation
 Tendrils of Corruption
@@ -1081,6 +1107,7 @@ Timeless Lotus
 Timeline Culler
 Tireless Tracker
 Titan of Littjara
+Titan's Grave
 Titania, Proud Pummeler
 Tobias Andrion
 Tom Paris, Risk-Taker
@@ -1103,8 +1130,13 @@ Trinisphere
 True Believer
 Trumpeting Carnosaur
 Turbulent Crater
+Turbulent Fen
+Turbulent Moor
 Turbulent Shore
+Turbulent Springs
+Turbulent Steppe
 Turbulent Wetlands
+Turbulent Wilderness
 Turn to Frog
 Tuvok, Chief Tactical Officer
 Twilight Mire
@@ -1130,6 +1162,7 @@ Undead Augur
 Undead Butler
 Undead Warchief
 Underground River
+Undergrowth Stadium
 Unexpected Windfall
 Unification
 Unnatural Growth
@@ -1157,6 +1190,7 @@ Verdant Sun's Avatar
 Vernal Fen
 Vibranium Mining Mech
 Vibranium Strike Gauntlets
+Vibrant Cityscape
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
@@ -1198,6 +1232,7 @@ Winds of Rath
 Winter Soldier, Reborn Avenger
 Witch's Clinic
 Witch's Cottage
+Witherbloom Campus
 Withering Torment
 Wojek Investigator
 Wolfsbane, Highland Hero

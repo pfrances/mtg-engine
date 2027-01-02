@@ -76,6 +76,15 @@ func addsCommanderIdentityColor() model.ManaAbility {
 	return model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity}
 }
 
+// addsAnyColorForCreatureSpells is "{T}: Add one mana of any color. Spend this mana only to cast a creature spell.".
+func addsAnyColorForCreatureSpells() model.ManaAbility {
+	return model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor, Terms: model.ManaTerms{
+		Only: func(v model.View, use model.ManaUse) bool {
+			return use.Spell != nil && creature().Matches(v, *use.Spell)
+		},
+	}}
+}
+
 func chromaticLantern() *model.OracleCard {
 	return model.Permanent(face("Chromatic Lantern", model.CopiableValues{
 		Abilities: []model.Ability{

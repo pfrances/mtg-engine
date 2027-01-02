@@ -23,7 +23,8 @@ func TestBondLandEntersUntappedWithTwoOrMoreOpponents(t *testing.T) {
 		{name: "one_of_two_opponents_has_lost", players: []engine.PlayerStart{{Life: 20}, {Life: 0}}, tapped: true},
 	} {
 		for _, land := range []string{"Sea of Clouds", "Vault of Champions",
-			"Training Center", "Morphic Pool", "Bountiful Promenade", "Luxury Suite", "Rejuvenating Springs", "Spectator Seating"} {
+			"Training Center", "Morphic Pool", "Bountiful Promenade", "Luxury Suite", "Rejuvenating Springs", "Spectator Seating",
+			"Spire Garden", "Undergrowth Stadium"} {
 			t.Run(land+"/"+tc.name, func(t *testing.T) {
 				t.Parallel()
 

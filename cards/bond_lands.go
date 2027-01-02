@@ -28,3 +28,7 @@ func luxurySuite() *model.OracleCard { return bondLand("Luxury Suite", black, re
 func rejuvenatingSprings() *model.OracleCard { return bondLand("Rejuvenating Springs", green, blue) }
 
 func spectatorSeating() *model.OracleCard { return bondLand("Spectator Seating", red, white) }
+
+func spireGarden() *model.OracleCard { return bondLand("Spire Garden", red, green) }
+
+func undergrowthStadium() *model.OracleCard { return bondLand("Undergrowth Stadium", black, green) }

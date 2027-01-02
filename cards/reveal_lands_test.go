@@ -24,6 +24,7 @@ func TestRule614_1c_ARevealLandEntersUntappedWithACardToReveal(t *testing.T) {
 		{card: "Foreboding Ruins", first: "Swamp", second: "Mountain", neither: "Island", firstMana: black, secondMana: red},
 		{card: "Fortified Village", first: "Forest", second: "Plains", neither: "Island", firstMana: green, secondMana: white},
 		{card: "Frostboil Snarl", first: "Island", second: "Mountain", neither: "Swamp", firstMana: blue, secondMana: red},
+		{card: "Necroblossom Snarl", first: "Swamp", second: "Forest", neither: "Island", firstMana: black, secondMana: green},
 		{card: "Furycalm Snarl", first: "Mountain", second: "Plains", neither: "Forest", firstMana: red, secondMana: white},
 		{card: "Port Town", first: "Plains", second: "Island", neither: "Forest", firstMana: white, secondMana: blue},
 		{card: "Shineshadow Snarl", first: "Plains", second: "Swamp", neither: "Mountain", firstMana: white, secondMana: black},

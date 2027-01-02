@@ -2,11 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// shapeshifterToken is a 3/2 colorless Shapeshifter creature token with changeling.
-func shapeshifterToken() model.Token {
-	return model.CreatureToken(3, 2, 0, "Shapeshifter").WithAbilities("", changeling())
-}
-
 func blackMarketConnections() *model.OracleCard {
 	return model.Permanent(face("Black Market Connections", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -20,7 +15,7 @@ func blackMarketConnections() *model.OracleCard {
 					ctx.LoseLife(2, ctx.You())
 				})),
 				model.NewMode("Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling. You lose 3 life.", model.Do(func(ctx model.Ctx) {
-					ctx.CreateTokens(shapeshifterToken(), 1)
+					ctx.CreateTokens(shapeshifterToken(3, 2), 1)
 					ctx.LoseLife(3, ctx.You())
 				})),
 			)).Paragraph(1),

@@ -16,3 +16,5 @@ func expanse(name string) *model.OracleCard {
 }
 
 func evolvingWilds() *model.OracleCard { return expanse("Evolving Wilds") }
+
+func vibrantCityscape() *model.OracleCard { return expanse("Vibrant Cityscape") }
