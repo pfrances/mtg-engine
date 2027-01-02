@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
@@ -14,7 +15,11 @@ func (g *asks) FormsFrom(id model.ObjectID) []model.Form {
 }
 
 func (g *asks) MayPlayLand(p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool {
-	return g.casting.MayPlayLand(&g.world, p, id, face, effects)
+	return g.casting.MayPlayLand(&g.world, g, p, id, face, effects)
+}
+
+func (g *asks) HiddenFrom(p model.PlayerID, id model.ObjectID) bool {
+	return casting.HiddenFrom(&g.world, g, p, id)
 }
 
 func (g *asks) CanBeginFromHand(p model.PlayerID, id model.ObjectID) error {

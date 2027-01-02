@@ -195,7 +195,7 @@ type Ctx interface {
 	// Manifest has the player manifest the top card of their library (701.40a): it is put onto the battlefield face down, a 2/2 creature under their control
 	// (708.2a). Nothing happens if their library is empty.
 	Manifest(p PlayerID)
-	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics until it is turned face up to be played (406.3a).
+	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics there (406.3a), and only a player who may look at it can play it (406.3b).
 	// A player who looked at one goes on looking at it there (406.3).
 	ExileFaceDown(ids ...ObjectID) []LeftZone
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
@@ -282,8 +282,8 @@ type Ctx interface {
 	// LetCastOneWithoutPaying is [Ctx.MayCastOneWithoutPaying] for another player: "Target opponent may cast a spell from their hand without paying its mana cost".
 	// It returns the spell they cast, 0 if they cast none.
 	LetCastOneWithoutPaying(p PlayerID, among []ObjectID, spells CastFilter, values Numbers) ObjectID
-	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): a face-down one is turned
-	// face up just before, and down again if you don't play it (406.3a). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
+	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): one face down in exile only if you may
+	// look at it (406.3b). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
 	// and if you have a land play left (305.2b). It reports whether you played it.
 	MayPlayWithoutPaying(id ObjectID) bool
 	// CopyCard creates a copy of the card in the zone it is in, which stays there, and returns it: "copy it" (707.12). It is a card of its own, to be cast (608.2g, [Ctx.MayCastWithoutPaying]):
@@ -304,6 +304,10 @@ type Ctx interface {
 	// The player alone sees them (701.20e), and knows them for as long as they can follow them. Of several, the other players forget those they knew, as they don't see
 	// what the player does with each.
 	LookAtTop(p PlayerID, n int) []ObjectID
+	// Look has you look at the cards where they are (701.20e), which you alone see, and know for as long as you can follow them: "look at the top card of
+	// each player's library". Of several, the other players forget those they knew, so cards of different libraries are looked at one library at a time.
+	// [Ctx.LookAtTop] is it for a library of the player who looks.
+	Look(ids ...ObjectID)
 	// UnseenTopCards returns the top n cards of the player's library as [Ctx.LookAtTop] does, without showing them to anyone. It is for a text that reveals cards from the top of a library,
 	// which then reveals them ([Ctx.Reveal]) before it moves them, as revealing a card that has left does nothing, and for one that asks what is still on top.
 	// A text that has a player look at the cards calls [Ctx.LookAtTop].

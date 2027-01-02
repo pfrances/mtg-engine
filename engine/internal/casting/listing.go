@@ -27,9 +27,9 @@ func (c *Casting) List(w *world.State, p model.PlayerID, effects []rules.Effect)
 }
 
 // Lands visits each face of a card listed that the player may play as a land, but for the timing and the land drop (116.2a, 712.9).
-func (c *Casting) Lands(w *world.State, l Listing, visit func(id model.ObjectID, face model.Form)) {
+func (c *Casting) Lands(w *world.State, g Asks, l Listing, visit func(id model.ObjectID, face model.Form)) {
 	for i := range l.cards { // a land is played from where it may be cast from, when a rule lets them (116.2a)
-		for _, face := range c.landFaces(w, &l.cards[i]) {
+		for _, face := range c.landFaces(w, g, &l.cards[i]) {
 			visit(l.cards[i].id, face)
 		}
 	}

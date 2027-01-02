@@ -338,6 +338,7 @@ func generatedNames() []string {
 		"Expressive Iteration",
 		"Exquisite Blood",
 		"Exsanguinate",
+		"Extract Power",
 		"Extraction Integrant",
 		"Ezri Dax, Newly Joined",
 		"Ezuri's Predation",
@@ -3662,6 +3663,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each opponent loses X life. You gain life equal to the life lost this way."}, true
+	case "Extract Power":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Extract Power",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Look at the top card of each player's library, then exile those cards face down. You may play them without paying their mana costs for as long as they remain exiled."}, true
 	case "Extraction Integrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Extraction Integrant",
@@ -12534,6 +12541,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Exsanguinate"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Extract Power":
+		return printed{
+			Name: "Extract Power", Layout: "normal",
+			Faces:         []string{"Extract Power"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Extraction Integrant":
 		return printed{

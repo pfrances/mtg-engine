@@ -442,3 +442,26 @@ func wantStunCounters(t *testing.T, g *engine.Game, id model.ObjectID, want int)
 		t.Errorf("stun counters on object %d = %d, want %d", id, got, want)
 	}
 }
+
+// seenName is the name the player sees on the exiled card of the owner, "" for a card they can't look at.
+func seenName(g *engine.Game, player, owner model.PlayerID) string {
+	for _, id := range g.Exile() {
+		if o, ok := g.ViewOf(player).Object(id); ok && o.Owner == owner {
+			return o.Name
+		}
+	}
+	return ""
+}
+
+// mustExiledOf is the exiled card of the owner.
+func mustExiledOf(t *testing.T, g *engine.Game, owner model.PlayerID) model.ObjectID {
+	t.Helper()
+
+	for _, id := range g.Exile() {
+		if mustObject(t, g, id).Owner == owner {
+			return id
+		}
+	}
+	t.Fatalf("Exile() holds no card of player %d", owner)
+	return 0
+}

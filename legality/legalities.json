@@ -3299,6 +3299,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Extract Power": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Extraction Integrant": {
 		"commander": "legal",
 		"legacy": "legal",

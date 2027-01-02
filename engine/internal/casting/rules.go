@@ -30,16 +30,16 @@ func (c *Casting) CheckRule(w *world.State, g Asks, source model.ObjectID, r mod
 
 // MayPlayLand reports whether a rule in force among the effects lets player p play that face of the card as a land, but for the timing
 // and the land drop (116.2a, 305.1, 712.9).
-func (c *Casting) MayPlayLand(w *world.State, p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool {
+func (c *Casting) MayPlayLand(w *world.State, g Looking, p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool {
 	cc := newCastCtx(p, id)
 	cc.shared = c.castingRulesIn(w, effects)
-	return slices.Contains(c.landFaces(w, cc), face)
+	return slices.Contains(c.landFaces(w, g, cc), face)
 }
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
 // when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
-func (c *Casting) landFaces(w *world.State, cc *castCtx) []model.Form {
-	if w.Objects.Object(cc.id).CeasedToExist {
+func (c *Casting) landFaces(w *world.State, g Looking, cc *castCtx) []model.Form {
+	if w.Objects.Object(cc.id).CeasedToExist || HiddenFrom(w, g, cc.p, cc.id) {
 		return nil
 	}
 	var faces []model.Form
@@ -67,6 +67,12 @@ func (c *Casting) landFaces(w *world.State, cc *castCtx) []model.Form {
 		}
 		return true
 	})
+}
+
+// HiddenFrom reports whether the card is face down in exile and player p may not look at it, so that they can't play it (406.3b, 601.3f). What they are told
+// is the same whatever the card is.
+func HiddenFrom(w *world.State, g Looking, p model.PlayerID, id model.ObjectID) bool {
+	return w.Objects.Object(id).Facing == layers.ExiledFaceDown && !g.MayLookAt(p, id)
 }
 
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
@@ -116,7 +122,7 @@ func (*Casting) castingRulesFor(w *world.State, cc *castCtx) *castingRules {
 	var in castingRules
 	addHeldRules(&in, cc.game, rules.Ref{Origin: rules.OriginRules}, &gameRules)
 	addOwn := func(form model.Form) {
-		own := &w.Layers.Copiable(w, id, form).Own
+		own := &ownText(w, id, form).Own
 		if holdsRules(own) { // a view is built only for a card that holds some
 			addHeldRules(&in, w.View(id, p), rules.Ref{Origin: rules.OriginOwn, Source: id, Form: form}, own) // its "you" is who would cast it (109.5)
 		}
@@ -152,11 +158,8 @@ func (c *Casting) spellForms(w *world.State, cc *castCtx) []model.Form {
 
 // FormsFrom returns the forms the card may be cast in from the zone it is in (601.3e): its normal one, unless it is a split card (709.3),
 // then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
-// It has none while it is face down in exile: what hid it turns it face up before having it played (406.3a).
+// A card face down in exile has them for the player who may look at it (406.3a, [HiddenFrom]).
 func (*Casting) FormsFrom(w *world.State, id model.ObjectID) []model.Form {
-	if faceDown(w, id) {
-		return nil
-	}
 	e := w.Objects.Entry(id)
 	var forms []model.Form
 	if e.Layout.CastAsItself() {
@@ -169,11 +172,6 @@ func (*Casting) FormsFrom(w *world.State, id model.ObjectID) []model.Form {
 		}
 	}
 	return forms
-}
-
-// faceDown reports whether the object is face down (708.2).
-func faceDown(w *world.State, id model.ObjectID) bool {
-	return w.Objects.Object(id).Facing != layers.FaceUp
 }
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
@@ -244,7 +242,7 @@ func (*Casting) castState(w *world.State, id model.ObjectID, p model.PlayerID, w
 // each face of a modal double-faced card with warp is cast for its own warp cost.
 func (*Casting) waysThrough(w *world.State, id model.ObjectID, form model.Form, permission model.CastPermission) []costedWay {
 	var ways []costedWay
-	for _, alt := range w.Layers.Copiable(w, id, form).CostsThrough(permission) {
+	for _, alt := range ownText(w, id, form).CostsThrough(permission) {
 		ways = append(ways, costedWay{spellcast.Way{From: permission.From, AlternativeCost: alt.Kind(), Form: form}, alt})
 	}
 	return ways

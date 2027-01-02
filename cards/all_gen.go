@@ -338,6 +338,7 @@ func All() []*model.OracleCard {
 		expressiveIteration(),
 		exquisiteBlood(),
 		exsanguinate(),
+		extractPower(),
 		extractionIntegrant(),
 		ezriDaxNewlyJoined(),
 		ezurisPredation(),

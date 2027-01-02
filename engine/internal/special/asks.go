@@ -27,6 +27,7 @@ type landPermitting interface {
 	FormsFrom(id model.ObjectID) []model.Form // the forms it may be cast in from the zone it is in (601.3e)
 	MayPlayLand(p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool
 	CanBeginFromHand(p model.PlayerID, id model.ObjectID) error // 601.3
+	HiddenFrom(p model.PlayerID, id model.ObjectID) bool        // face down in exile, where p may not look (406.3b)
 }
 
 // costPaying is what paying the cost of a special action asks, to turn a permanent face up or to suspend a card (116.2b, 116.2f).

@@ -16,6 +16,13 @@ func (r *resolution) LookAtTop(p model.PlayerID, n int) []model.ObjectID {
 	return r.lookAtTop(p, n)
 }
 
+func (r *resolution) Look(ids ...model.ObjectID) {
+	if r.over || !r.g.world.Players.InGame(r.you) {
+		return
+	}
+	r.g.knowledge.Look(r.you, ids)
+}
+
 func (r *resolution) UnseenTopCards(p model.PlayerID, n int) []model.ObjectID {
 	if r.over || !r.g.world.Players.InGame(p) {
 		return nil
