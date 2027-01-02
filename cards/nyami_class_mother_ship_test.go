@@ -75,7 +75,7 @@ func TestNYamiClassMotherShipPutsAnAuraWithNothingToEnchantIntoYourHand(t *testi
 		if len(g.Stack()) > 0 {
 			break
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	mustCast(t, g, "Lightning Bolt", model.TargetObject(giant))
 	mustPass(t, g, 0)

@@ -284,13 +284,13 @@ func TestRule603_4_ADiscardTriggerCountsTheCardThatTriggersIt(t *testing.T) {
 				if player, _ := g.Player(0); player.Life != 20 || g.Turn() != 3 {
 					break
 				}
-				switch w, _ := g.WaitsOn(); w.Kind {
+				switch w := g.WaitsOn(); w.Kind {
 				case engine.WaitKindAttackers:
 					err = g.DeclareAttackers(w.Player, nil)
 				case engine.WaitKindBlockers:
 					err = g.DeclareBlockers(w.Player, nil)
 				case engine.WaitKindPriority, engine.WaitKindChoice:
-					mustPass(t, g, waitedOn(g))
+					mustPass(t, g, w.Player)
 				}
 				if err != nil {
 					t.Fatalf("declaring returned unexpected error: %v", err)

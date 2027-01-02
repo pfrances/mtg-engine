@@ -555,7 +555,7 @@ func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
 func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
+	g := mustNewGameInMainPhaseWith(t, engine.Deferring{})
 	engine.PutOnTopOfLibrary(g, 0, "Swords to Plowshares")
 	creature := engine.PutOntoBattlefield(g, 1, bears)
 	engine.PutOntoBattlefield(g, 2, bears)
@@ -568,7 +568,7 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 			break
 		}
 		purposes = append(purposes, c.Purpose.Action)
-		if err := g.Choose(waitedOn(g), []int{0}); err != nil {
+		if err := g.Choose(g.WaitsOn().Player, []int{0}); err != nil {
 			t.Fatalf("Choose([0]) returned unexpected error: %v", err)
 		}
 	}

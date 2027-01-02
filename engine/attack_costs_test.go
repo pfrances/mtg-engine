@@ -228,13 +228,13 @@ func TestRule508_1d_APaidAttackObeysWhatAFreeOneDoes(t *testing.T) {
 	mustDeclareAttackers(t, start(t), paid)
 }
 
-// TestRule508_1i_TheDeclarationWaitsForTheManaAbilities checks 508.1i-k: with a chooser that declines, the game waits on player 0 for each mana ability they activate to pay,
+// TestRule508_1i_TheDeclarationWaitsForTheManaAbilities checks 508.1i-k: with a chooser that defers every choice, the game waits on player 0 for each mana ability they activate to pay,
 // and the Grizzly Bears is attacking once the two Forests have paid.
 func TestRule508_1i_TheDeclarationWaitsForTheManaAbilities(t *testing.T) {
 	t.Parallel()
 
 	battlefield := append([]engine.Permanent{{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda")}, forests(2)...)
-	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, startAt(model.StepPrecombatMain, battlefield...))
+	g := mustStartAt(t, engine.Config{Chooser: engine.Deferring{}}, startAt(model.StepPrecombatMain, battlefield...))
 	mustReachDeclareAttackers(t, g)
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
@@ -315,7 +315,7 @@ func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 		t.Errorf("Stack() = %v, want no ability of Hellrider", got)
 	}
 	for g.Step() == model.StepDeclareAttackers {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if got := g.Step(); got != model.StepEndOfCombat {
 		t.Errorf("Step() after the declare attackers step = %v, want %v", got, model.StepEndOfCombat)
@@ -352,7 +352,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			asked := 0
 			var cfg engine.Config
 			if waits {
-				cfg.Chooser = engine.Declining{}
+				cfg.Chooser = engine.Deferring{}
 			} else {
 				cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 					if c.Purpose.Action != model.ActionActivateMana {
@@ -366,7 +366,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 				t.Helper()
 				err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 				for _, ok := engine.Waiting(g); ok && err == nil; _, ok = engine.Waiting(g) {
-					err = g.Choose(waitedOn(g), picks[asked])
+					err = g.Choose(g.WaitsOn().Player, picks[asked])
 					asked++
 				}
 				return err

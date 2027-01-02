@@ -96,7 +96,7 @@ func TestRule104_4c_AnEffectMakesTheGameADraw(t *testing.T) {
 func TestRule104_1_NoChoiceIsAskedOnceAnEffectHasEndedTheGame(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Chooser: engine.Deferring{}}, engine.Start{
 		Turn: 1, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}},
 	})
 	engine.PutOntoBattlefield(g, 0, "Tobias Andrion")

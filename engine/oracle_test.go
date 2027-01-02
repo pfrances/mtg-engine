@@ -158,7 +158,7 @@ func TestRule113_6m_AbilityFunctionsInTheGraveyard(t *testing.T) {
 	engine.PutCounters(g, hybrid, model.CounterKindMinusOneMinusOne, 1)
 	mustPass(t, g, 0) // it dies
 	for range 3 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 

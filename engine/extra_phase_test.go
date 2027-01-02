@@ -145,7 +145,7 @@ func mustStepsToTheNextTurn(t *testing.T, g *engine.Game) []model.Step {
 				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}
 		} else {
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, g.WaitsOn().Player)
 		}
 		if g.Turn() != turn {
 			return steps

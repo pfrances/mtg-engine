@@ -132,7 +132,7 @@ func TestNykthosParagonStillRemembersTheActionOnceItHasLeft(t *testing.T) {
 		if len(g.Stack()) == 2 {
 			break
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Modes: []int{0}, Targets: [][]model.Target{{model.TargetObject(paragon)}}}); err != nil {

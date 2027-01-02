@@ -140,8 +140,8 @@ func TestTheGameWaitsForWhatAPlayerBeginsWithAndItsClonesChooseApart(t *testing.
 		return []int{}
 	}}
 	g := newLeylineGame(t, chooser, [][]string{leylineHands(leylineOfSanctityName), leylineHands(leylineOfTheVoidName)})
-	if w, ok := g.WaitsOn(); !ok || w.Kind != engine.WaitKindChoice || w.Player != 0 || w.Choice.Purpose.Action != model.ActionBeginOnBattlefield {
-		t.Fatalf("WaitsOn() = %+v, %t, want a choice of what player 0 begins with", w, ok)
+	if w := g.WaitsOn(); w.Kind != engine.WaitKindChoice || w.Player != 0 || w.Choice.Purpose.Action != model.ActionBeginOnBattlefield {
+		t.Fatalf("WaitsOn() = %+v, want a choice of what player 0 begins with", w)
 	}
 	clone := g.Clone()
 

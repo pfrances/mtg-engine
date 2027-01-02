@@ -217,7 +217,7 @@ func TestRule113_7a_WardOnTheStackCountersAfterItsPermanentLosesWard(t *testing.
 	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, fleshgorger)
 	for range 3 {
-		mustPass(t, g, waitedOn(g)) // players 1 to 3 pass, and player 0 receives priority with the ward ability on the stack
+		mustPass(t, g, g.WaitsOn().Player) // players 1 to 3 pass, and player 0 receives priority with the ward ability on the stack
 	}
 	mustCastWith(t, g, 0, "Dress Down", engine.CastChoices{}, model.ColorBlue, model.ColorColorless)
 	resolveStack(t, g)

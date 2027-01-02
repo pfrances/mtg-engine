@@ -91,7 +91,7 @@ func mustResolveStack(t *testing.T, g *engine.Game) {
 		if len(g.Stack()) == 0 {
 			return
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	t.Fatalf("the stack still holds %v after 20 passes", names(g, g.Stack()))
 }
@@ -153,19 +153,13 @@ func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
 	}
 }
 
-// waitedOn returns the player the game waits on; 0 once it is over.
-func waitedOn(g *engine.Game) model.PlayerID {
-	w, _ := g.WaitsOn()
-	return w.Player
-}
-
 // passRound has every player still in the game pass priority once.
 func passRound(tb testing.TB, g *engine.Game) {
 	tb.Helper()
 
 	for p := range model.PlayerID(g.PlayerCount()) {
 		if player, _ := g.Player(p); !player.Lost {
-			mustPass(tb, g, waitedOn(g))
+			mustPass(tb, g, g.WaitsOn().Player)
 		}
 	}
 }
@@ -230,13 +224,13 @@ func mustPassTo(t *testing.T, g *engine.Game, turn int, step model.Step) {
 			return
 		}
 		var err error
-		switch w, _ := g.WaitsOn(); w.Kind {
+		switch w := g.WaitsOn(); w.Kind {
 		case engine.WaitKindAttackers:
 			err = g.DeclareAttackers(w.Player, nil)
 		case engine.WaitKindBlockers:
 			err = g.DeclareBlockers(w.Player, nil)
 		case engine.WaitKindPriority, engine.WaitKindChoice:
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, w.Player)
 		}
 		if err != nil {
 			t.Fatalf("declaring nothing: %v", err)

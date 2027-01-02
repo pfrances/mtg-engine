@@ -163,7 +163,7 @@ func (g *Game) done() {
 func refused(err error) bool { return err != nil && !errors.Is(err, ErrNotReversed) }
 
 // ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
-// If the chooser declines, the game waits, if it can, unless it is over, as a game ends at once (104.1): the choice is then made as [DefaultChooser] would.
+// If the chooser defers the choice, the game waits, if it can, unless it is over, as a game ends at once (104.1): the choice is then made as [DefaultChooser] would.
 func (g *Game) ask(c choices.Choice) []int {
 	j := &g.driver.journal
 	if j.next < len(j.made) {

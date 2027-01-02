@@ -177,7 +177,7 @@ func BenchmarkResolve(b *testing.B) {
 		"plain/replayable":    {},
 		"asking/unreplayable": {unreplayable: true, asks: true},
 		"asking/replayable":   {asks: true},
-		"asking/waiting":      {chooser: engine.Declining{}, asks: true},
+		"asking/waiting":      {chooser: engine.Deferring{}, asks: true},
 	} {
 		b.Run(name, func(b *testing.B) {
 			effect := model.Do(func(ctx model.Ctx) {
@@ -460,7 +460,7 @@ func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 		}
 	}
 	for p, ok := engine.PriorityPlayer(g); ok && p != 0; p, ok = engine.PriorityPlayer(g) {
-		mustPass(b, g, waitedOn(g)) // the players before player 0 in turn order pass priority
+		mustPass(b, g, g.WaitsOn().Player) // the players before player 0 in turn order pass priority
 	}
 	benchActions(b, g)
 }

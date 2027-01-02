@@ -61,7 +61,7 @@ func TestCaptainAmericaUntapsNoOtherCreatureThanOneOfYoursDuringYourTurn(t *test
 				},
 			})
 			elves := g.Permanents(tc.tapper)[len(g.Permanents(tc.tapper))-1]
-			mustPass(t, g, waitedOn(g)) // the player who isn't the active one taps
+			mustPass(t, g, g.WaitsOn().Player) // the player who isn't the active one taps
 
 			mustTapForMana(t, g, tc.tapper, elves)
 			mustResolveStack(t, g)

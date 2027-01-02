@@ -332,7 +332,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					return nil
 				}}
 				if waits {
-					chooser = engine.Declining{}
+					chooser = engine.Deferring{}
 				}
 				lands := len(tc.permanents)
 				g := mustStartAt(t, engine.Config{Chooser: chooser}, topCardStart(append(slices.Clone(tc.permanents),
@@ -346,7 +346,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					t.Fatalf("casting the top card returned unexpected error: %v", err)
 				}
 				if waits {
-					if _, ok := g.WaitsOn(); !ok {
+					if !g.Waits() {
 						t.Fatal("the game waits for no choice, want the mana to pay")
 					}
 					hidden(g)
@@ -532,26 +532,26 @@ func topCardStart(permanents ...engine.Permanent) engine.Start {
 func TestRule400_2_AWaitTellsItsChoiceToItsPlayerAlone(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Chooser: engine.Deferring{}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Forest", "Island", "Swamp"}}},
 	})
 	priority := engine.Wait{Kind: engine.WaitKindPriority}
 	for p := range model.PlayerID(2) {
-		if got, ok := g.ViewOf(p).WaitsOn(); !ok || !cmp.Equal(got, priority) {
-			t.Errorf("WaitsOn() as player %d sees it before the spell = %+v, %t, want %+v", p, got, ok, priority)
+		if got := g.ViewOf(p).WaitsOn(); !cmp.Equal(got, priority) {
+			t.Errorf("WaitsOn() as player %d sees it before the spell = %+v, want %+v", p, got, priority)
 		}
 	}
 	mustCastWith(t, g, 0, "Mind Rot", engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	passAll(t, g)
 
-	waited, _ := g.WaitsOn()
+	waited := g.WaitsOn()
 	if waited.Player != 1 || len(waited.Choice.Options) != 3 {
 		t.Fatalf("WaitsOn() = %+v, want player 1's choice among three cards", waited)
 	}
 	for p, want := range []engine.Wait{{Kind: engine.WaitKindChoice, Player: 1}, waited} {
-		if got, ok := g.ViewOf(model.PlayerID(p)).WaitsOn(); !ok || !cmp.Equal(got, want) {
-			t.Errorf("WaitsOn() as player %d sees it = %+v, %t, want %+v", p, got, ok, want)
+		if got := g.ViewOf(model.PlayerID(p)).WaitsOn(); !cmp.Equal(got, want) {
+			t.Errorf("WaitsOn() as player %d sees it = %+v, want %+v", p, got, want)
 		}
 	}
 }

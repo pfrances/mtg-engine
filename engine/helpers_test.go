@@ -283,7 +283,7 @@ func passAll(tb testing.TB, g *engine.Game) {
 	tb.Helper()
 
 	for range g.PlayerCount() {
-		mustPass(tb, g, waitedOn(g))
+		mustPass(tb, g, g.WaitsOn().Player)
 	}
 }
 
@@ -319,7 +319,7 @@ func passRound(tb testing.TB, g *engine.Game) {
 
 	for p := range model.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
-			mustPass(tb, g, waitedOn(g))
+			mustPass(tb, g, g.WaitsOn().Player)
 		}
 	}
 }
@@ -400,7 +400,7 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 			}
 			continue
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 }
 
@@ -722,17 +722,11 @@ func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
 	}
 }
 
-// waitedOn returns the player the game waits on, 0 once it is over.
-func waitedOn(g *engine.Game) model.PlayerID {
-	w, _ := g.WaitsOn()
-	return w.Player
-}
-
 // mustChoose makes the choice the game waits for, as the player it waits on.
 func mustChoose(t *testing.T, g *engine.Game, chosen ...int) {
 	t.Helper()
 
-	if err := g.Choose(waitedOn(g), chosen); err != nil {
-		t.Fatalf("Choose(%d, %v) returned unexpected error: %v", waitedOn(g), chosen, err)
+	if err := g.Choose(g.WaitsOn().Player, chosen); err != nil {
+		t.Fatalf("Choose(%d, %v) returned unexpected error: %v", g.WaitsOn().Player, chosen, err)
 	}
 }

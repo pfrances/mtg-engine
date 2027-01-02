@@ -65,13 +65,13 @@ func combatsFrom(t *testing.T, g *engine.Game) int {
 			before = step
 		}
 		var err error
-		switch w, _ := g.WaitsOn(); w.Kind {
+		switch w := g.WaitsOn(); w.Kind {
 		case engine.WaitKindAttackers:
 			err = g.DeclareAttackers(w.Player, nil)
 		case engine.WaitKindBlockers:
 			err = g.DeclareBlockers(w.Player, nil)
 		case engine.WaitKindPriority, engine.WaitKindChoice:
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, w.Player)
 		}
 		if err != nil {
 			t.Fatalf("declaring nothing: %v", err)

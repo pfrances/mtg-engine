@@ -27,7 +27,7 @@ func TestShimmerMyrLetsItsControllerCastArtifactSpellsAsThoughTheyHadFlash(t *te
 		s.Players[test.caster].Hand = []string{test.spell}
 		s.Battlefield = append(s.Battlefield, slices.Repeat([]engine.Permanent{{Card: "Forest", Owner: test.caster, EnteredUnder: test.caster}}, 2)...)
 		g := mustGameAt(t, s)
-		mustPass(t, g, waitedOn(g)) // the active player
+		mustPass(t, g, g.WaitsOn().Player) // the active player
 
 		err := g.CastSpell(test.caster, g.Hand(test.caster)[0], engine.CastChoices{})
 

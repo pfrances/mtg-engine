@@ -49,8 +49,8 @@ func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	mustPass(t, g, 0)
-	if w, ok := g.WaitsOn(); !ok || w.Kind != engine.WaitKindPriority || w.Player != 1 {
-		t.Fatalf("WaitsOn() = %+v, %t, want player 1 with priority", w, ok)
+	if w := g.WaitsOn(); w.Kind != engine.WaitKindPriority || w.Player != 1 {
+		t.Fatalf("WaitsOn() = %+v, want player 1 with priority", w)
 	}
 
 	responded := 0
@@ -254,7 +254,7 @@ func TestAgentDividesDamage(t *testing.T) {
 					between++
 					targets := mustObject(t, clone, stack[0]).Targets
 					for len(clone.Stack()) > 0 {
-						mustPass(t, clone, waitedOn(clone))
+						mustPass(t, clone, clone.WaitsOn().Player)
 					}
 					for i, target := range targets {
 						if mustObject(t, clone, target.Object).Damage > 1 {
@@ -355,7 +355,7 @@ func TestAgentNamesAtRandomWhatACostHasItName(t *testing.T) {
 
 			target := mustObject(t, g, g.Stack()[0]).Targets[0].Object
 			for len(g.Stack()) > 0 {
-				mustPass(t, g, waitedOn(g))
+				mustPass(t, g, g.WaitsOn().Player)
 			}
 			return strconv.Itoa(mustObject(t, g, target).Damage)
 		}},
@@ -678,7 +678,7 @@ func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testin
 		t.Fatalf("CastSpell(0, Control Magic at Grenzo) returned unexpected error: %v", err)
 	}
 	for g.Step() != model.StepDeclareAttackers { // Control Magic resolves, then the players pass in the main phase and the beginning of combat
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if o, _ := g.Object(grenzo); o.Controller != 0 {
 		t.Fatalf("Object(Grenzo).Controller = %d, want player 0", o.Controller)
@@ -797,10 +797,10 @@ func TestRule701_15b_AgentAttacksWithAGoadedCreatureWithoutPower(t *testing.T) {
 	cast := castAction(t, g, "Disrupt Decorum")
 	sim.CastOnce(g, 0, cast)
 	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
-		if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindAttackers || w.Kind == engine.WaitKindBlockers {
+		if w := g.WaitsOn(); w.Kind == engine.WaitKindAttackers || w.Kind == engine.WaitKindBlockers {
 			t.Fatalf("player %d declares before the goaded Druid's turn", w.Player)
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	var total sim.Stats
@@ -825,10 +825,10 @@ func TestRule508_1c_AgentAttacksNoPlayerItsCreatureCantAttack(t *testing.T) {
 	g := agentGame(t, s)
 	sim.CastOnce(g, 0, castAction(t, g, "Promise of Loyalty"))
 	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
-		if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindAttackers || w.Kind == engine.WaitKindBlockers {
+		if w := g.WaitsOn(); w.Kind == engine.WaitKindAttackers || w.Kind == engine.WaitKindBlockers {
 			t.Fatalf("player %d declares before the turn of player 1", w.Player)
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	var total sim.Stats
@@ -1012,7 +1012,7 @@ func TestRule701_43d_AgentExertsAGoadedAttackerOrNot(t *testing.T) {
 	celebrant := g.Permanents(1)[0]
 	sim.CastOnce(g, 0, castAction(t, g, "Disrupt Decorum"))
 	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	var exerted int
@@ -1020,7 +1020,7 @@ func TestRule701_43d_AgentExertsAGoadedAttackerOrNot(t *testing.T) {
 		turn := g.Clone()
 		playTurn(t, turn, seed)
 		for turn.ActivePlayer() != 1 || turn.Step() != model.StepUpkeep {
-			mustPass(t, turn, waitedOn(turn))
+			mustPass(t, turn, turn.WaitsOn().Player)
 		}
 		if o, _ := turn.Object(celebrant); o.Tapped {
 			exerted++

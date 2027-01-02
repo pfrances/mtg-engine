@@ -146,8 +146,8 @@ func (g *Game) LibrarySize(p model.PlayerID) int { return len(g.Library(p)) }
 
 // PriorityPlayer returns the player the game asks to act or pass (117.1); ok is false when it asks none.
 func PriorityPlayer(g *Game) (p model.PlayerID, ok bool) {
-	w, ok := g.WaitsOn()
-	if !ok || w.Kind != WaitKindPriority {
+	w := g.WaitsOn()
+	if w.Kind != WaitKindPriority {
 		return 0, false
 	}
 	return w.Player, true
@@ -155,8 +155,8 @@ func PriorityPlayer(g *Game) (p model.PlayerID, ok bool) {
 
 // DeclaringPlayer returns the player the game asks to declare attackers (508.1) or blockers (509.1); ok is false when it asks none.
 func DeclaringPlayer(g *Game) (p model.PlayerID, ok bool) {
-	w, ok := g.WaitsOn()
-	if !ok || (w.Kind != WaitKindAttackers && w.Kind != WaitKindBlockers) {
+	w := g.WaitsOn()
+	if w.Kind != WaitKindAttackers && w.Kind != WaitKindBlockers {
 		return 0, false
 	}
 	return w.Player, true
@@ -164,8 +164,8 @@ func DeclaringPlayer(g *Game) (p model.PlayerID, ok bool) {
 
 // Waiting returns the choice the game asks a player to make (608.2d); ok is false when it asks none.
 func Waiting(g *Game) (c choices.Choice, ok bool) {
-	w, ok := g.WaitsOn()
-	if !ok || w.Kind != WaitKindChoice {
+	w := g.WaitsOn()
+	if w.Kind != WaitKindChoice {
 		return choices.Choice{}, false
 	}
 	return w.Choice, true

@@ -271,7 +271,7 @@ func TestSinkIntoStupor(t *testing.T) {
 	mustPass(t, g, 0)
 	theirSpell := mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	for range 3 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	options := g.CastOptions(0, engine.PutInHand(g, 0, "Sink into Stupor")[0], engine.CastChoices{})

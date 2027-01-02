@@ -35,7 +35,7 @@ func mustCrown(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 
 	for q, ok := engine.PriorityPlayer(g); ok && q != p; q, ok = engine.PriorityPlayer(g) {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	for _, id := range g.Permanents(p) {
 		if g.Name(id) == "Test Crown" {

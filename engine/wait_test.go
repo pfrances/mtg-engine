@@ -28,12 +28,12 @@ func TestRule117_1_TheGameWaitsOnThePlayerWithPriority(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{}, attackStart())
 
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 1}) {
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 1", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 1}) {
+		t.Errorf("WaitsOn() = %+v, want a wait of kind priority on player 1", got)
 	}
 	mustPass(t, g, 1)
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 2}) {
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 2", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 2}) {
+		t.Errorf("WaitsOn() = %+v, want a wait of kind priority on player 2", got)
 	}
 }
 
@@ -43,8 +43,8 @@ func TestRule508_1_TheGameWaitsOnTheActivePlayerToDeclareAttackers(t *testing.T)
 	g := mustStartAt(t, engine.Config{}, attackStart())
 	mustReachDeclareAttackers(t, g)
 
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindAttackers, Player: 1}) {
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind attackers on player 1", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindAttackers, Player: 1}) {
+		t.Errorf("WaitsOn() = %+v, want a wait of kind attackers on player 1", got)
 	}
 }
 
@@ -57,16 +57,16 @@ func TestRule802_4_TheGameWaitsOnEachAttackedPlayerInTurnToDeclareBlockers(t *te
 	mustDeclareAttackers(t, g, model.Attack{Attacker: mine[0], Defender: 0}, model.Attack{Attacker: mine[1], Defender: 2})
 	passAll(t, g)
 
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindBlockers, Player: 2}) { // the first in APNAP order after player 1
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind blockers on player 2", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindBlockers, Player: 2}) { // the first in APNAP order after player 1
+		t.Errorf("WaitsOn() = %+v, want a wait of kind blockers on player 2", got)
 	}
 	mustDeclareBlockers(t, g, 2)
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindBlockers, Player: 0}) {
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind blockers on player 0", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindBlockers, Player: 0}) {
+		t.Errorf("WaitsOn() = %+v, want a wait of kind blockers on player 0", got)
 	}
 	mustDeclareBlockers(t, g, 0)
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 1}) {
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 1", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority, Player: 1}) {
+		t.Errorf("WaitsOn() = %+v, want a wait of kind priority on player 1", got)
 	}
 }
 
@@ -80,7 +80,7 @@ func TestRule608_2d_TheWaitOnAChoiceHidesPriority(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: waiter{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionDiscard {
 			g := engine.Referee(v)
-			w, _ := g.WaitsOn()
+			w := g.WaitsOn()
 			asked, during, clones = append(asked, c), append(during, w), append(clones, g.Clone())
 		}
 		return nil // not at once: the game waits
@@ -98,30 +98,24 @@ func TestRule608_2d_TheWaitOnAChoiceHidesPriority(t *testing.T) {
 	}
 
 	want := engine.Wait{Kind: engine.WaitKindChoice, Player: 1, Choice: asked[0]}
-	got, ok := g.WaitsOn()
+	got := g.WaitsOn()
 	for _, c := range []struct {
 		when string
 		got  engine.Wait
 	}{
 		{"as the game waits", got},
 		{"while the choice is made", during[0]},
-		{"of a clone made then", waitOf(clones[0])},
-		{"of a clone made as the game waits", waitOf(g.Clone())},
+		{"of a clone made then", clones[0].WaitsOn()},
+		{"of a clone made as the game waits", g.Clone().WaitsOn()},
 	} {
-		if !ok || !cmp.Equal(c.got, want) {
+		if !cmp.Equal(c.got, want) {
 			t.Errorf("WaitsOn() %s = %+v, want %+v", c.when, c.got, want)
 		}
 	}
 	mustChoose(t, g, 0, 1)
-	if got, ok := g.WaitsOn(); !ok || !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority}) {
-		t.Errorf("WaitsOn() = %+v, %t, want a wait of kind priority on player 0", got, ok)
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{Kind: engine.WaitKindPriority}) {
+		t.Errorf("WaitsOn() = %+v, want a wait of kind priority on player 0", got)
 	}
-}
-
-// waitOf returns what the game waits on, the zero Wait for none.
-func waitOf(g *engine.Game) engine.Wait {
-	w, _ := g.WaitsOn()
-	return w
 }
 
 // The cards Assimilate the Wounded's wording targets, one for each opponent, make a choice that holds the opponent of each option (601.2c).
@@ -130,13 +124,13 @@ func TestWaitsOnReturnsACopyOfTheChoice(t *testing.T) {
 
 	gather := instant("Gather the Fallen", model.On(model.UpToOneForEachOpponent(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})),
 		func(model.Ctx, []model.ObjectID) {}))
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, gather), Chooser: engine.Declining{}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, gather), Chooser: engine.Deferring{}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Gather the Fallen"}}, {Life: 20, Graveyard: []string{"Grizzly Bears"}}, {Life: 20, Graveyard: []string{"Grizzly Bears"}}},
 	})
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 
-	first := waitOf(g)
+	first := g.WaitsOn()
 	if len(first.Choice.Options) != 2 || len(first.Choice.Opponents) != 2 {
 		t.Fatalf("WaitsOn() = %+v, want a choice of two targets and their opponents", first)
 	}
@@ -144,7 +138,7 @@ func TestWaitsOnReturnsACopyOfTheChoice(t *testing.T) {
 	want.Choice.Options, want.Choice.Opponents = slices.Clone(first.Choice.Options), slices.Clone(first.Choice.Opponents)
 	first.Choice.Options[0], first.Choice.Opponents[0] = choices.Option{}, 0
 
-	if got := waitOf(g); !cmp.Equal(got, want) {
+	if got := g.WaitsOn(); !cmp.Equal(got, want) {
 		t.Errorf("WaitsOn() = %+v once the caller changed what it returned, want %+v", got, want)
 	}
 }
@@ -153,11 +147,18 @@ func TestRule104_1_NoWaitOnceTheGameIsOver(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, attackStart())
+	view := g.ViewOf(2)
+	if !g.Waits() || !view.Waits() {
+		t.Errorf("Waits() = %t, and %t as player 2 sees it, as the game goes on, want true", g.Waits(), view.Waits())
+	}
 	mustConcede(t, g, 0)
 	mustConcede(t, g, 1)
 
-	if got, ok := g.WaitsOn(); ok {
-		t.Errorf("WaitsOn() = %+v, true once the game is over, want none", got)
+	if g.Waits() || view.Waits() {
+		t.Errorf("Waits() = %t, and %t as player 2 sees it, once the game is over, want false", g.Waits(), view.Waits())
+	}
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{}) {
+		t.Errorf("WaitsOn() = %+v once the game is over, want the zero Wait", got)
 	}
 }
 
@@ -169,15 +170,18 @@ func TestRule104_1_NoWaitForAChoiceOfAGameThatHasEnded(t *testing.T) {
 		ctx.WinGame(ctx.You())
 		ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(model.ObjectFilter{}))
 	}))
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Chooser: engine.Declining{}}, attackStart())
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Chooser: engine.Deferring{}}, attackStart())
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
 	passAll(t, g)
 
 	if !g.IsOver() {
 		t.Fatal("IsOver() = false, want the game won")
 	}
-	if got, ok := g.WaitsOn(); ok {
-		t.Errorf("WaitsOn() = %+v, true once the game is over, want none", got)
+	if g.Waits() {
+		t.Error("Waits() = true once the game is over, want false")
+	}
+	if got := g.WaitsOn(); !cmp.Equal(got, engine.Wait{}) {
+		t.Errorf("WaitsOn() = %+v once the game is over, want the zero Wait", got)
 	}
 	for name, err := range map[string]error{"Concede(0)": g.Concede(0), "Concede(1)": g.Concede(1)} {
 		if !errors.Is(err, engine.ErrGameOver) {

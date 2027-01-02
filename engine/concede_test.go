@@ -56,7 +56,7 @@ func TestRule800_4a_TheStepEndsWhenThePlayerLeftToPassConcedes(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	for range 3 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	if p, ok := engine.PriorityPlayer(g); !ok || p != 3 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 3, true", p, ok)
@@ -79,7 +79,7 @@ func TestRule800_4a_TheSpellResolvesWhenThePlayerLeftToPassConcedes(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	for range 3 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	mustConcede(t, g, 3)
@@ -101,7 +101,7 @@ func TestRule800_4a_WhatComesBeforeAPriorityHappensBeforeTheSpellResolves(t *tes
 	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 2)
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	for range 3 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	mustConcede(t, g, 3)
@@ -169,7 +169,7 @@ func TestRule104_3a_OnlyAPlayerInTheGameConcedes(t *testing.T) {
 func TestConcedeIsRefusedWhileTheGameWaitsForAChoice(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
+	g := mustNewGameInMainPhaseWith(t, engine.Deferring{})
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)

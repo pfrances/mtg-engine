@@ -81,7 +81,7 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 		if p, ok := DeclaringPlayer(g); ok {
 			mustDeclare(t, g, p)
 		} else {
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, g.WaitsOn().Player)
 		}
 		told()
 	}
@@ -124,7 +124,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 	told := func() { at(g, fmt.Sprintf("turn %d %v", g.world.Turn.Number(), g.world.Turn.Step())) }
 	passTo := func(turn int) {
 		for g.world.Turn.Number() != turn || g.world.Turn.Step() != model.StepPrecombatMain {
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, g.WaitsOn().Player)
 			told()
 		}
 	}
@@ -135,7 +135,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 		}
 		told()
 		for len(g.world.Objects.Stack()) > 0 {
-			mustPass(t, g, waitedOn(g))
+			mustPass(t, g, g.WaitsOn().Player)
 			told()
 		}
 	}
@@ -195,7 +195,7 @@ func mustCorpusGame(t *testing.T, chooser Chooser, n int) *Game {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
 	for g.world.Turn.Step() != model.StepPrecombatMain {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	return g
 }
@@ -315,7 +315,7 @@ func mustCorpus(t *testing.T) []state {
 	lone := mustCorpusGame(t, DefaultChooser{}, 2)
 	attacker := PutOntoBattlefield(lone, 0, "Grizzly Bears")
 	for lone.world.Turn.Step() != model.StepDeclareAttackers {
-		mustPass(t, lone, waitedOn(lone))
+		mustPass(t, lone, lone.WaitsOn().Player)
 	}
 	if err := lone.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
@@ -325,7 +325,7 @@ func mustCorpus(t *testing.T) []state {
 	// A cleanup step of the second turn in which players receive priority, as a state-based action was performed in it (514.3a).
 	cleanup := mustCorpusGame(t, DefaultChooser{}, 2)
 	for cleanup.world.Turn.Number() != 2 || cleanup.world.Turn.Step() != model.StepEnd {
-		mustPass(t, cleanup, waitedOn(cleanup)) // before any creature is there to attack with
+		mustPass(t, cleanup, cleanup.WaitsOn().Player) // before any creature is there to attack with
 	}
 	cutthroat := PutOntoBattlefield(cleanup, 0, "Zulaport Cutthroat")
 	mustPass(t, cleanup, 1)
@@ -526,7 +526,7 @@ func combatStates(t *testing.T) []state {
 	GiveUntilEndOfTurn(g, dreadmaw, model.NewKeywordSet(model.KeywordDeathtouch))
 	GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordDoubleStrike))
 	for p, ok := DeclaringPlayer(g); !ok || p != 0; p, ok = DeclaringPlayer(g) {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	add("attackers to declare", g)
 
@@ -541,7 +541,7 @@ func combatStates(t *testing.T) []state {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	for p, ok := DeclaringPlayer(g); !ok || p != 1; p, ok = DeclaringPlayer(g) {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 	add("blockers to declare", g)
 
@@ -557,7 +557,7 @@ func combatStates(t *testing.T) []state {
 	// The first of two combat damage steps (510.4), in which players receive priority.
 	between := g.Clone()
 	for between.world.Turn.Step() != model.StepCombatDamage {
-		mustPass(t, between, waitedOn(between))
+		mustPass(t, between, between.WaitsOn().Player)
 	}
 	add("between the combat damage steps", between)
 
@@ -845,7 +845,7 @@ func mustPassToEndStep(t *testing.T, g *Game) {
 			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
 			continue
 		}
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 }
 

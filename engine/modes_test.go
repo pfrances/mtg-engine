@@ -412,7 +412,7 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 	engine.SetLife(g, 2, 0) // they leave the game
 
 	for len(g.Stack()) > 0 {
-		mustPass(t, g, waitedOn(g))
+		mustPass(t, g, g.WaitsOn().Player)
 	}
 
 	if got := g.Life(0); got != 42 {
@@ -763,7 +763,7 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 			mustCastWith(t, g, 0, "Tax", engine.CastChoices{})
 
 			for len(g.Stack()) > 0 {
-				mustPass(t, g, waitedOn(g))
+				mustPass(t, g, g.WaitsOn().Player)
 			}
 
 			if !slices.EqualFunc(asked, test.want, func(a, b choices.Choice) bool { return a.Player == b.Player && a.Purpose == b.Purpose }) {

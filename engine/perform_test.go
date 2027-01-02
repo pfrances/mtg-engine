@@ -267,14 +267,14 @@ func TestRule601_2e_APerformedCastThatIsIllegalChangesNothing(t *testing.T) {
 func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t), engine.Declining{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
+	g := mustPerformStart(t, mustCatalog(t), engine.Deferring{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 	for _, chosen := range [][]int{{1}, {0}} {
 		if _, ok := engine.Waiting(g); !ok {
 			t.Fatal("the game waits for no choice")
 		}
-		if err := g.Choose(waitedOn(g), chosen); err != nil {
+		if err := g.Choose(g.WaitsOn().Player, chosen); err != nil {
 			t.Fatalf("Choose(%v) returned unexpected error: %v", chosen, err)
 		}
 	}
@@ -289,14 +289,14 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 func TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t), engine.Declining{}, []string{"Hope Charm"}, []string{"Plains", "Grizzly Bears"}, nil)
+	g := mustPerformStart(t, mustCatalog(t), engine.Deferring{}, []string{"Hope Charm"}, []string{"Plains", "Grizzly Bears"}, nil)
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 	chooser := &asked{}
 
-	if was := g.SetChooser(chooser); was != engine.Chooser(engine.Declining{}) {
+	if was := g.SetChooser(chooser); was != engine.Chooser(engine.Deferring{}) {
 		t.Errorf("SetChooser returned %v, want the chooser replaced", was)
 	}
-	if err := g.Choose(waitedOn(g), []int{1}); err != nil {
+	if err := g.Choose(g.WaitsOn().Player, []int{1}); err != nil {
 		t.Fatalf("Choose returned unexpected error: %v", err)
 	}
 
@@ -316,13 +316,13 @@ func TestAClonesChooserIsItsOwn(t *testing.T) {
 	t.Parallel()
 
 	g := mustPerformStart(t, mustCatalog(t), &asked{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
-	of := g.SetChooser(engine.Declining{})
+	of := g.SetChooser(engine.Deferring{})
 	clone := g.Clone()
 
-	if was := clone.SetChooser(of); was != engine.Chooser(engine.Declining{}) {
+	if was := clone.SetChooser(of); was != engine.Chooser(engine.Deferring{}) {
 		t.Errorf("the clone's chooser was %v, want the game's", was)
 	}
-	if was := g.SetChooser(of); was != engine.Chooser(engine.Declining{}) {
+	if was := g.SetChooser(of); was != engine.Chooser(engine.Deferring{}) {
 		t.Errorf("after the clone's was set, the game's chooser is %v, want its own", was)
 	}
 }
@@ -331,7 +331,7 @@ func TestAClonesChooserIsItsOwn(t *testing.T) {
 func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t), engine.Declining{}, []string{"Rout"}, slices.Concat(slices.Repeat([]string{"Plains"}, 4), slices.Repeat([]string{"Island"}, 3)), nil)
+	g := mustPerformStart(t, mustCatalog(t), engine.Deferring{}, []string{"Rout"}, slices.Concat(slices.Repeat([]string{"Plains"}, 4), slices.Repeat([]string{"Island"}, 3)), nil)
 	cast := mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0], func(a engine.Action) bool { return len(a.Optional) == 1 })
 
 	mustPerform(t, g, cast)
@@ -340,7 +340,7 @@ func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 		if _, ok := engine.Waiting(g); !ok {
 			break
 		}
-		if err := g.Choose(waitedOn(g), []int{0}); err != nil {
+		if err := g.Choose(g.WaitsOn().Player, []int{0}); err != nil {
 			t.Fatalf("Choose returned unexpected error: %v", err)
 		}
 	}
