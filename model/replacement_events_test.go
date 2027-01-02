@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/model"
@@ -74,6 +75,46 @@ func TestRule614_1c_EntersWithCountersAddsToThoseItAlreadyEntersWith(t *testing.
 			move := model.ProposedZoneChange{Object: 1, To: model.ZoneBattlefield, Counters: model.Counters{}.With(kind, 1)}
 			if got := mustReplacement(t, tt.ability).Modify(view, move).Counters.Of(kind); got != tt.want {
 				t.Errorf("counters = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestRule614_12a_EntersTappedUnlessYouPayAsksThePlayerItEntersUnder checks 614.1c and 614.12a: the choice is made as it enters, by the player it would enter under
+// the control of, and a permanent that would enter tapped anyway is still asked about.
+func TestRule614_12a_EntersTappedUnlessYouPayAsksThePlayerItEntersUnder(t *testing.T) {
+	t.Parallel()
+
+	life := model.EntersTappedUnlessYouPayLife("text", 3)
+	reveal := model.EntersTappedUnlessYouReveal("text", model.ObjectFilter{})
+	for _, tt := range []struct {
+		name          string
+		ability       model.Static
+		pays, tapped  bool
+		wantQuestion  string
+		wantTappedNow bool
+	}{
+		{name: "pays_the_life", ability: life, pays: true, wantQuestion: "player 2 may pay 3 life"},
+		{name: "pays_no_life", ability: life, wantQuestion: "player 2 may pay 3 life", wantTappedNow: true},
+		{name: "reveals", ability: reveal, pays: true, wantQuestion: "player 2 may reveal"},
+		{name: "reveals_nothing", ability: reveal, wantQuestion: "player 2 may reveal", wantTappedNow: true},
+		{name: "entering_tapped_anyway", ability: life, pays: true, tapped: true, wantQuestion: "player 2 may pay 3 life", wantTappedNow: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []string
+			view := asking{pays: tt.pays, asked: &asked}
+			r := mustReplacement(t, tt.ability)
+			move := model.ProposedZoneChange{Object: 1, To: model.ZoneBattlefield, Controller: 2, Tapped: tt.tapped}
+			if !r.Applies(view, move) {
+				t.Fatal("Applies() = false, want true")
+			}
+			if got := r.Modify(view, move).Tapped; got != tt.wantTappedNow {
+				t.Errorf("Tapped = %t, want %t", got, tt.wantTappedNow)
+			}
+			if want := []string{tt.wantQuestion}; !slices.Equal(asked, want) {
+				t.Errorf("asked %q, want %q", asked, want)
 			}
 		})
 	}
