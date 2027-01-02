@@ -368,3 +368,31 @@ func TestTheNthSpellOfATurnIsCountedAmongItsCastersSpells(t *testing.T) {
 		})
 	}
 }
+
+// TestRule122_7_TheNthCounterIsCrossedByThoseThatReachIt checks 122.7: several counters put at once cross the nth one, whatever the number they end at.
+func TestRule122_7_TheNthCounterIsCrossedByThoseThatReachIt(t *testing.T) {
+	t.Parallel()
+
+	ability := model.Whenever(model.NthCounterPutOnThis(3, model.CounterKindPlusOnePlusOne), model.Do(nothing))
+	view := board{}
+	for _, tt := range []struct {
+		name string
+		put  model.CountersPut
+		want int
+	}{
+		{name: "the_third", put: model.CountersPut{Object: 1, Kind: model.CounterKindPlusOnePlusOne, Had: 2, Has: 3}, want: 1},
+		{name: "past_the_third", put: model.CountersPut{Object: 1, Kind: model.CounterKindPlusOnePlusOne, Had: 1, Has: 4}, want: 1},
+		{name: "short_of_it", put: model.CountersPut{Object: 1, Kind: model.CounterKindPlusOnePlusOne, Had: 0, Has: 2}},
+		{name: "beyond_it_already", put: model.CountersPut{Object: 1, Kind: model.CounterKindPlusOnePlusOne, Had: 3, Has: 4}},
+		{name: "on_another_object", put: model.CountersPut{Object: 2, Kind: model.CounterKindPlusOnePlusOne, Had: 2, Has: 3}},
+		{name: "of_another_kind", put: model.CountersPut{Object: 1, Kind: model.CounterKindMinusOneMinusOne, Had: 2, Has: 3}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := len(ability.Triggers(view, model.Batch{Events: []model.Event{tt.put}})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
