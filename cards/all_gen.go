@@ -273,6 +273,7 @@ func All() []*model.OracleCard {
 		dispatch(),
 		disruptDecorum(),
 		dissentersDeliverance(),
+		divineVisitation(),
 		docentOfPerfection(),
 		doctorDoomKingOfLatveria(),
 		doomsTimePlatform(),

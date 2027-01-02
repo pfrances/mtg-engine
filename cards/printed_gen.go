@@ -273,6 +273,7 @@ func generatedNames() []string {
 		"Dispatch",
 		"Disrupt Decorum",
 		"Dissenter's Deliverance",
+		"Divine Visitation",
 		"Docent of Perfection",
 		"Doctor Doom, King of Latveria",
 		"Doom's Time Platform",
@@ -3173,6 +3174,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target artifact.\nCycling {G} ({G}, Discard this card: Draw a card.)"}, true
+	case "Divine Visitation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Divine Visitation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "If one or more creature tokens would be created under your control, that many 4/4 white Angel creature tokens with flying and vigilance are created instead."}, true
 	case "Dizzying Swoop":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dizzying Swoop",
@@ -12004,6 +12011,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Divine Visitation":
+		return printed{
+			Name: "Divine Visitation", Layout: "normal",
+			Faces:         []string{"Divine Visitation"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Docent of Perfection":
 		return printed{
