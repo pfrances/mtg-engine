@@ -1,6 +1,8 @@
 package model_test
 
 import (
+	"fmt"
+	"slices"
 	"testing"
 
 	"mtg-engine/model"
@@ -63,6 +65,89 @@ func TestRule506_5_ExaltedTriggersForACreatureOfYoursAttackingAlone(t *testing.T
 			}
 			if got := len(model.Exalted().Triggers(view, model.Batch{Events: events})); got != tt.want {
 				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// pumpingCtx records the power and toughness the resolution adds to objects and the life it has players lose, blockers blocking its source.
+type pumpingCtx struct {
+	model.Ctx
+
+	blockers []model.ObjectID
+	actions  []string
+}
+
+func (*pumpingCtx) Source() model.ObjectID { return 1 }
+
+func (c *pumpingCtx) Blockers(model.ObjectID) []model.ObjectID { return c.blockers }
+
+func (c *pumpingCtx) Create(_ model.Duration, effect model.Continuous) {
+	ids, _ := effect.Objects.(model.TheseObjects)
+	for _, mod := range effect.Mods {
+		if modify, ok := mod.(model.ModifyPT); ok {
+			pt, _ := modify.PT.Fixed()
+			c.actions = append(c.actions, fmt.Sprintf("%v gets %+d/%+d", []model.ObjectID(ids), pt.Power, pt.Toughness))
+		}
+	}
+}
+
+func (c *pumpingCtx) LoseLife(n int, players ...model.PlayerID) int {
+	c.actions = append(c.actions, fmt.Sprintf("players %v lose %d", players, n))
+	return n
+}
+
+// blockedBoard has two creatures, the source among them.
+func blockedBoard() board {
+	creature := model.Object{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return board{objects: map[model.ObjectID]model.Object{1: creature, 2: creature}}
+}
+
+// resolvedOnBlock is what the ability does as it resolves after the creature 2 blocks its source, the blockers blocking that source then.
+func resolvedOnBlock(ability model.TriggeredAbility, blockers ...model.ObjectID) []string {
+	block := model.BlockerDeclared{Blocker: 2, Attacker: 1, Attacked: model.RecipientPlayer(1), Defending: 1}
+	ctx := &pumpingCtx{blockers: blockers}
+	for _, triggering := range ability.Triggers(blockedBoard(), model.Batch{Events: []model.Event{block}}) {
+		triggering.Effect().Resolve(ctx, []int{0}, nil, nil)
+	}
+	return ctx.actions
+}
+
+// TestRule702_45a_BushidoPumpsItsCreatureByN checks 702.45a.
+func TestRule702_45a_BushidoPumpsItsCreatureByN(t *testing.T) {
+	t.Parallel()
+
+	if got, want := resolvedOnBlock(model.Bushido(2)), []string{"[1] gets +2/+2"}; !slices.Equal(got, want) {
+		t.Errorf("actions = %q, want %q", got, want)
+	}
+}
+
+// TestRule702_25a_FlankingShrinksTheBlocker checks 702.25a.
+func TestRule702_25a_FlankingShrinksTheBlocker(t *testing.T) {
+	t.Parallel()
+
+	if got, want := resolvedOnBlock(model.Flanking()), []string{"[2] gets -1/-1"}; !slices.Equal(got, want) {
+		t.Errorf("actions = %q, want %q", got, want)
+	}
+}
+
+// TestRule702_23a_RampageCountsTheBlockersBeyondTheFirst checks 702.23a.
+func TestRule702_23a_RampageCountsTheBlockersBeyondTheFirst(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name     string
+		blockers []model.ObjectID
+		want     []string
+	}{
+		{name: "three_blockers", blockers: []model.ObjectID{2, 3, 4}, want: []string{"[1] gets +4/+4"}},
+		{name: "no_blocker_left", want: []string{"[1] gets +0/+0"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := resolvedOnBlock(model.Rampage(2), tt.blockers...); !slices.Equal(got, tt.want) {
+				t.Errorf("actions = %q, want %q", got, tt.want)
 			}
 		})
 	}
