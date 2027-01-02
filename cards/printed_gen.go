@@ -39,6 +39,7 @@ func generatedNames() []string {
 		"Angelic Sleuth",
 		"Anger",
 		"Anguished Unmaking",
+		"Annie Joins Up",
 		"Anointed Procession",
 		"Ant-Man, Elusive Avenger",
 		"Anticipate",
@@ -1424,6 +1425,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target nonland permanent. You lose 3 life."}, true
+	case "Annie Joins Up":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Annie Joins Up",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1, model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When Annie Joins Up enters, it deals 5 damage to target creature or planeswalker an opponent controls.\nIf a triggered ability of a legendary creature you control triggers, that ability triggers an additional time."}, true
 	case "Anointed Procession":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Anointed Procession",
@@ -10372,6 +10380,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Anguished Unmaking"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Annie Joins Up":
+		return printed{
+			Name: "Annie Joins Up", Layout: "normal",
+			Faces:         []string{"Annie Joins Up"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed, model.ColorGreen),
 		}, true
 	case "Anointed Procession":
 		return printed{

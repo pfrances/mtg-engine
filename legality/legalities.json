@@ -309,6 +309,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Annie Joins Up": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Anointed Procession": {
 		"commander": "legal",
 		"legacy": "legal",

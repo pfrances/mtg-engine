@@ -95,11 +95,11 @@ type CantBeBlocked struct {
 
 func (CantBeBlocked) isRulesMod() {}
 
-// AdditionalTrigger is "If [something] causes a triggered ability of [a permanent of the Scope] to trigger, that ability triggers an additional time" (603.2d):
-// once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
+// AdditionalTrigger is a rule by which a triggered ability of [a permanent of the Scope] triggers an additional time (603.2d), as [AdditionalTrigger.CausedBy]
+// says of what caused it: once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
 type AdditionalTrigger interface {
 	RulesMod
-	// CausedBy reports whether the event is what the rule says causes the ability to trigger.
+	// CausedBy reports whether the event is what the rule says causes the ability to trigger. The event is nil for a state trigger, which none causes (603.8).
 	CausedBy(v View, e Event) bool
 }
 
@@ -114,6 +114,15 @@ func (r AdditionalTriggerOnEntering) CausedBy(v View, e Event) bool {
 	entered, ok := e.(EnteredZone)
 	return ok && entered.To == ZoneBattlefield && r.Entering.Matches(v, v.Object(entered.Object))
 }
+
+// AdditionalTriggerOfAny is "If a triggered ability of [a permanent of the Scope] triggers, that ability triggers an additional time", whatever causes it,
+// an [AdditionalTrigger].
+type AdditionalTriggerOfAny struct{}
+
+func (AdditionalTriggerOfAny) isRulesMod() {}
+
+// CausedBy implements [AdditionalTrigger].
+func (AdditionalTriggerOfAny) CausedBy(View, Event) bool { return true }
 
 // AdditionalTriggerOnAttacking is "If a creature attacking causes a triggered ability of [a permanent of the Scope] to trigger, that ability triggers
 // an additional time", an [AdditionalTrigger]: the cause is a creature being declared as an attacker (508.1m), whoever controls it. Only trigger conditions

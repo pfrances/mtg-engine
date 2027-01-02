@@ -340,7 +340,7 @@ func (ta *Abilities) triggered(w *world.State, g Asks, events []model.Event) []p
 // by source then ability: those that can trigger on its kinds of events and function where the source is (113.6). They have yet to be numbered ([Abilities.number]).
 func (ta *Abilities) triggeredBySources(w *world.State, g Asks, b *batch) []foundTrigger {
 	var found []foundTrigger
-	more := additional{w: w}
+	more := additional{w: w, events: b.events}
 	for _, s := range ta.lookBack.split(b, possibleSources(w, b)) {
 		for i, ab := range s.abilities(w) {
 			a, ok := ab.Def.(*cardtext.TriggeredDef)

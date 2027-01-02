@@ -39,6 +39,7 @@ func All() []*model.OracleCard {
 		angelicSleuth(),
 		anger(),
 		anguishedUnmaking(),
+		annieJoinsUp(),
 		anointedProcession(),
 		antManElusiveAvenger(),
 		anticipate(),

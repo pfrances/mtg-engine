@@ -887,6 +887,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.filter(&m.Entering)
 	case model.AdditionalTriggerOnAttacking:
 		w.text("additionalTriggerOnAttacking")
+	case model.AdditionalTriggerOfAny:
+		w.text("additionalTriggerOfAny")
 	case model.CantAttack:
 		w.text("cantAttack")
 	case model.CantAttackYou:
