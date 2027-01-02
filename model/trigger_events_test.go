@@ -396,3 +396,74 @@ func TestRule122_7_TheNthCounterIsCrossedByThoseThatReachIt(t *testing.T) {
 		})
 	}
 }
+
+// TestRule603_2_AnEventWordingTriggersForWhatItNamesAndNothingElse checks 603.2: an ability triggers for a game event that matches its trigger event, by the player,
+// the object or the kind of counter the wording names.
+func TestRule603_2_AnEventWordingTriggersForWhatItNamesAndNothingElse(t *testing.T) {
+	t.Parallel()
+
+	creature := model.NewTypeSet(model.CardTypeCreature)
+	view := board{players: []model.PlayerID{0, 1}, objects: map[model.ObjectID]model.Object{2: {Types: creature}}}
+	you, this := model.You(), model.This()
+	for _, tt := range []struct {
+		name    string
+		ability model.TriggeredAbility
+		named   model.Event
+		others  []model.Event // each differs from named by one thing the wording names
+	}{
+		{name: "transforms", ability: model.Whenever(model.Transforms(this), model.Do(nothing)),
+			named: model.Transformed{Object: 1}, others: []model.Event{model.Transformed{Object: 2}}},
+		{name: "becomes_tapped", ability: model.Whenever(model.BecomesTapped(this), model.Do(nothing)),
+			named: model.Tapped{Object: 1}, others: []model.Event{model.Tapped{Object: 2}}},
+		{name: "becomes_untapped", ability: model.Whenever(model.BecomesUntapped(this), model.Do(nothing)),
+			named: model.Untapped{Object: 1}, others: []model.Event{model.Untapped{Object: 2}}},
+		{name: "connives", ability: model.Whenever(model.Connives(this), model.Do(nothing)),
+			named: model.Connived{Object: 1}, others: []model.Event{model.Connived{Object: 2}}},
+		{name: "attacks_and_isnt_blocked", ability: model.Whenever(model.AttacksAndIsntBlocked(this), model.Do(nothing)),
+			named: model.BecameUnblocked{Attacker: 1}, others: []model.Event{model.BecameUnblocked{Attacker: 2}}},
+		{name: "blocks", ability: model.Whenever(model.Blocks(this, model.A(model.ObjectFilter{Types: creature})), model.Do(nothing)),
+			named:  model.BlockerDeclared{Blocker: 1, Attacker: 2},
+			others: []model.Event{model.BlockerDeclared{Blocker: 2, Attacker: 2}, model.BlockerDeclared{Blocker: 1, Attacker: 3}}},
+		{name: "proliferate", ability: model.Whenever(model.Proliferate(you), model.Do(nothing)),
+			named: model.Proliferated{Player: 0}, others: []model.Event{model.Proliferated{Player: 1}}},
+		{name: "scry", ability: model.Whenever(model.Scry(you), model.Do(nothing)),
+			named: model.Scried{Player: 0}, others: []model.Event{model.Scried{Player: 1}}},
+		{name: "surveil", ability: model.Whenever(model.Surveil(you), model.Do(nothing)),
+			named: model.Surveilled{Player: 0}, others: []model.Event{model.Surveilled{Player: 1}}},
+		{name: "gains_life", ability: model.Whenever(model.GainsLife(you), model.Do(nothing)),
+			named: model.GainedLife{Player: 0, Amount: 1}, others: []model.Event{model.GainedLife{Player: 1, Amount: 1}}},
+		{name: "loses_life", ability: model.Whenever(model.LosesLife(you), model.Do(nothing)),
+			named: model.LostLife{Player: 0, Amount: 1}, others: []model.Event{model.LostLife{Player: 1, Amount: 1}}},
+		{name: "loses_the_game", ability: model.Whenever(model.LoseTheGame(model.AnOpponent()), model.Do(nothing)),
+			named: model.PlayerLost{Player: 1}, others: []model.Event{model.PlayerLost{Player: 0}}},
+		{name: "sacrifices", ability: model.Whenever(model.Sacrifices(you, this), model.Do(nothing)),
+			named:  model.Sacrificed{Player: 0, Object: 1},
+			others: []model.Event{model.Sacrificed{Player: 1, Object: 1}, model.Sacrificed{Player: 0, Object: 2}}},
+		{name: "creates", ability: model.Whenever(model.Creates(you, this), model.Do(nothing)),
+			named:  model.TokenCreated{Player: 0, Token: 1},
+			others: []model.Event{model.TokenCreated{Player: 1, Token: 1}, model.TokenCreated{Player: 0, Token: 2}}},
+		{name: "taps_for_mana", ability: model.Whenever(model.TapsForMana(you, this), model.Do(nothing)),
+			named:  model.TappedForMana{Player: 0, Permanent: 1},
+			others: []model.Event{model.TappedForMana{Player: 1, Permanent: 1}, model.TappedForMana{Player: 0, Permanent: 2}}},
+		{name: "puts_counters", ability: model.Whenever(model.PutsCounters(you, model.CounterKindPlusOnePlusOne, this), model.Do(nothing)),
+			named: model.CountersPut{Putter: 0, Object: 1, Kind: model.CounterKindPlusOnePlusOne},
+			others: []model.Event{
+				model.CountersPut{Putter: 1, Object: 1, Kind: model.CounterKindPlusOnePlusOne},
+				model.CountersPut{Putter: 0, Object: 2, Kind: model.CounterKindPlusOnePlusOne},
+				model.CountersPut{Putter: 0, Object: 1, Kind: model.CounterKindMinusOneMinusOne},
+			}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := len(tt.ability.Triggers(view, model.Batch{Events: []model.Event{tt.named}})); got != 1 {
+				t.Errorf("triggered %d times for what it names, want 1", got)
+			}
+			for _, other := range tt.others {
+				if got := len(tt.ability.Triggers(view, model.Batch{Events: []model.Event{other}})); got != 0 {
+					t.Errorf("triggered %d times for %+v, want 0", got, other)
+				}
+			}
+		})
+	}
+}
