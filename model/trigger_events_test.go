@@ -91,3 +91,63 @@ func TestRule508_3d_APlayerAttacksOnceForAllTheirCreatures(t *testing.T) {
 		})
 	}
 }
+
+// TestRule509_3c_ACreatureBecomesBlockedOnceHoweverManyBlockIt checks 509.3c and 509.3e: "becomes blocked" triggers once for a creature whoever blocks it,
+// and "becomes blocked by two or more creatures" only if that many do.
+func TestRule509_3c_ACreatureBecomesBlockedOnceHoweverManyBlockIt(t *testing.T) {
+	t.Parallel()
+
+	blocked := model.Whenever(model.BecomesBlocked(model.This()), model.Do(nothing))
+	byTwo := model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{}), model.Do(nothing))
+	view := board{}
+	for _, tt := range []struct {
+		name           string
+		blockers       []model.ObjectID
+		blocked, byTwo int
+	}{
+		{name: "one_blocker", blockers: []model.ObjectID{2}, blocked: 1},
+		{name: "two_blockers", blockers: []model.ObjectID{2, 3}, blocked: 1, byTwo: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var events []model.Event
+			for _, b := range tt.blockers {
+				events = append(events, model.BlockerDeclared{Blocker: b, Attacker: 1, Attacked: model.RecipientPlayer(1), Defending: 1})
+			}
+			if got := len(blocked.Triggers(view, model.Batch{Events: events})); got != tt.blocked {
+				t.Errorf("becomes blocked triggered %d times, want %d", got, tt.blocked)
+			}
+			if got := len(byTwo.Triggers(view, model.Batch{Events: events})); got != tt.byTwo {
+				t.Errorf("becomes blocked by two or more triggered %d times, want %d", got, tt.byTwo)
+			}
+		})
+	}
+}
+
+// TestRule508_1b_ACreatureAttackingAPlaneswalkerAttacksNoPlayer checks 508.1b: "a creature attacking one of your opponents becomes blocked" leaves out one attacking a
+// planeswalker of theirs.
+func TestRule508_1b_ACreatureAttackingAPlaneswalkerAttacksNoPlayer(t *testing.T) {
+	t.Parallel()
+
+	ability := model.Whenever(model.Attacking(model.AnOpponent(), model.BecomesBlocked(model.A(model.ObjectFilter{}))), model.Do(nothing))
+	view := board{players: []model.PlayerID{0, 1}}
+	for _, tt := range []struct {
+		name     string
+		attacked model.Recipient
+		want     int
+	}{
+		{name: "an_opponent", attacked: model.RecipientPlayer(1), want: 1},
+		{name: "you", attacked: model.RecipientPlayer(0)},
+		{name: "a_planeswalker", attacked: model.RecipientObject(5)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			block := model.BlockerDeclared{Blocker: 2, Attacker: 1, Attacked: tt.attacked, Defending: 1}
+			if got := len(ability.Triggers(view, model.Batch{Events: []model.Event{block}})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
