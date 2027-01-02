@@ -666,6 +666,7 @@ func All() []*model.OracleCard {
 		mirageMirror(),
 		mireTriton(),
 		misleadingSignpost(),
+		misterFantastic(),
 		misterFantasticReedRichards(),
 		moanOfTheUnhallowed(),
 		moleculeMan(),

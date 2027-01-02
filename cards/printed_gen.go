@@ -666,6 +666,7 @@ func generatedNames() []string {
 		"Mirage Mirror",
 		"Mire Triton",
 		"Misleading Signpost",
+		"Mister Fantastic",
 		"Mister Fantastic, Reed Richards",
 		"Moan of the Unhallowed",
 		"Molecule Man",
@@ -6272,6 +6273,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Flash\nWhen this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking. (It can't attack its controller or their permanents.)\n{T}: Add {U}."}, true
+	case "Mister Fantastic":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Mister Fantastic",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scientist", "Hero"),
+			Power:      2,
+			Toughness:  4,
+		}, Oracle: "Reach, vigilance\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, draw a card.\n{R}{G}{W}{U}, {T}: Copy target triggered ability you control twice. You may choose new targets for the copies."}, true
 	case "Mister Fantastic, Reed Richards":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Mister Fantastic, Reed Richards",
@@ -14904,6 +14915,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Mister Fantastic":
+		return printed{
+			Name: "Mister Fantastic", Layout: "normal",
+			Faces:         []string{"Mister Fantastic"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed, model.ColorGreen),
+			Keywords:      []string{"Reach", "Vigilance"},
 		}, true
 	case "Mister Fantastic, Reed Richards":
 		return printed{

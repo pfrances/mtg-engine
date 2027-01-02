@@ -158,7 +158,7 @@ type Object struct {
 	// became is the object it became as it left its zone (400.7); 0 while it is there, and for one that became none.
 	became model.ObjectID
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
-	// or, for a delayed or reflexive triggered ability, when it was created.
+	// or, for a delayed or reflexive triggered ability, when it was created; a copy of an ability has the original's.
 	turnedOver, sourceTurnedOver int
 	// linkedTo is the object one of whose linked abilities exiled the object, or acted on it, so that another of them refers to it (607.2a, 701.72c); 0 for none.
 	// It goes with the object as it changes zones (400.7).
@@ -172,7 +172,7 @@ type Object struct {
 // Cast returns what was chosen and paid as the object was cast, activated or put on the stack.
 func (o *Object) Cast() CastRecord { return o.cast }
 
-// CopiedCast returns the record a copy of the spell has (707.10): every choice and cost paid, but no mana, as none was spent on the copy, nor the zone it was cast from or who cast it, the copy not being cast,
+// CopiedCast returns the record a copy of the spell or ability has (707.10): every choice and cost paid, but no mana, as none was spent on the copy, nor the zone it was cast from or who cast it, the copy not being cast,
 // nor the replacement effects that came with the spell as it was cast, such as flashback's, which are no copiable values and apply to that spell alone.
 func (o *Object) CopiedCast() CastRecord {
 	r := o.cast

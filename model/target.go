@@ -79,6 +79,11 @@ func TargetAbility(f ObjectFilter) Targets[ObjectID] {
 	return targetAnObject(TargetSpec{Kind: TargetKindAbility, Filter: f})
 }
 
+// TargetTriggeredAbility is "target triggered ability".
+func TargetTriggeredAbility(f ObjectFilter) Targets[ObjectID] {
+	return targetAnObject(TargetSpec{Kind: TargetKindTriggeredAbility, Filter: f})
+}
+
 // TargetCardIn is "target [card] in [a zone]": a graveyard or exile.
 func TargetCardIn(z Zone, f ObjectFilter) Targets[ObjectID] {
 	return targetAnObject(TargetSpec{Kind: TargetKindCard, Zone: z, Filter: f})
@@ -212,7 +217,7 @@ func (t TargetInstance) check() error {
 			return errors.New("a target for each opponent that isn't one of cards or one of permanents (#720)") // the opponent of the others isn't told apart
 		}
 		switch s.Kind {
-		case TargetKindPermanent, TargetKindSpell, TargetKindAbility:
+		case TargetKindPermanent, TargetKindSpell, TargetKindAbility, TargetKindTriggeredAbility:
 		case TargetKindPlayer:
 			if !s.Filter.IsZero() {
 				return errors.New("a target player with a filter of objects") // the player is said by Player

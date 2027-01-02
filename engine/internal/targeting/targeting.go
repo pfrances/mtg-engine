@@ -179,11 +179,22 @@ func fits(w *world.State, spec *model.TargetSpec, t model.Target, v Sight) bool 
 		return isOnStack(w, t.Object) && !w.Objects.IsAbility(t.Object) && v.Matches(&spec.Filter, t.Object)
 	case model.TargetKindAbility:
 		return isOnStack(w, t.Object) && w.Objects.IsAbility(t.Object) && v.Matches(&spec.Filter, t.Object)
+	case model.TargetKindTriggeredAbility:
+		return isOnStack(w, t.Object) && w.Objects.IsAbility(t.Object) && w.Objects.Object(t.Object).Triggering() != nil && v.Matches(&spec.Filter, t.Object)
 	case model.TargetKindCard:
 		return w.Exists(t.Object) && w.Zone(t.Object) == spec.Zone && v.Matches(&spec.Filter, t.Object)
 	default:
 		return false
 	}
+}
+
+// announcementOf returns what is chosen of the spell or ability on the stack, whose characteristics are c.
+func announcementOf(w *world.State, g Asks, id model.ObjectID, c layers.Characteristics) model.Announcement {
+	ability := w.Objects.Object(id).Ability()
+	if ability == nil {
+		ability = g.TargetingIn(c)
+	}
+	return ability.Announcement(w.Objects.Object(id).Triggering())
 }
 
 // isOnStack reports whether the object is a spell or ability on the stack.
@@ -292,7 +303,7 @@ func legalTargets(w *world.State, instance model.TargetInstance, v Sight, spell 
 	if has(model.TargetKindPermanent) {
 		add(w.Battlefield())
 	}
-	if has(model.TargetKindSpell, model.TargetKindAbility) {
+	if has(model.TargetKindSpell, model.TargetKindAbility, model.TargetKindTriggeredAbility) {
 		add(w.Objects.Stack())
 	}
 	if has(model.TargetKindCard) {
@@ -457,11 +468,7 @@ func Modes(w *world.State, g Asks, id model.ObjectID, c layers.Characteristics) 
 	if !isOnStack(w, id) {
 		return nil
 	}
-	ability := w.Objects.Object(id).Ability()
-	if ability == nil {
-		ability = g.TargetingIn(c)
-	}
-	if !ability.Announcement(w.Objects.Object(id).Triggering()).Modal {
+	if !announcementOf(w, g, id, c).Modal {
 		return nil
 	}
 	return slices.Clone(chosenModes(w, id))
