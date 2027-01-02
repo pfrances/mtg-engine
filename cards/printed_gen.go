@@ -755,6 +755,7 @@ func generatedNames() []string {
 		"Preordain",
 		"Professional Face-Breaker",
 		"Professor Hulk",
+		"Progenitor's Icon",
 		"Promise of Loyalty",
 		"Propaganda",
 		"Proteus Staff",
@@ -6928,6 +6929,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      6,
 			Toughness:  6,
 		}, Oracle: "Trample\nWhenever Professor Hulk deals combat damage to a player, draw that many cards."}, true
+	case "Progenitor's Icon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Progenitor's Icon",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a creature type.\n{T}: Add one mana of any color.\n{T}: The next spell of the chosen type you cast this turn can be cast as though it had flash."}, true
 	case "Promise of Loyalty":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Promise of Loyalty",
@@ -15407,6 +15414,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Trample"},
+		}, true
+	case "Progenitor's Icon":
+		return printed{
+			Name: "Progenitor's Icon", Layout: "normal",
+			Faces:     []string{"Progenitor's Icon"},
+			ManaValue: 3,
 		}, true
 	case "Promise of Loyalty":
 		return printed{

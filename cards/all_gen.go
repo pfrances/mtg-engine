@@ -755,6 +755,7 @@ func All() []*model.OracleCard {
 		preordain(),
 		professionalFaceBreaker(),
 		professorHulk(),
+		progenitorsIcon(),
 		promiseOfLoyalty(),
 		propaganda(),
 		proteusStaff(),

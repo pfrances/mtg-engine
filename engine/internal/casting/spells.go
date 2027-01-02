@@ -99,7 +99,7 @@ func (c *Casting) payableNow(w *world.State, g Asks, cc *castCtx, cand candidate
 // plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 // It returns that spell too, which [Casting.payable] takes and the next call overwrites (106.6),
-// and the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
+// and the effects of resolutions that apply to the casting, which for a cost effect is whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
 func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model.Cost, *model.Object, appliedEffects) {
 	id := cand.id
 	casting := c.casting(w, cc, cand)
@@ -121,6 +121,12 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 			if r.Ref.Origin == rules.OriginEffect {
 				fromResolutions.add(r.Ref.Effect)
 			}
+		}
+	}
+	for i := range in.flash {
+		// The next spell that a resolution's permission covers is the one it is for, whether or not it needs flash (611.2f).
+		if r := &in.flash[i]; r.Ref.Origin == rules.OriginEffect && coversAsThoughFlash(cc.p, casting.Casting, r) {
+			fromResolutions.add(r.Ref.Effect)
 		}
 	}
 	base.Mana = pricing.CountingX(base.Mana, cand.x)
@@ -316,7 +322,7 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 // and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
 // they then receive priority (117.3c), but for a spell cast as another resolves, after which no player receives it (priority.Give, 608.2g).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
-// The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
+// The effects that applied to the casting are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
 func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate, announced spellcast.Announced, cost payment.Payment, applied appliedEffects) model.ObjectID {

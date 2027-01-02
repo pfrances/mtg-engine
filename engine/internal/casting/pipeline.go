@@ -255,11 +255,16 @@ func asThoughFlash(p model.PlayerID, cand candidate, def *cardtext.Face, c model
 		}
 	}
 	for i := range flash {
-		if r := &flash[i]; !r.Ref.OfOtherFace(c.Spell.Form) && r.View.You() == p && r.Mod.Spells(r.View, c) {
+		if coversAsThoughFlash(p, c, &flash[i]) {
 			return true
 		}
 	}
 	return false
+}
+
+// coversAsThoughFlash reports whether the rule in force lets p cast the spell as though it had flash (601.3b).
+func coversAsThoughFlash(p model.PlayerID, c model.Casting, r *rules.Rule[model.AsThoughFlash]) bool {
+	return !r.Ref.OfOtherFace(c.Spell.Form) && r.View.You() == p && r.Mod.Spells(r.View, c)
 }
 
 // forbidding is a prohibition in force whose filter covers the spell (stage 3), with the mana values it forbids: nil for every one.
