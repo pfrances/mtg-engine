@@ -728,6 +728,11 @@ func (w *writer) event(e model.Event) {
 	case model.SpellCast:
 		w.text("spellCast")
 		w.num(int(e.Spell))
+	case model.CardPlayed:
+		w.text("cardPlayed")
+		w.num(int(e.Player))
+		w.num(int(e.Card))
+		w.num(int(e.From))
 	case model.Proliferated:
 		w.text("proliferated")
 		w.num(int(e.Player))

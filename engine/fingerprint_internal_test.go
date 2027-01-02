@@ -133,7 +133,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.Event](): {
 		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](), reflect.TypeFor[model.Untapped](), reflect.TypeFor[model.Tapped](),
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
-		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Connived](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
+		reflect.TypeFor[model.CardPlayed](), reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Connived](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.CountersRemoved](), reflect.TypeFor[model.Discarded](), reflect.TypeFor[model.Drawn](), reflect.TypeFor[model.GainedLife](),
 		reflect.TypeFor[model.Sacrificed](), reflect.TypeFor[model.Exerted](), reflect.TypeFor[model.LostLife](), reflect.TypeFor[model.Cycled](), reflect.TypeFor[model.TokenCreated](),
 		reflect.TypeFor[model.BlockerDeclared](),

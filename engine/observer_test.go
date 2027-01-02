@@ -78,6 +78,7 @@ func TestObserverIsToldWhatHappensInEachActInOrder(t *testing.T) {
 			model.EnteredZone{Object: 8, Was: 5, From: model.ZoneHand, To: model.ZoneStack},
 			model.ManaSpent{Player: 0, Object: 8, Mana: model.Mana{model.ColorRed: 2}},
 			model.SpellCast{Spell: 8},
+			model.CardPlayed{Player: 0, Card: 8, From: model.ZoneHand},
 		},
 	}
 	if got := o.acts(); !reflect.DeepEqual(got, want) {

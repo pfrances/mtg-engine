@@ -561,6 +561,7 @@ func generatedNames() []string {
 		"Kindred Discovery",
 		"Kindred Dominance",
 		"King Solomon's Frogs",
+		"Klaw, Master of Sound",
 		"Knight Luminary",
 		"Kodama's Reach",
 		"Koloth, Tribble Hunter",
@@ -5404,6 +5405,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Flash\nWhen King Solomon's Frogs enters, if you cast it, for each opponent, exile up to one target permanent that player controls with mana value 3 or greater. For each permanent exiled this way, its controller draws a card.\n{3}, {T}, Exile King Solomon's Frogs: You become the monarch."}, true
+	case "Klaw, Master of Sound":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Klaw, Master of Sound",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elemental", "Rogue", "Villain"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Deathtouch\nWhenever you play a card from exile, Klaw gains indestructible until end of turn.\nWhenever Klaw deals combat damage to a player, look at the top card of that player's library, then exile it face down. You may play it for as long as it remains exiled. Mana of any type can be spent to cast a spell this way."}, true
 	case "Knight Luminary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Knight Luminary",
@@ -14152,6 +14163,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Klaw, Master of Sound":
+		return printed{
+			Name: "Klaw, Master of Sound", Layout: "normal",
+			Faces:         []string{"Klaw, Master of Sound"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Deathtouch"},
 		}, true
 	case "Knight Luminary":
 		return printed{

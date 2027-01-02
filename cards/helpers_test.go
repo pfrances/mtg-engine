@@ -144,6 +144,16 @@ func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
 	mustResolveStack(t, g)
 }
 
+// mustConnectWithFirst attacks player 1 with the first permanent, unblocked, and resolves what its combat damage triggers.
+func mustConnectWithFirst(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	mustAttackWithFirstAndResolve(t, g)
+	passRound(g) // declare attackers
+	passRound(g) // declare blockers
+	mustResolveStack(t, g)
+}
+
 // passRound has every player still in the game pass priority once.
 func passRound(g *engine.Game) {
 	for p := range model.PlayerID(g.PlayerCount()) {

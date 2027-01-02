@@ -359,7 +359,10 @@ func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate
 		g.UseUp(e) // 611.2f
 	}
 	w.Record(model.SpellCast{Spell: spell}, g) // 601.2i
-	g.RetainPriority()                         // 117.3c; as another spell or ability resolves, it gives none (608.2g)
+	if !w.Objects.IsCopy(spell) {
+		w.Record(model.CardPlayed{Player: p, Card: spell, From: cand.Way.From}, g) // 701.18b
+	}
+	g.RetainPriority() // 117.3c; as another spell or ability resolves, it gives none (608.2g)
 	return spell
 }
 

@@ -53,7 +53,9 @@ func PlayLand(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, face 
 // putPlayedLand has player p play that face of the card: it takes one of their land plays of the turn and enters with the face up it was played as (712.9).
 func putPlayedLand(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, face model.Form) {
 	w.Players.PlayedLand(p)
-	g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}})
+	from := w.Zone(id)
+	left := g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}})
+	w.Record(model.CardPlayed{Player: p, Card: left.Became, From: from}, g) // 701.18b
 }
 
 // PlayByInstruction has player p choose whether to play the card as a land, and with which face (712.9), as a resolving spell or ability has them do (608.2g), and

@@ -380,6 +380,14 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 	return c
 }
 
+// Plays is "[players] play a card from [zone]": cast it from there, or play it as a land from there (701.18b).
+func Plays(who Players, from Zone) TriggerCondition[List[CardPlayed]] {
+	return occurrences(func(v View, e CardPlayed) (k key, _ CardPlayed, ok bool) {
+		k[0], ok = who.player(v, e.Player)
+		return k, e, ok && e.From == from
+	}, who)
+}
+
 // CastNth is "[players] cast their [n]th [spell] each turn" (603.2): "your first noncreature spell each turn" is CastNth(You(), 1, noncreature).
 // The rank is among the spells that match as each became cast (601.2i), and is part of the event, so it isn't checked again as the ability resolves.
 func CastNth(who Players, n int, spell ObjectFilter) TriggerCondition[List[SpellCast]] {
