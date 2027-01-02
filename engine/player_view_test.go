@@ -351,7 +351,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					}
 					hidden(g)
 					hidden(g.Clone())
-					mustAnswer(t, g, 0)
+					mustChoose(t, g, 0)
 				}
 
 				if asked == 0 {
@@ -589,7 +589,7 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 		driver = "read by what drives the game"
 	)
 	leftOut := map[string]string{
-		"ActivateAbility": act, "Answer": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
+		"ActivateAbility": act, "Choose": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
 		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
 		"Clone": hidden, "Fingerprint": hidden,
 		"SetChooser": driver, "IsOver": driver, "Winner": driver, "Fault": driver,

@@ -1,4 +1,4 @@
-// Package choosing is what reads or builds a choice of package choices without the game, such as which answers the choice itself allows.
+// Package choosing is what reads or builds a choice of package choices without the game, such as which options the choice itself allows.
 // The engine has the choices made.
 package choosing
 

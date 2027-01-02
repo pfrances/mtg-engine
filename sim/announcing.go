@@ -19,7 +19,7 @@ type announcement struct {
 	x, least int                   // the value of X to announce, and the least the player can pay
 	avoid    map[model.Target]bool // the targets of choices the player couldn't pay for, chosen last
 	// What the last try chose.
-	asked      []answered // the modes, targets and divisions the game asked for, in order
+	asked      []announcedChoice // the modes, targets and divisions the game asked for, in order
 	targets    []model.Target
 	otherModes int            // modes past the first ones needed
 	giftTo     model.PlayerID // the opponent promised a gift, their first one until the game asks which

@@ -151,8 +151,8 @@ type question struct {
 	options int
 }
 
-// asking answers with what answer returns, nil being DefaultChooser's choice, and records the questions.
-func asking(asked *[]question, answer func(c choices.Choice) []int) picker {
+// asking chooses what pick returns, nil being DefaultChooser's choice, and records the questions.
+func asking(asked *[]question, pick func(c choices.Choice) []int) picker {
 	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		q := question{player: c.Player, action: c.Purpose.Action, options: len(c.Options)}
 		for _, o := range c.Options {
@@ -161,6 +161,6 @@ func asking(asked *[]question, answer func(c choices.Choice) []int) picker {
 			}
 		}
 		*asked = append(*asked, q)
-		return answer(c)
+		return pick(c)
 	}}
 }

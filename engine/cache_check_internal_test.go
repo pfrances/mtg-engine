@@ -82,7 +82,7 @@ func TestChecksSampleOneReadInEvery(t *testing.T) {
 	}
 }
 
-// TestChecksSampleAcrossAChoiceWaitedFor checks that a game that waited for a choice, and did its acts again from the game as it was kept ([Game.Answer]),
+// TestChecksSampleAcrossAChoiceWaitedFor checks that a game that waited for a choice, and did its acts again from the game as it was kept ([Game.Choose]),
 // still checks one read in RecomputeEvery from its caches, not each one, as the simulated games wait for each of their choices (#248):
 // in one read in 1000, none of the first reads of a stale table is checked.
 func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
@@ -106,8 +106,8 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	}
 	for c, ok := Waiting(g); ok; c, ok = Waiting(g) {
 		chosen, _ := DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
-		if err := g.Answer(chosen); err != nil {
-			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
+		if err := g.Choose(c.Player, chosen); err != nil {
+			t.Fatalf("Choose(%v) returned unexpected error: %v", chosen, err)
 		}
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")

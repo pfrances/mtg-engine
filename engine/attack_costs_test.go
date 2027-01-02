@@ -228,7 +228,7 @@ func TestRule508_1d_APaidAttackObeysWhatAFreeOneDoes(t *testing.T) {
 	mustDeclareAttackers(t, start(t), paid)
 }
 
-// TestRule508_1i_TheDeclarationWaitsForTheManaAbilities checks 508.1i-k: with a chooser that answers later, the game waits on player 0 for each mana ability they activate to pay,
+// TestRule508_1i_TheDeclarationWaitsForTheManaAbilities checks 508.1i-k: with a chooser that declines, the game waits on player 0 for each mana ability they activate to pay,
 // and the Grizzly Bears is attacking once the two Forests have paid.
 func TestRule508_1i_TheDeclarationWaitsForTheManaAbilities(t *testing.T) {
 	t.Parallel()
@@ -245,7 +245,7 @@ func TestRule508_1i_TheDeclarationWaitsForTheManaAbilities(t *testing.T) {
 			t.Fatalf("Waiting() = %+v, want player 0's choice of a mana ability", c)
 		}
 		activations++
-		mustAnswer(t, g, 0)
+		mustChoose(t, g, 0)
 	}
 	if got := tappedPermanents(g, 1, 3, 4); activations != 2 || got != 3 {
 		t.Errorf("after %d choices of a mana ability, tapped permanents = %d, want the Bears and both Forests after 2", activations, got)
@@ -343,12 +343,12 @@ func TestRule508_1i_AManaAbilityThatCantBeUndoneHelpsPay(t *testing.T) {
 func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsReversed(t *testing.T) {
 	t.Parallel()
 
-	for name, waits := range map[string]bool{"chosen_at_once": false, "answered_later": true} {
+	for name, waits := range map[string]bool{"chosen_at_once": false, "made_later": true} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			// What player 0 answers to each choice of a mana ability: the first offered, then none, then the first offered again.
-			answers := [][]int{{0}, {}, {0}}
+			// What player 0 chooses at each choice of a mana ability: the first offered, then none, then the first offered again.
+			picks := [][]int{{0}, {}, {0}}
 			asked := 0
 			var cfg engine.Config
 			if waits {
@@ -359,14 +359,14 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 						return nil
 					}
 					asked++
-					return answers[asked-1]
+					return picks[asked-1]
 				}}
 			}
 			declare := func(t *testing.T, g *engine.Game) error {
 				t.Helper()
 				err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 				for _, ok := engine.Waiting(g); ok && err == nil; _, ok = engine.Waiting(g) {
-					err = g.Answer(answers[asked])
+					err = g.Choose(waitedOn(g), picks[asked])
 					asked++
 				}
 				return err

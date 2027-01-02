@@ -142,7 +142,7 @@ func playAlone(play func(checkEvery int) simulatedRun, checkEvery int) simulated
 	return alone
 }
 
-// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, the Chooser's answers checked, and one read in checkEvery
+// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, the Chooser's choices checked, and one read in checkEvery
 // from each cache and fast path ([engine.Checks.RecomputeEvery]), none if checkEvery is 0; and returns what stopped it, what the checks told first, as a fault of kind check, ahead of a panic or an error after it,
 // nil if the play went to its end with nothing told.
 func checkedPlay(tb testing.TB, variant string, checkEvery int, play func(engine.Checks) error) *simulationFault {
@@ -318,8 +318,8 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	if stats.Clones == 0 || stats.CloneActs == 0 {
 		t.Errorf("played %d clones for %d acts, want some", stats.Clones, stats.CloneActs)
 	}
-	if stats.Answers == 0 {
-		t.Errorf("answered %d choices, want the game to have waited for some", stats.Answers)
+	if stats.Choices == 0 {
+		t.Errorf("made %d choices, want the game to have waited for some", stats.Choices)
 	}
 }
 

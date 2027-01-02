@@ -304,7 +304,7 @@ func TestRule121_4_APlayerWhoCantDrawTheirWholeStartingHandLosesAsTheFirstTurnBe
 }
 
 // TestOpeningHandChoicesAreWaitedForAndCloned checks that a game that waits for the declarations of mulligans, the cards to put on the bottom and their order, rather than have them made at once,
-// comes to what making them at once does, and so does a clone made as it waits, given the same answer; another answer, where there is one, has it come to something else.
+// comes to what making them at once does, and so does a clone made as it waits, given the same options; other options, where there are any, have it come to something else.
 // Issue 40 decided that the declaration is asked through the Chooser like every other choice, and issue 53 that every choice is waited for.
 func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
@@ -320,16 +320,16 @@ func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 	steps := []struct {
 		player model.PlayerID
 		action model.Action
-		answer []int
-		other  []int // another answer that comes to another game, if there is one
+		chosen []int
+		other  []int // other options that come to another game, if there are any
 	}{
-		{player: 0, action: model.ActionMulligan, answer: []int{}},
-		{player: 1, action: model.ActionMulligan, answer: []int{0}, other: []int{}},
-		{player: 1, action: model.ActionChooseToPutOnBottom, answer: []int{0}, other: []int{1}},
-		{player: 1, action: model.ActionMulligan, answer: []int{0}, other: []int{}},
-		{player: 1, action: model.ActionChooseToPutOnBottom, answer: []int{0, 1}},
-		{player: 1, action: model.ActionPutOnBottom, answer: []int{1, 0}, other: []int{0, 1}},
-		{player: 1, action: model.ActionMulligan, answer: []int{}, other: []int{0}},
+		{player: 0, action: model.ActionMulligan, chosen: []int{}},
+		{player: 1, action: model.ActionMulligan, chosen: []int{0}, other: []int{}},
+		{player: 1, action: model.ActionChooseToPutOnBottom, chosen: []int{0}, other: []int{1}},
+		{player: 1, action: model.ActionMulligan, chosen: []int{0}, other: []int{}},
+		{player: 1, action: model.ActionChooseToPutOnBottom, chosen: []int{0, 1}},
+		{player: 1, action: model.ActionPutOnBottom, chosen: []int{1, 0}, other: []int{0, 1}},
+		{player: 1, action: model.ActionMulligan, chosen: []int{}, other: []int{0}},
 	}
 	for _, step := range steps {
 		c, ok := engine.Waiting(g)
@@ -340,23 +340,23 @@ func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 		var other *engine.Game
 		if step.other != nil {
 			other = g.Clone()
-			mustAnswer(t, other, step.other...)
+			mustChoose(t, other, step.other...)
 		}
-		mustAnswer(t, g, step.answer...)
-		mustAnswer(t, clone, step.answer...)
+		mustChoose(t, g, step.chosen...)
+		mustChoose(t, clone, step.chosen...)
 
 		if got, want := state(clone), state(g); got != want {
 			t.Errorf("clone came to\n%s, want\n%s", got, want)
 		}
 		if other != nil {
 			if got, notWant := state(other), state(g); got == notWant {
-				t.Errorf("another answer to player %d's choice for %v came to the same game as the first:\n%s", step.player, step.action, got)
+				t.Errorf("other options for player %d's choice for %v came to the same game as the first:\n%s", step.player, step.action, got)
 			}
 		}
 	}
 
 	if c, ok := engine.Waiting(g); ok {
-		t.Fatalf("Waiting() = %+v after the last answer, want none", c)
+		t.Fatalf("Waiting() = %+v after the last choice, want none", c)
 	}
 	if got, want := state(g), state(atOnce.Game); got != want {
 		t.Errorf("game that waited came to\n%s, want\n%s, as when the choices are made at once", got, want)

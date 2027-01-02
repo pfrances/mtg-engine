@@ -26,7 +26,7 @@ A game that waits for a choice unwinds its act and does again up to 8 acts from 
 ## Rejected
 
 - **A second public event type.** It restates the types of `model.Event`.
-- **Telling each event as it is recorded.** A redo would tell the events of up to 8 acts again at each of a game's 265 to 351 answers, and a cast refused after its choices would have told events that did not happen.
+- **Telling each event as it is recorded.** A redo would tell the events of up to 8 acts again at each of a game's 265 to 351 choices waited for, and a cast refused after its choices would have told events that did not happen.
 - **Telling at once, skipping what was told.** It still tells the events of a refused act.
 - **A pull after each act.** A replay runs its acts in one call; a missed pull loses events silently.
 - **A log of the whole game in the game.** The state it is read against is no longer the event's, and every copy would carry it.

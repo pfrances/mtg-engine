@@ -696,3 +696,18 @@ func copyIt(after func(ctx model.Ctx, made model.ObjectID)) *model.OracleCard {
 		after(ctx, ctx.CopySpell(spells[0]))
 	}))
 }
+
+// waitedOn returns the player the game waits on, 0 once it is over.
+func waitedOn(g *engine.Game) model.PlayerID {
+	q, _ := g.Question()
+	return q.Player
+}
+
+// mustChoose makes the choice the game waits for, as the player it waits on.
+func mustChoose(t *testing.T, g *engine.Game, chosen ...int) {
+	t.Helper()
+
+	if err := g.Choose(waitedOn(g), chosen); err != nil {
+		t.Fatalf("Choose(%d, %v) returned unexpected error: %v", waitedOn(g), chosen, err)
+	}
+}

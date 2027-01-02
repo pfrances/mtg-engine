@@ -263,7 +263,7 @@ func TestRule601_2e_APerformedCastThatIsIllegalChangesNothing(t *testing.T) {
 	}
 }
 
-// TestPerformWaitsForAChoiceMadeLater: a performed action is one act, so a choice not made at once is waited for and answered (#425).
+// TestPerformWaitsForAChoiceMadeLater: a performed action is one act, so a choice not made at once is waited for and then made (#425).
 func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 	t.Parallel()
 
@@ -274,8 +274,8 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 		if _, ok := engine.Waiting(g); !ok {
 			t.Fatal("the game waits for no choice")
 		}
-		if err := g.Answer(chosen); err != nil {
-			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
+		if err := g.Choose(waitedOn(g), chosen); err != nil {
+			t.Fatalf("Choose(%v) returned unexpected error: %v", chosen, err)
 		}
 	}
 
@@ -285,7 +285,7 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 }
 
 // TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft checks 601.2b-c: a chooser that replaces another one while Hope Charm waits for its mode is asked its target,
-// once the mode is answered, and the one it replaced is returned.
+// once the mode is chosen, and the one it replaced is returned.
 func TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft(t *testing.T) {
 	t.Parallel()
 
@@ -296,15 +296,15 @@ func TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft(t *testing.T) {
 	if was := g.SetChooser(chooser); was != engine.Chooser(engine.Declining{}) {
 		t.Errorf("SetChooser returned %v, want the chooser replaced", was)
 	}
-	if err := g.Answer([]int{1}); err != nil {
-		t.Fatalf("Answer returned unexpected error: %v", err)
+	if err := g.Choose(waitedOn(g), []int{1}); err != nil {
+		t.Fatalf("Choose returned unexpected error: %v", err)
 	}
 
 	if len(chooser.choices) == 0 || chooser.choices[0].Purpose.Action != model.ActionTarget {
 		t.Errorf("the new chooser was asked %+v, want the target first", chooser.choices)
 	}
 	if was := g.SetChooser(nil); was != engine.Chooser(chooser) {
-		t.Errorf("after the answer, SetChooser returned %v, want the chooser set before it", was)
+		t.Errorf("after the choice, SetChooser returned %v, want the chooser set before it", was)
 	}
 	if was := g.SetChooser(nil); was != engine.Chooser(engine.DefaultChooser{}) {
 		t.Errorf("after SetChooser(nil), SetChooser returned %v, want the default chooser", was)
@@ -340,8 +340,8 @@ func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 		if _, ok := engine.Waiting(g); !ok {
 			break
 		}
-		if err := g.Answer([]int{0}); err != nil {
-			t.Fatalf("Answer returned unexpected error: %v", err)
+		if err := g.Choose(waitedOn(g), []int{0}); err != nil {
+			t.Fatalf("Choose returned unexpected error: %v", err)
 		}
 	}
 
@@ -743,7 +743,7 @@ func karnArgentDefender() *model.OracleCard {
 	}), "keeping what enters from triggering abilities")
 }
 
-// asked is a Chooser that keeps every choice it is asked, and answers as pick says, by default as DefaultChooser does.
+// asked is a Chooser that keeps every choice it is asked, and chooses as pick says, by default as DefaultChooser does.
 type asked struct {
 	choices []choices.Choice
 	pick    func(v engine.PlayerView, c choices.Choice) []int

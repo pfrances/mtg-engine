@@ -10,7 +10,7 @@ import (
 
 // Chooser makes the choices players make while the game does something; see [choices.Choice]. It looks at the game as the player who chooses sees it, whatever the card that asks: what they may not look at (400.2) is hidden from it as from [Game.ViewOf]'s.
 //
-// [Game.Clone] gives the clone the same Chooser, so a Chooser shared by clones must hold no mutable state that affects its answers,
+// [Game.Clone] gives the clone the same Chooser, so a Chooser shared by clones must hold no mutable state that affects what it chooses,
 // or what is chosen in one game would depend on what was chosen in the other: a randomized policy should be stateless (drawing from nothing it owns), or be created per game.
 type Chooser interface {
 	// Choose returns the options chosen, by index among those of the choice.

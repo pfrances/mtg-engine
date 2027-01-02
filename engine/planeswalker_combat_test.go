@@ -154,7 +154,7 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 
 	for _, tt := range []struct {
 		name, attacker string
-		answer         []int // the options are Jace Beleren, then the Grizzly Bears
+		chosen         []int // the options are Jace Beleren, then the Grizzly Bears
 		bears          int   // the damage on the Grizzly Bears
 	}{
 		{"without trample, less than lethal damage to the Bears", "Hill Giant", []int{0, 0, 0, 1}, 1},
@@ -177,7 +177,7 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: 3}, {Kind: choices.OptionKindObject, Object: bears, Number: 2}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
-			mustAnswer(t, g, tt.answer...)
+			mustChoose(t, g, tt.chosen...)
 
 			if got, want := names(g, g.Graveyard(0)), []string{jace}; !slices.Equal(got, want) {
 				t.Errorf("Graveyard(0) = %q, want %q, assigned lethal damage", got, want)
@@ -255,7 +255,7 @@ func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testin
 			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: tt.lethal}, {Kind: choices.OptionKindPlayer, Player: 0}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
-			mustAnswer(t, g, append(slices.Repeat([]int{0}, tt.lethal), slices.Repeat([]int{1}, tt.power-tt.lethal)...)...)
+			mustChoose(t, g, append(slices.Repeat([]int{0}, tt.lethal), slices.Repeat([]int{1}, tt.power-tt.lethal)...)...)
 
 			if got, want := g.Life(0), 40-tt.power+tt.lethal; got != want {
 				t.Errorf("Life(0) = %d, want %d", got, want)

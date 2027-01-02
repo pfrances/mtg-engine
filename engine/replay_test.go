@@ -46,15 +46,6 @@ func summary(g *engine.Game) string {
 	return s.String()
 }
 
-// mustAnswer makes the choice the game waits for.
-func mustAnswer(t *testing.T, g *engine.Game, chosen ...int) {
-	t.Helper()
-
-	if err := g.Answer(chosen); err != nil {
-		t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
-	}
-}
-
 // gamble draws a card, has a player choose a permanent to put a counter on, then has each player choose one to sacrifice:
 // its resolution does things before, between and after its choices.
 func gamble() *model.OracleCard {
@@ -86,16 +77,16 @@ func newGamble(t *testing.T, chooser engine.Chooser) *engine.Game {
 }
 
 // TestRule608_2d_CloneMadeInAChoiceGoesOn checks 608.2c-d: a clone made while a choice of a resolution is made is the game as it is then, waiting for that choice;
-// given the answers given in the game, at any of its choices, it comes to the same, and given another it comes to something else, the game being unaffected.
+// given the choices made in the game, at any of its choices, it comes to the same, and given another it comes to something else, the game being unaffected.
 func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 	t.Parallel()
 
-	answers := [][]int{{4}, {1}, {0}, {0, 1}, {1}} // a permanent, what each player sacrifices, the order of what triggered, then the mode: to gain life
+	picks := [][]int{{4}, {1}, {0}, {0, 1}, {1}} // a permanent, what each player sacrifices, the order of what triggered, then the mode: to gain life
 	var clones []*engine.Game
 	var seen []string
 	given, cloning := 0, true
 	g := newGamble(t, picker{pick: func(v engine.PlayerView, _ choices.Choice) []int {
-		if given >= len(answers) {
+		if given >= len(picks) {
 			return nil
 		}
 		if cloning {
@@ -103,13 +94,13 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 			seen = append(seen, summary(engine.Referee(v)))
 		}
 		given++
-		return answers[given-1]
+		return picks[given-1]
 	}})
 
 	passAll(g)
 
-	if len(clones) != len(answers) {
-		t.Fatalf("choices made = %d, want %d", len(clones), len(answers))
+	if len(clones) != len(picks) {
+		t.Fatalf("choices made = %d, want %d", len(clones), len(picks))
 	}
 	want := summary(g)
 	cloning = false
@@ -119,19 +110,19 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 		}
 		other := clone.Clone()
 		clone.PassPriority() // nothing, as it waits
-		given = i + 1        // the answers the chooser goes on giving, to the clone
-		mustAnswer(t, clone, answers[i]...)
+		given = i + 1        // what the chooser goes on choosing, to the clone
+		mustChoose(t, clone, picks[i]...)
 		if got := summary(clone); got != want {
 			t.Errorf("clone made in choice %d came to\n%s, want\n%s", i, got, want)
 		}
 		given = i + 1
-		another := []int{(answers[i][0] + 1) % 2}
-		if len(answers[i]) == 2 {
+		another := []int{(picks[i][0] + 1) % 2}
+		if len(picks[i]) == 2 {
 			another = []int{1, 0}
 		}
-		mustAnswer(t, other, another...)
+		mustChoose(t, other, another...)
 		if got := summary(other); got == want {
-			t.Errorf("clone made in choice %d, given another answer, came to the same:\n%s", i, got)
+			t.Errorf("clone made in choice %d, given other options, came to the same:\n%s", i, got)
 		}
 	}
 	if got := summary(g); got != want {
@@ -139,16 +130,16 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 	}
 }
 
-// TestRule608_2d_GameWaitsForTheChoicesOfAResolution checks 608.2d, 603.3c: a game whose chooser doesn't choose at once waits for each choice, nobody having priority;
-// answered one after the other, they have it come to what choosing at once does. So do the clones made as it waits, each with its own answers.
+// TestRule608_2d_GameWaitsForTheChoicesOfAResolution checks 608.2d, 603.3c: a game whose chooser doesn't choose at once waits for each choice, nobody having priority, and takes it from its player alone;
+// made one after the other, they have it come to what choosing at once does. So do the clones made as it waits, each with choices of its own.
 func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 	t.Parallel()
 
-	answers := [][]int{{4}, {1}, {0}, {0, 1}, {1}}
+	picks := [][]int{{4}, {1}, {0}, {0, 1}, {1}}
 	given := 0
 	atOnce := newGamble(t, picker{pick: func(engine.PlayerView, choices.Choice) []int {
 		given++
-		return answers[given-1]
+		return picks[given-1]
 	}})
 	passAll(atOnce)
 	want := summary(atOnce)
@@ -160,38 +151,49 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 	}
 
 	var clones []*engine.Game
-	for i, chosen := range answers {
+	for i, chosen := range picks {
 		c, ok := engine.Waiting(g)
 		if !ok {
-			t.Fatalf("Waiting() = false before answer %d", i)
+			t.Fatalf("Waiting() = false before choice %d", i)
 		}
 		if p, ok := engine.PriorityPlayer(g); ok {
-			t.Errorf("player %d has priority before answer %d, want nobody", p, i)
+			t.Errorf("player %d has priority before choice %d, want nobody", p, i)
 		}
 		for _, illegal := range [][]int{{}, {len(c.Options)}, {0, 1, 0}} {
-			if err := g.Answer(illegal); !errors.Is(err, engine.ErrIllegalChoice) {
-				t.Errorf("Answer(%v) error = %v, want %v", illegal, err, engine.ErrIllegalChoice)
+			if err := g.Choose(waitedOn(g), illegal); !errors.Is(err, engine.ErrIllegalChoice) {
+				t.Errorf("Choose(%v) error = %v, want %v", illegal, err, engine.ErrIllegalChoice)
+			}
+		}
+		// another player's reply, legal or not, is not one to this choice
+		for p := range model.PlayerID(g.PlayerCount() + 1) {
+			if p == c.Player {
+				continue
+			}
+			for _, reply := range [][]int{chosen, {}} {
+				if err := g.Choose(p, reply); !errors.Is(err, engine.ErrNoChoice) {
+					t.Errorf("Choose(%d, %v) error = %v, want %v: the choice is player %d's", p, reply, err, engine.ErrNoChoice, c.Player)
+				}
 			}
 		}
 		clones = append(clones, g.Clone())
-		mustAnswer(t, g, chosen...)
+		mustChoose(t, g, chosen...)
 	}
 
 	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true once every choice is made")
 	}
-	if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
-		t.Errorf("Answer() error = %v, want %v", err, engine.ErrNoChoice)
+	if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+		t.Errorf("Choose() error = %v, want %v", err, engine.ErrNoChoice)
 	}
 	if got := summary(g); got != want {
 		t.Errorf("game that waited came to\n%s, want\n%s", got, want)
 	}
 	for i, clone := range clones {
-		for _, chosen := range answers[i:] {
-			mustAnswer(t, clone, chosen...)
+		for _, chosen := range picks[i:] {
+			mustChoose(t, clone, chosen...)
 		}
 		if got := summary(clone); got != want {
-			t.Errorf("clone made before answer %d came to\n%s, want\n%s", i, got, want)
+			t.Errorf("clone made before choice %d came to\n%s, want\n%s", i, got, want)
 		}
 	}
 }
@@ -207,12 +209,12 @@ func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 	bears := model.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(rotpriest, bears)}, model.ColorGreen, model.ColorGreen)
 
-	mustAnswer(t, g, 0, 1) // the order of the two abilities
+	mustChoose(t, g, 0, 1) // the order of the two abilities
 	for _, p := range []int{0, 2} {
 		if c, ok := engine.Waiting(g); !ok || c.Purpose.Action != model.ActionTarget || c.Player != 0 {
 			t.Fatalf("Waiting() = %+v, %t, want player 0's choice of a target", c, ok)
 		}
-		mustAnswer(t, g, p)
+		mustChoose(t, g, p)
 	}
 
 	stack := g.Stack()
@@ -240,7 +242,7 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepEnd)
 	passAll(g)
 
-	mustAnswer(t, g, 1)
+	mustChoose(t, g, 1)
 
 	if p, ok := engine.PriorityPlayer(g); p != 0 || !ok || g.Step() != model.StepCleanup || len(g.Stack()) != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t in %v, want player 0 in the cleanup step, the ability on the stack", p, ok, g.Step())
@@ -274,8 +276,8 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true, want false")
 	}
-	if err := clone.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
-		t.Errorf("Answer() in a clone made during a choice: error = %v, want %v", err, engine.ErrNoChoice)
+	if err := clone.Choose(waitedOn(clone), []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+		t.Errorf("Choose() in a clone made during a choice: error = %v, want %v", err, engine.ErrNoChoice)
 	}
 	mustCastWith(t, between, 0, "Gamble", engine.CastChoices{})
 	passAll(between)
@@ -284,14 +286,14 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	}
 }
 
-// TestGameIsntAnsweredDuringAChoice checks that a chooser can't answer, in the game it is asked by, the choice it is asked for, nor act.
-func TestGameIsntAnsweredDuringAChoice(t *testing.T) {
+// TestGameTakesNoChoiceWhileItsChooserMakesOne checks that a chooser can't make, in the game it is asked by, the choice it is asked for, nor act.
+func TestGameTakesNoChoiceWhileItsChooserMakesOne(t *testing.T) {
 	t.Parallel()
 
 	g := newGamble(t, picker{pick: func(v engine.PlayerView, _ choices.Choice) []int {
 		g := engine.Referee(v)
-		if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
-			t.Errorf("Answer() error = %v, want %v", err, engine.ErrNoChoice)
+		if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+			t.Errorf("Choose() error = %v, want %v", err, engine.ErrNoChoice)
 		}
 		before := summary(g)
 		g.PassPriority()
@@ -319,7 +321,7 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 		}
 		clone := g.Clone()
 		for _, g := range []*engine.Game{g, clone} {
-			mustAnswer(t, g, 1)
+			mustChoose(t, g, 1)
 			if got := summary(g); got != want {
 				t.Errorf("game that waited came to\n%s, want\n%s", got, want)
 			}
@@ -355,7 +357,7 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 
 	chosen := []int{1}
 	for range 2 {
-		mustAnswer(t, g, chosen...)
+		mustChoose(t, g, chosen...)
 		chosen[0] = 0
 	}
 
@@ -394,7 +396,7 @@ func gainTarget() model.Effect {
 	return model.On(model.TargetAPlayer(), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })
 }
 
-// TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed checks 305.2: once the choice of a target for what triggers as a land is played is answered, the land counts as the one played this turn.
+// TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed checks 305.2: once the choice of a target for what triggers as a land is played is made, the land counts as the one played this turn.
 func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 	t.Parallel()
 
@@ -408,7 +410,7 @@ func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 	if _, err := g.PlayLand(0, lands[1]); !errors.Is(err, engine.ErrWaiting) {
 		t.Errorf("PlayLand() while the game waits: error = %v, want %v", err, engine.ErrWaiting)
 	}
-	mustAnswer(t, g, 1)
+	mustChoose(t, g, 1)
 	passAll(g)
 
 	if _, err := g.PlayLand(0, lands[1]); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
@@ -419,7 +421,7 @@ func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 	}
 }
 
-// TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared checks 508.2: once the choice of a target for what triggers as attackers are declared is answered, they are declared,
+// TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared checks 508.2: once the choice of a target for what triggers as attackers are declared is made, they are declared,
 // and the active player has priority.
 func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	t.Parallel()
@@ -428,7 +430,7 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	charger := engine.PutOntoBattlefield(g, 0, "Charger")
 	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: charger, Defender: 1})
-	mustAnswer(t, g, 1)
+	mustChoose(t, g, 1)
 
 	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
@@ -438,7 +440,7 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	}
 }
 
-// TestRule903_8_CastWhoseTriggerIsWaitedForCounts checks 903.8: once the choice of a target for what triggers as a commander is cast is answered, the cast counts for the commander tax.
+// TestRule903_8_CastWhoseTriggerIsWaitedForCounts checks 903.8: once the choice of a target for what triggers as a commander is cast is made, the cast counts for the commander tax.
 func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	t.Parallel()
 
@@ -450,12 +452,12 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	if err := g.CastSpell(0, commander, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell() returned unexpected error: %v", err)
 	}
-	mustAnswer(t, g, 1)
+	mustChoose(t, g, 1)
 	passAll(g)
 	passAll(g)
 	engine.ExilePermanent(g, g.Permanents(0)[1])
 	g.PassPriority()
-	mustAnswer(t, g, 0) // it goes to the command zone
+	mustChoose(t, g, 0) // it goes to the command zone
 	passRound(g)
 
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)
@@ -475,8 +477,8 @@ func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 		t.Fatalf("Waiting() = %+v, %t, want player 1's choice about their commander", c, ok)
 	}
 	returning := g.Clone()
-	mustAnswer(t, g)
-	mustAnswer(t, returning, 0)
+	mustChoose(t, g)
+	mustChoose(t, returning, 0)
 
 	for name, test := range map[string]struct {
 		g    *engine.Game
@@ -503,8 +505,8 @@ func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice of 2 mana among 3", c, ok)
 	}
 	clone := g.Clone()
-	mustAnswer(t, clone, 0, 1) // blue and red
-	mustAnswer(t, g, 1, 2)     // red and green
+	mustChoose(t, clone, 0, 1) // blue and red
+	mustChoose(t, g, 1, 2)     // red and green
 
 	for name, test := range map[string]struct {
 		g    *engine.Game
@@ -532,7 +534,7 @@ func TestRule103_8_GameWaitsInTheFirstUpkeep(t *testing.T) {
 	})
 	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, first), Chooser: engine.Declining{}}, commanderDecks("First", "First"))
 
-	mustAnswer(t, g, 1)
+	mustChoose(t, g, 1)
 	passAll(g)
 
 	if got := g.Life(1); got != 41 {
@@ -556,9 +558,9 @@ func TestRule608_2d_RepeatedProcessIsWaitedForEachTime(t *testing.T) {
 	}
 	passAll(g)
 
-	mustAnswer(t, g, 0)
-	mustAnswer(t, g, 0)
-	mustAnswer(t, g)
+	mustChoose(t, g, 0)
+	mustChoose(t, g, 0)
+	mustChoose(t, g)
 
 	if got := g.Life(0); got != 42 || len(g.Stack()) > 0 {
 		t.Errorf("Life(0) = %d, %d objects on the stack, want 42, 0", got, len(g.Stack()))
@@ -593,8 +595,8 @@ func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 			passAll(g)
 			if name == "waiting" {
 				onStack = len(g.Stack())
-				mustAnswer(t, g, 0) // to gain life
-				mustAnswer(t, g, 1) // the target
+				mustChoose(t, g, 0) // to gain life
+				mustChoose(t, g, 1) // the target
 			}
 
 			if want := []string{"Blank", "Bell"}; !slices.Equal(names(g, g.Stack()), want) || g.HasLost(0) {
@@ -612,7 +614,7 @@ func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 }
 
 // TestRule608_2f_ChoiceInTheMiddleOfAnEvent checks that a choice waited for while several things happen at once leaves nothing of that batch of events behind (608.2f, 603.2):
-// answered, it has the game come to what choosing at once does, in which what triggers sees one event.
+// made, it has the game come to what choosing at once does, in which what triggers sees one event.
 func TestRule608_2f_ChoiceInTheMiddleOfAnEvent(t *testing.T) {
 	t.Parallel()
 
@@ -644,7 +646,7 @@ func TestRule608_2f_ChoiceInTheMiddleOfAnEvent(t *testing.T) {
 			continue
 		}
 
-		mustAnswer(t, g, 1)
+		mustChoose(t, g, 1)
 
 		if got := summary(g); got != want {
 			t.Errorf("game that waited came to\n%s, want\n%s", got, want)
@@ -665,7 +667,7 @@ func TestClonesGoOnOnceTheGameHas(t *testing.T) {
 			passAll(g)
 			play := func(g *engine.Game) string {
 				for _, chosen := range [][]int{{4}, {1}, {0}, {0, 1}, {1}} {
-					mustAnswer(t, g, chosen...)
+					mustChoose(t, g, chosen...)
 				}
 				passAll(g)
 				return summary(g)
@@ -735,8 +737,8 @@ func TestCloneActsOnItsOwn(t *testing.T) {
 	cast(clone, hand[4])
 	passAll(g)
 	passAll(clone)
-	mustAnswer(t, g, 0)
-	mustAnswer(t, clone, 0)
+	mustChoose(t, g, 0)
+	mustChoose(t, clone, 0)
 
 	if got, inClone := g.Life(0), clone.Life(0); got != 1041 || inClone != 1050 {
 		t.Errorf("Life(0) = %d, in the clone %d, want 1041, 1050", got, inClone)
@@ -751,8 +753,8 @@ func TestCloneActsOnItsOwn(t *testing.T) {
 	}
 }
 
-// TestAnswerSaysAnEffectIsntDeterministic checks that an effect that asks for something else as it is done again is told, rather than answered with what was chosen for another choice.
-func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
+// TestChooseSaysAnEffectIsntDeterministic checks that an effect that asks for something else as it is done again is told, rather than given what was chosen for another choice.
+func TestChooseSaysAnEffectIsntDeterministic(t *testing.T) {
 	t.Parallel()
 
 	for name, ask := range map[string]func(ctx model.Ctx, times int){
@@ -785,11 +787,11 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 			mustCastWith(t, g, 0, "Fickle", engine.CastChoices{})
 			passAll(g)
 
-			if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNotDeterministic) {
-				t.Errorf("Answer() error = %v, want %v", err, engine.ErrNotDeterministic)
+			if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNotDeterministic) {
+				t.Errorf("Choose() error = %v, want %v", err, engine.ErrNotDeterministic)
 			}
 			if _, ok := engine.Waiting(g); !ok {
-				t.Error("Waiting() = false, want the choice that couldn't be answered")
+				t.Error("Waiting() = false, want the choice that couldn't be made")
 			}
 		})
 	}
@@ -818,8 +820,8 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice for the ability", c, ok)
 	}
 	clone := g.Clone()
-	mustAnswer(t, g, 1)
-	mustAnswer(t, clone, 0)
+	mustChoose(t, g, 1)
+	mustChoose(t, clone, 0)
 
 	for name, test := range map[string]struct {
 		g          *engine.Game
@@ -846,8 +848,8 @@ func TestClonesGoOnConcurrently(t *testing.T) {
 	for i, game := range games {
 		all.Go(func() {
 			for _, chosen := range [][]int{{4}, {1}, {0}, {0, 1}, {1}} {
-				if err := game.Answer(chosen); err != nil {
-					t.Errorf("Answer(%v) returned unexpected error: %v", chosen, err)
+				if err := game.Choose(waitedOn(game), chosen); err != nil {
+					t.Errorf("Choose(%v) returned unexpected error: %v", chosen, err)
 				}
 			}
 			for range 10 { // the game is kept again meanwhile

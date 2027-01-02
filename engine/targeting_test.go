@@ -118,7 +118,7 @@ func TestRule115_1_ACardInExileCanBeTargeted(t *testing.T) {
 	}
 }
 
-// TestCandidatesAreListedPlayersFirstAndGraveyardsInSeatOrder checks the order of Game.CastOptions' candidates, which no rule gives and a Chooser answers by index (#277):
+// TestCandidatesAreListedPlayersFirstAndGraveyardsInSeatOrder checks the order of Game.CastOptions' candidates, which no rule gives and a Chooser chooses by index (#277):
 // players before permanents, and the cards of the graveyards in seat order.
 func TestCandidatesAreListedPlayersFirstAndGraveyardsInSeatOrder(t *testing.T) {
 	t.Parallel()

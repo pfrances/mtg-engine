@@ -742,9 +742,9 @@ func TestRule120_6_TrampleLethalDamageAccountsForDamageAlreadyMarked(t *testing.
 	}
 }
 
-// TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage checks 702.19b: a game that waits for the division of the damage of a Colossal Dreadmaw (6/6 trample)
+// TestRule702_19b_ChooseRefusesADivisionThatAssignsTheNonLethalPlayerDamage checks 702.19b: a game that waits for the division of the damage of a Colossal Dreadmaw (6/6 trample)
 // blocked by two Grizzly Bears (2/2) refuses all of it assigned to the player, and the choice is still waited for.
-func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t *testing.T) {
+func TestRule702_19b_ChooseRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
@@ -759,15 +759,15 @@ func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t
 		t.Fatalf("Waiting() = %+v, %t, want the division of combat damage", c, ok)
 	}
 
-	if err := g.Answer([]int{2, 2, 2, 2, 2, 2}); !errors.Is(err, engine.ErrIllegalChoice) {
-		t.Errorf("Answer(all damage to the player) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Choose(waitedOn(g), []int{2, 2, 2, 2, 2, 2}); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Choose(all damage to the player) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
 	if _, ok := engine.Waiting(g); !ok {
-		t.Error("Waiting() = false after an illegal answer, want true")
+		t.Error("Waiting() = false after an illegal choice, want true")
 	}
-	mustAnswer(t, g, 0, 0, 1, 1, 2, 2)
+	mustChoose(t, g, 0, 0, 1, 1, 2, 2)
 	if got := g.Life(1); got != 38 {
-		t.Errorf("Life(1) after the legal answer = %d, want 38", got)
+		t.Errorf("Life(1) after the legal choice = %d, want 38", got)
 	}
 }
 

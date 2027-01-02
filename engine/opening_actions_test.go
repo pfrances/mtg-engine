@@ -128,9 +128,9 @@ func TestDefaultChooserBeginsWithEveryCardThatAllowsIt(t *testing.T) {
 	}
 }
 
-// TestTheGameWaitsForWhatAPlayerBeginsWithAndItsClonesAnswerApart checks that the game of [engine.NewGame] may wait on the choice, and a clone made then answers it apart from the game,
+// TestTheGameWaitsForWhatAPlayerBeginsWithAndItsClonesChooseApart checks that the game of [engine.NewGame] may wait on the choice, and a clone made then makes it apart from the game,
 // the act being done again as it ends ([engine.Checks.Replay]) (#280).
-func TestTheGameWaitsForWhatAPlayerBeginsWithAndItsClonesAnswerApart(t *testing.T) {
+func TestTheGameWaitsForWhatAPlayerBeginsWithAndItsClonesChooseApart(t *testing.T) {
 	t.Parallel()
 
 	chooser := waiter{pick: func(_ engine.PlayerView, c choices.Choice) []int {
@@ -145,10 +145,10 @@ func TestTheGameWaitsForWhatAPlayerBeginsWithAndItsClonesAnswerApart(t *testing.
 	}
 	clone := g.Clone()
 
-	mustAnswer(t, g, 0)
-	mustAnswer(t, g, 0)
-	mustAnswer(t, clone)
-	mustAnswer(t, clone, 0)
+	mustChoose(t, g, 0)
+	mustChoose(t, g, 0)
+	mustChoose(t, clone)
+	mustChoose(t, clone, 0)
 
 	for name, game := range map[string]struct {
 		got  []string

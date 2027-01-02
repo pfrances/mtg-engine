@@ -41,15 +41,15 @@ func TestRule510_1e_TramplersInALoopCountOnEachOther(t *testing.T) {
 			if got, want := mustLethalNumbers(t, g), []int{0}; !slices.Equal(got, want) {
 				t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 			}
-			mustAnswer(t, g, divide(0, 6)...)
+			mustChoose(t, g, divide(0, 6)...)
 			for range n - 1 {
 				if got, want := mustLethalNumbers(t, g), []int{0}; !slices.Equal(got, want) {
 					t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 				}
-				if err := g.Answer(divide(1, 5)); !errors.Is(err, engine.ErrIllegalChoice) {
-					t.Errorf("Answer(divide(1, 5)) = %v, want %v", err, engine.ErrIllegalChoice)
+				if err := g.Choose(waitedOn(g), divide(1, 5)); !errors.Is(err, engine.ErrIllegalChoice) {
+					t.Errorf("Choose(divide(1, 5)) = %v, want %v", err, engine.ErrIllegalChoice)
 				}
-				mustAnswer(t, g, divide(0, 6)...)
+				mustChoose(t, g, divide(0, 6)...)
 			}
 
 			if got := len(g.Graveyard(0)); got != len(walkers) {
@@ -89,18 +89,18 @@ func TestRule510_1e_ADivisionNoOtherCanMakeGoodIsRefused(t *testing.T) {
 	if got, want := mustLethalNumbers(t, g), []int{2, 2}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
-	if err := g.Answer(divide(2, 3, 1)); !errors.Is(err, engine.ErrIllegalChoice) {
-		t.Errorf("Answer(divide(2, 3, 1)) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Choose(waitedOn(g), divide(2, 3, 1)); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Choose(divide(2, 3, 1)) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
-	mustAnswer(t, g, divide(2, 2, 2)...)
+	mustChoose(t, g, divide(2, 2, 2)...)
 
 	if got, want := mustLethalNumbers(t, g), []int{0}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
-	if err := g.Answer(divide(1, 2)); !errors.Is(err, engine.ErrIllegalChoice) {
-		t.Errorf("Answer(divide(1, 2)) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Choose(waitedOn(g), divide(1, 2)); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Choose(divide(1, 2)) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
-	mustAnswer(t, g, divide(0, 3)...)
+	mustChoose(t, g, divide(0, 3)...)
 
 	if got := g.Counters(walkers[1], model.CounterKindLoyalty); got != 15 {
 		t.Errorf("loyalty counters on the planeswalker the Giant attacks = %d, want 15: 2 from the Dreadmaw that it blocks and 3 from the Giant", got)
@@ -113,18 +113,18 @@ func TestRule510_1e_WhatAnAttackerHasAssignedIsWhatCounts(t *testing.T) {
 	t.Parallel()
 
 	g, _ := mustAttackInALoop(t, engine.Declining{}, dreadmaws(2))
-	mustAnswer(t, g, divide(6, 0)...)
+	mustChoose(t, g, divide(6, 0)...)
 
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
-	if err := g.Answer(divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) {
-		t.Errorf("Answer(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Choose(waitedOn(g), divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Choose(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
-	if err := g.Clone().Answer(divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) { // a clone checks against what was assigned too
-		t.Errorf("Answer on a clone(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Clone().Choose(waitedOn(g), divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) { // a clone checks against what was assigned too
+		t.Errorf("Choose on a clone(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
-	mustAnswer(t, g, divide(6, 0)...)
+	mustChoose(t, g, divide(6, 0)...)
 }
 
 // TestRule510_1e_ALoopThatAssignsNothingAtItsEndSupportsNoOne checks 510.1e, 702.19b: of three Colossal Dreadmaws in a loop, the last is blocked by the planeswalker the first attacks,
@@ -139,8 +139,8 @@ func TestRule510_1e_ALoopThatAssignsNothingAtItsEndSupportsNoOne(t *testing.T) {
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
-	if err := g.Answer(divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) {
-		t.Errorf("Answer(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Choose(waitedOn(g), divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Choose(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
 }
 
@@ -168,8 +168,8 @@ func TestRule510_4_ATramplerThatAssignsNoDamageInTheStepIsNotCountedOn(t *testin
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
-	if err := g.Answer(divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) {
-		t.Errorf("Answer(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
+	if err := g.Choose(waitedOn(g), divide(0, 6)); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Choose(divide(0, 6)) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
 }
 
@@ -217,7 +217,7 @@ func mustLethalNumbers(t *testing.T, g *engine.Game) []int {
 	return numbers
 }
 
-// divide returns the answer that assigns the amounts to the options in order.
+// divide returns the options chosen that assign the amounts to the options in order.
 func divide(amounts ...int) []int {
 	var chosen []int
 	for i, n := range amounts {

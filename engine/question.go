@@ -17,7 +17,7 @@ const (
 	QuestionKindPriority  QuestionKind = iota + 1 // act or pass (117.1): [Game.Actions], [Game.Perform], [Game.PassPriority]
 	QuestionKindAttackers                         // declare attackers (508.1): [Game.AttackOptions], [Game.DeclareAttackers]
 	QuestionKindBlockers                          // declare blockers (509.1, 802.4): [Game.BlockOptions], [Game.DeclareBlockers]
-	QuestionKindChoice                            // make the choice of [Question.Choice]: [Game.Answer]
+	QuestionKindChoice                            // make the choice of [Question.Choice]: [Game.Choose]
 )
 
 // Question is what the game waits on, and whom it asks.
@@ -28,7 +28,7 @@ type Question struct {
 }
 
 // Question returns what the game waits on; ok is false once the game is over (104.1).
-// A game waits on a choice its [Chooser] didn't make at once: nobody has priority until [Game.Answer] answers it. It is the question too while the Chooser is making the choice, and in a clone made then.
+// A game waits on a choice its [Chooser] didn't make at once: nobody has priority until [Game.Choose] makes it. It is the question too while the Chooser is making the choice, and in a clone made then.
 // The options and owners of [Question.Choice] are the caller's own copies.
 // A player declares attackers (508.1) or blockers (509.1) before anyone receives priority in the step, the attacked players one at a time in APNAP order (802.4).
 func (g *Game) Question() (q Question, ok bool) {

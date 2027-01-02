@@ -106,7 +106,7 @@ func TestSeriesReportsTheDraws(t *testing.T) {
 	}
 }
 
-// TestSeriesReportsAFaultyGameBySeedAndGoesOn has each game come to a fault, as the chooser answers the mulligan with no option of it: the series plays them all,
+// TestSeriesReportsAFaultyGameBySeedAndGoesOn has each game come to a fault, as the chooser chooses for the mulligan no option of it: the series plays them all,
 // and none is a result of a deck.
 func TestSeriesReportsAFaultyGameBySeedAndGoesOn(t *testing.T) {
 	t.Parallel()
@@ -135,7 +135,7 @@ func TestSeriesReportsAGameThatPanicsAsFaultyAndGoesOn(t *testing.T) {
 
 	report := mustPlay(t, s)
 
-	if report.Games != 2 || len(report.Faulty) != 2 || !strings.Contains(report.Faulty[1].Err.Error(), "no answer to give") {
+	if report.Games != 2 || len(report.Faulty) != 2 || !strings.Contains(report.Faulty[1].Err.Error(), "nothing to choose") {
 		t.Errorf("report = %d games, faulty %+v, want two games, faulty for the panic", report.Games, report.Faulty)
 	}
 	for i, deck := range report.Decks {
@@ -150,12 +150,12 @@ type panicking struct{}
 
 func (panicking) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionMulligan {
-		panic("no answer to give") //nolint:forbidigo // a test double of a game at fault
+		panic("nothing to choose") //nolint:forbidigo // a test double of a game at fault
 	}
 	return engine.DefaultChooser{}.Choose(v, c)
 }
 
-// illegal answers a mulligan with an option it doesn't offer.
+// illegal chooses for a mulligan an option it doesn't offer.
 type illegal struct{}
 
 func (illegal) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {

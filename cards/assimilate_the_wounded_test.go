@@ -105,7 +105,7 @@ func TestAssimilateTheWoundedAssimilatesItsTargetsAtOnce(t *testing.T) {
 	}
 }
 
-// twoOfOneOpponent is a Chooser answering the choice of targets with two cards of one opponent, those with the names, keeping that choice and then rewriting
+// twoOfOneOpponent is a Chooser making the choice of targets with two cards of one opponent, those with the names, keeping that choice and then rewriting
 // the opponents it was told of, which changes nothing of what is legal.
 type twoOfOneOpponent struct {
 	names []string
@@ -130,7 +130,7 @@ func (ch twoOfOneOpponent) Choose(v engine.PlayerView, c choices.Choice) ([]int,
 }
 
 // TestAssimilateTheWoundedRefusesAChoosersTwoCardsOfOneOpponent checks that the targets a chooser chooses are one of each opponent at most (601.2c):
-// two of one opponent aren't a legal answer, which the engine tells of, taking the default one.
+// two of one opponent aren't a legal choice, which the engine tells of, taking the default one.
 func TestAssimilateTheWoundedRefusesAChoosersTwoCardsOfOneOpponent(t *testing.T) {
 	t.Parallel()
 

@@ -10,7 +10,7 @@ import (
 	"mtg-engine/model"
 )
 
-// chekovChoices has Pavel Chekov's controller reveal or not as may says, each time they are asked, the first answer first, and once it says no more reveal;
+// chekovChoices has Pavel Chekov's controller reveal or not as may says, each time they are asked, the first of may first, and once it says no more reveal;
 // choose the kind of card at the index, 0 for land and 1 for nonland; and apply first the replacement whose text has first.
 type chekovChoices struct {
 	may   []bool

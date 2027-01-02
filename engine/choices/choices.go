@@ -8,7 +8,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Choice is a choice a player makes while the game does something. One the game waits for is asked by engine.Game.Question and made with engine.Game.Answer,
+// Choice is a choice a player makes while the game does something. One the game waits for is asked by engine.Game.Question and made with engine.Game.Choose,
 // while what a player does with priority and the declarations of attackers and blockers are questions of other kinds, not choices. A choice is made as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
 // as it is put on the stack (603.3c-d), of what a spell or ability takes as it is cast or activated with engine.Game.Perform (601.2b-c, 602.2b), of how what a spell or ability divides among its targets is divided (601.2d), of the color a mana ability activated with it adds (605.3b), of the order of triggered abilities (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
 // whether a commander goes to the command zone (903.9a), which legendary permanent stays (704.5j), or which damage a shield prevents (615.7).

@@ -112,7 +112,7 @@ func TestRule608_2d_TheQuestionOfAChoiceHidesPriority(t *testing.T) {
 			t.Errorf("Question() %s = %+v, want %+v", c.when, c.got, want)
 		}
 	}
-	mustAnswer(t, g, 0, 1)
+	mustChoose(t, g, 0, 1)
 	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority}) {
 		t.Errorf("Question() = %+v, %t, want a question of priority asked of player 0", got, ok)
 	}
@@ -184,10 +184,45 @@ func TestRule104_1_NoQuestionForAChoiceOfAGameThatHasEnded(t *testing.T) {
 			t.Errorf("%s error = %v, want %v", name, err, engine.ErrGameOver)
 		}
 	}
-	if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
-		t.Errorf("Answer error = %v once the game is over, want %v", err, engine.ErrNoChoice)
+	if err := g.Choose(1, []int{0}); !errors.Is(err, engine.ErrNoChoice) {
+		t.Errorf("Choose error = %v once the game is over, want %v", err, engine.ErrNoChoice)
 	}
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %v, want the spell resolved", got)
+	}
+}
+
+// TestRule104_1_ACloneMadeInAChoiceOfAGameThatHasEndedTakesNone checks 104.1: the spell has its controller win the game and then choose a permanent,
+// and a clone its [engine.Chooser] makes then is of a game that is over, which takes no choice, legal or not.
+func TestRule104_1_ACloneMadeInAChoiceOfAGameThatHasEndedTakesNone(t *testing.T) {
+	t.Parallel()
+
+	triumph := instant("Hollow Triumph", model.Do(func(ctx model.Ctx) {
+		ctx.WinGame(ctx.You())
+		ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(model.ObjectFilter{}))
+	}))
+	var clone *engine.Game
+	var chooses model.PlayerID
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		clone, chooses = engine.Referee(v).Clone(), c.Player
+		return []int{0}
+	}}}, attackStart())
+	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
+	passAll(g)
+	if clone == nil || !clone.IsOver() {
+		t.Fatalf("clone made in the choice = %v, want one of a game that is over", clone)
+	}
+	stack := clone.Stack()
+
+	for _, chosen := range [][]int{{0}, {99}} {
+		if err := clone.Choose(chooses, chosen); !errors.Is(err, engine.ErrNoChoice) {
+			t.Errorf("Choose(%d, %v) error = %v once the game is over, want %v", chooses, chosen, err, engine.ErrNoChoice)
+		}
+	}
+	if got := clone.Stack(); !slices.Equal(got, stack) {
+		t.Errorf("Stack() = %v, want it as it was, %v", got, stack)
+	}
+	if err := clone.Concede(0); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("Concede(0) error = %v once the game is over, want %v", err, engine.ErrGameOver)
 	}
 }

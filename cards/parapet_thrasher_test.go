@@ -116,7 +116,7 @@ func TestParapetThrasherIgnoresWhatIsNotADragonYouControl(t *testing.T) {
 func TestParapetThrasherDestroysAnArtifactOfTheOpponentDealtDamage(t *testing.T) {
 	t.Parallel()
 
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseMode, text: destroyArtifact}, thrasherStart("Parapet Thrasher"))
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseMode, text: destroyArtifact}, thrasherStart("Parapet Thrasher"))
 
 	mustAttackWith(t, g, []string{"Parapet Thrasher"}, []model.PlayerID{2})
 
@@ -132,7 +132,7 @@ func TestParapetThrasherDestroysAnArtifactOfTheOpponentDealtDamage(t *testing.T)
 func TestParapetThrasherDamagesEachOtherOpponent(t *testing.T) {
 	t.Parallel()
 
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseMode, text: damageOthers}, thrasherStart("Parapet Thrasher"))
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseMode, text: damageOthers}, thrasherStart("Parapet Thrasher"))
 
 	mustAttackWith(t, g, []string{"Parapet Thrasher"}, []model.PlayerID{1})
 
@@ -145,7 +145,7 @@ func TestParapetThrasherDamagesEachOtherOpponent(t *testing.T) {
 func TestParapetThrasherPlaysTheCardItExiles(t *testing.T) {
 	t.Parallel()
 
-	g := mustGameChoosingAt(t, answering{action: model.ActionChooseMode, text: exileToPlay}, thrasherStart("Parapet Thrasher"))
+	g := mustGameChoosingAt(t, choosingText{action: model.ActionChooseMode, text: exileToPlay}, thrasherStart("Parapet Thrasher"))
 
 	mustAttackWith(t, g, []string{"Parapet Thrasher"}, []model.PlayerID{1})
 

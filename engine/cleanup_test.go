@@ -174,7 +174,7 @@ func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T)
 }
 
 // TestDiscardChoiceIsWaitedForAndCloned checks that a game that waits for the choice of the cards to discard in the cleanup step, rather than have it made at once,
-// comes to what making it at once does, and so does a clone made as it waits, given the same answer; another answer has it come to something else.
+// comes to what making it at once does, and so does a clone made as it waits, given the same options; other options have it come to something else.
 // Issue 53 decided that every choice is waited for.
 func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
@@ -194,9 +194,9 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 		t.Fatalf("Waiting() = %+v, %t at %v, want player 1's discard in the cleanup step", c, ok, g.Step())
 	}
 	clone, other := g.Clone(), g.Clone()
-	mustAnswer(t, g, 3, 0)
-	mustAnswer(t, clone, 3, 0)
-	mustAnswer(t, other, 1, 2)
+	mustChoose(t, g, 3, 0)
+	mustChoose(t, clone, 3, 0)
+	mustChoose(t, other, 1, 2)
 	endTurn(t, g)
 	endTurn(t, clone)
 	endTurn(t, other)
@@ -208,7 +208,7 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 		t.Errorf("clone came to\n%s, want\n%s", got, want)
 	}
 	if got, notWant := summary(other), summary(g); got == notWant {
-		t.Errorf("clone given another answer came to the same:\n%s", got)
+		t.Errorf("clone given other options came to the same:\n%s", got)
 	}
 }
 

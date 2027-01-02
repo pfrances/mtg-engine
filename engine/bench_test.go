@@ -166,7 +166,7 @@ func BenchmarkTriggers(b *testing.B) {
 }
 
 // BenchmarkResolve has an ability resolve that gains a life and, or not, has a player choose one of two objects, on the board of [BenchmarkClone], the graveyards holding 30 cards each:
-// with what a replay needs kept or not, choosing at once or waiting and answering.
+// with what a replay needs kept or not, choosing at once or waiting to.
 func BenchmarkResolve(b *testing.B) {
 	for name, test := range map[string]struct {
 		chooser      engine.Chooser
@@ -204,8 +204,8 @@ func BenchmarkResolve(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				again()
-				if _, ok := engine.Waiting(g); ok {
-					if err := g.Answer([]int{1}); err != nil {
+				if c, ok := engine.Waiting(g); ok {
+					if err := g.Choose(c.Player, []int{1}); err != nil {
 						b.Fatal(err)
 					}
 				}

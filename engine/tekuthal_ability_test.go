@@ -427,7 +427,7 @@ func TestRule122_6_RemovingCountersAsACostIsNotPutting(t *testing.T) {
 }
 
 // TestTekuthalsCounterChoiceIsWaitedForAndCloned checks that a game that waits for the choice of the counters to remove, as the ability is activated, rather than have it made at once,
-// comes to what making it at once does, and so does a clone made as it waits, given the same answer; another answer has it come to something else (issue 53, 602.2b).
+// comes to what making it at once does, and so does a clone made as it waits, given the same options; other options have it come to something else (issue 53, 602.2b).
 func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
 
@@ -463,9 +463,9 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	choose := func(removals ...removal) []int { return counterIndexes(g.ViewOf(c.Player), c, removals...) }
 	clone, other := g.Clone(), g.Clone()
 	same := choose(removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge})
-	mustAnswer(t, g.Game, same...)
-	mustAnswer(t, clone, same...)
-	mustAnswer(t, other, choose(removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}, removal{"Lightning Greaves", model.CounterKindCharge})...)
+	mustChoose(t, g.Game, same...)
+	mustChoose(t, clone, same...)
+	mustChoose(t, other, choose(removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}, removal{"Lightning Greaves", model.CounterKindCharge})...)
 
 	if got, want := g.Game.Fingerprint(), atOnce.Game.Fingerprint(); got != want {
 		t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
@@ -474,7 +474,7 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 		t.Errorf("clone came to\n%s, want\n%s", got, want)
 	}
 	if got, notWant := other.Fingerprint(), g.Game.Fingerprint(); got == notWant {
-		t.Errorf("clone given another answer came to the same:\n%s", got)
+		t.Errorf("clone given other options came to the same:\n%s", got)
 	}
 	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 1", got)

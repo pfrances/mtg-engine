@@ -45,7 +45,7 @@ func manaInPool(g *engine.Game) model.Mana {
 	return mana
 }
 
-// asksToPayMana returns a chooser that answers whether to pay mana as an effect asks with pays, counting the questions in asked, and chooses everything else as DefaultChooser does.
+// asksToPayMana returns a chooser that chooses whether to pay mana as an effect asks with pays, counting the questions in asked, and chooses everything else as DefaultChooser does.
 func asksToPayMana(pays bool, asked *int) engine.Chooser {
 	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayMana || len(c.Options) == 0 || c.Options[0].Kind != choices.OptionKindDo {

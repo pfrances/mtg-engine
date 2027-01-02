@@ -158,7 +158,7 @@ func TestObserverIsToldNothingOfARefusedAct(t *testing.T) {
 	}
 }
 
-// TestObserverIsToldOnceOfAnActThatWaitedForAChoice checks that the act done again from the game kept, as each choice is answered, is told once, when it is done.
+// TestObserverIsToldOnceOfAnActThatWaitedForAChoice checks that the act done again from the game kept, as each choice is made, is told once, when it is done.
 func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
 	t.Parallel()
 
@@ -171,7 +171,7 @@ func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
 		if got := len(waited.tellings); got != 1 {
 			t.Fatalf("observer was told %d times while the game waits, want only of the start", got)
 		}
-		mustAnswer(t, g, 0)
+		mustChoose(t, g, 0)
 	}
 
 	if got, want := waited.tellings, atOnce.tellings; !reflect.DeepEqual(got, want) {

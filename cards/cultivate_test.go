@@ -19,7 +19,7 @@ func TestCultivatePutsOneOfTheTwoBasicLandsFoundOntoTheBattlefieldTappedAndTheOt
 
 	mustCastFromHandAndResolve(t, g)
 
-	// The replay of the act asks no one: its answers are given.
+	// The replay of the act asks no one: its choices are made.
 	if got, want := asked, [][3]int{{0, 1, 1}}; !slices.Equal(got, want) {
 		t.Errorf("asked which land goes onto the battlefield (player, least, most) %v, want %v", got, want)
 	}
