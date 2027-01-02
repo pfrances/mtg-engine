@@ -275,3 +275,31 @@ func TestRule603_2b_ABeginningOfAbilityTriggersForItsStepOfTheTurnsItNames(t *te
 		})
 	}
 }
+
+// TestRule603_2_BecomingUntappedDuringYourUntapStepAsksTheStepAndTheTurn checks 603.2, the step and the turn being part of the trigger event: an untapping counts for "during your untap step" only in the untap step of
+// your own turn.
+func TestRule603_2_BecomingUntappedDuringYourUntapStepAsksTheStepAndTheTurn(t *testing.T) {
+	t.Parallel()
+
+	ability := model.Whenever(model.During(model.You(), model.StepUntap, model.BecomesUntapped(model.This())), model.Do(nothing))
+	view := board{players: []model.PlayerID{0, 1}}
+	for _, tt := range []struct {
+		name   string
+		step   model.Step
+		active model.PlayerID
+		want   int
+	}{
+		{name: "your_untap_step", step: model.StepUntap, active: 0, want: 1},
+		{name: "an_opponents_untap_step", step: model.StepUntap, active: 1},
+		{name: "your_upkeep", step: model.StepUpkeep, active: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			untapped := model.Untapped{Object: 1, Step: tt.step, Active: tt.active}
+			if got := len(ability.Triggers(view, model.Batch{Events: []model.Event{untapped}})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
