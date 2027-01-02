@@ -119,3 +119,32 @@ func TestRule614_12a_EntersTappedUnlessYouPayAsksThePlayerItEntersUnder(t *testi
 		})
 	}
 }
+
+// TestRule614_10_SkipStepSkipsThatStepOfThosePlayers checks 614.1b and 614.10: a skipped step is the one the effect names, of the players it names.
+func TestRule614_10_SkipStepSkipsThatStepOfThosePlayers(t *testing.T) {
+	t.Parallel()
+
+	skip := model.SkipStep("text", model.You(), model.StepUpkeep)
+	for _, tt := range []struct {
+		name   string
+		step   model.Step
+		player model.PlayerID
+		want   bool
+	}{
+		{name: "your_upkeep", step: model.StepUpkeep, player: 0, want: true},
+		{name: "an_opponents_upkeep", step: model.StepUpkeep, player: 1},
+		{name: "your_draw_step", step: model.StepDraw, player: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			step := model.ProposedStep{Step: tt.step, Player: tt.player}
+			if got := skip.Applies(board{}, step); got != tt.want {
+				t.Errorf("Applies() = %t, want %t", got, tt.want)
+			}
+			if !skip.Modify(asking{}, step).Skipped {
+				t.Error("Modify() skips no step, want it skipped")
+			}
+		})
+	}
+}
