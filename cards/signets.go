@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-// signet is a permanent that has "{1}, {T}: Add" one mana of each of two colors and nothing else, as the Signets and Skycloud Expanse.
+// signet is a permanent that has "{1}, {T}: Add" one mana of each of two colors and nothing else, as the Signets and the lands that add mana this way.
 func signet(name string, first, second model.Color) *model.OracleCard {
 	mana := one(first)
 	mana.Add(one(second))

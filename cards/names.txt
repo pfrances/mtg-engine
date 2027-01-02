@@ -250,6 +250,7 @@ Deliver from Chaos
 Demonic Tutor
 Desert
 Desolate Lighthouse
+Desolate Mire
 Despark
 Destiny Spinner
 Destroy Evil
@@ -348,6 +349,8 @@ Fell Gravship
 Fellwar Stone
 Fencing Ace
 Ferocious Colonist
+Ferrous Lake
+Festering Thicket
 Fetid Heath
 Fetid Pools
 Fevered Visions
@@ -380,6 +383,7 @@ Fractured Identity
 Franklin Richards, Ascendant
 Frantic Search
 Freyalise, Llanowar's Fury
+Frontier Bivouac
 Frost Breath
 Frost Titan
 Frostboil Snarl
@@ -442,6 +446,7 @@ Gray Merchant of Asphodel
 Greater Good
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
+Grim Backwoods
 Grim Monolith
 Grizzly Bears
 Growth Spiral
@@ -454,6 +459,7 @@ Harmless Offering
 Harmonious Grovestrider
 Harmonize
 Hatut Zeraze Strike Force
+Haunted Mire
 Haven of the Spirit Dragon
 Hawkeye, Avenging Archer
 Hazoret's Monument
@@ -473,6 +479,7 @@ Hero's Blade
 Heroic Intervention
 Heroic Return
 Heroic Sacrifice
+High Market
 Hill Giant
 Hinterland Harbor
 History of Benalia
@@ -528,6 +535,7 @@ Jocasta, Automaton Avenger
 Join the Collective
 Josu Vess, Lich Knight
 Julian Bashir, Frontier Doctor
+Jungle Shrine
 Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
@@ -585,6 +593,7 @@ Linvala, the Preserver
 Living Laser
 Llanowar Elves
 Llanowar Tribe
+Llanowar Wastes
 Lockjaw, Slobbering Teleporter
 Locutus of Borg
 Locutus, the One Who Speaks
@@ -663,6 +672,7 @@ Mister Fantastic
 Mister Fantastic, Reed Richards
 Moan of the Unhallowed
 Molecule Man
+Molten Tributary
 Monologue Tax
 Monstrous Onslaught
 Moonstone, Harsh Mistress
@@ -716,9 +726,11 @@ Open the Graves
 Open the Vaults
 Opt
 Optimization Annex
+Opulent Palace
 Orb of Dragonkind
 Ornithopter of Paradise
 Outpost Siege
+Overflowing Basin
 Overlord of the Mistmoors
 Oversold Cemetery
 Overwhelming Stampede
@@ -832,10 +844,13 @@ Ruinous Ultimatum
 Rule of Law
 Rune of Flight
 S.S. Botany Bay
+Sacred Peaks
 Sai, Master Thopterist
 Sam Kirk, Xenoanthropologist
+Sandsteppe Citadel
 Sarkhan, Dragon Ascendant
 Satyr Wayfinder
+Savage Lands
 Scarlet Witch, Chaotic Avenger
 Scattered Groves
 Scavenger Grounds
@@ -951,7 +966,9 @@ Sunfall
 Sungrass Prairie
 Sunken Hollow
 Sunken Ruins
+Sunlit Marsh
 Sunpetal Grove
+Sunscorched Divide
 Superior Foes of Spider-Man
 Supernatural Stamina
 Supplementation Node
@@ -984,6 +1001,7 @@ Talisman of Progress
 Tamiyo's Logbook
 Tamiyo's Safekeeping
 Tamiyo, Upriser Crowned
+Tangled Islet
 Tangleweave Armor
 Taunt from the Rampart
 Taurean Mauler
@@ -1045,6 +1063,7 @@ Thrummingbird
 Thunderbreak Regent
 Thundermane Dragon
 Time Warp
+Timeless Lotus
 Timeline Culler
 Tireless Tracker
 Titan of Littjara
@@ -1119,12 +1138,14 @@ Vengeful Dead
 Vengeful Townsfolk
 Venser, Fervent Forger
 Verdant Sun's Avatar
+Vernal Fen
 Vibranium Mining Mech
 Vibranium Strike Gauntlets
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
 Vineglimmer Snarl
+Viridescent Bog
 Vision, Synthezoid Avenger
 Void Winnower
 Voidwing Hybrid
@@ -1163,10 +1184,12 @@ Withering Torment
 Wojek Investigator
 Wolfsbane, Highland Hero
 Wooded Bastion
+Woodland Cemetery
 Worf, Defiant Commander
 Worf, Son of Mogh
 World at War
 Wrath of God
+Yavimaya Coast
 Yeva, Nature's Herald
 Youthful Knight
 Youthful Valkyrie

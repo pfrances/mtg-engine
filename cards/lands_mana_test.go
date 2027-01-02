@@ -56,6 +56,23 @@ func TestLandsAddTheirColorsOfMana(t *testing.T) {
 		"Rootbound Crag":          {red, green},
 		"Crumbling Necropolis":    {blue, black, red},
 		"Razorverge Thicket":      {white, green},
+		"Vernal Fen":              {black, green},
+		"Savage Lands":            {black, red, green},
+		"Woodland Cemetery":       {black, green},
+		"Festering Thicket":       {black, green},
+		"Haunted Mire":            {black, green},
+		"Molten Tributary":        {blue, red},
+		"Sacred Peaks":            {red, white},
+		"Sunlit Marsh":            {white, black},
+		"Tangled Islet":           {green, blue},
+		"Frontier Bivouac":        {green, blue, red},
+		"Jungle Shrine":           {red, green, white},
+		"Opulent Palace":          {black, green, blue},
+		"Sandsteppe Citadel":      {white, black, green},
+		"High Market":             {colorless},
+		"Grim Backwoods":          {colorless},
+		"Llanowar Wastes":         {colorless, black, green},
+		"Yavimaya Coast":          {colorless, green, blue},
 	} {
 		t.Run(land, func(t *testing.T) {
 			t.Parallel()

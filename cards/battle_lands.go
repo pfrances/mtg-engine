@@ -28,3 +28,5 @@ func sunkenHollow() *model.OracleCard { return battleLand("Sunken Hollow", blue,
 func scorchedGeyser() *model.OracleCard { return battleLand("Scorched Geyser", blue, red) }
 
 func cinderGlade() *model.OracleCard { return battleLand("Cinder Glade", red, green) }
+
+func vernalFen() *model.OracleCard { return battleLand("Vernal Fen", black, green) }

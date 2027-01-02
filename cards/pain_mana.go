@@ -15,3 +15,7 @@ func painManaAbilities(first, second model.Color) []model.Ability {
 func painManaSource(name string, first, second model.Color) *model.OracleCard {
 	return model.Permanent(face(name, model.CopiableValues{Abilities: painManaAbilities(first, second)}))
 }
+
+func llanowarWastes() *model.OracleCard { return painManaSource("Llanowar Wastes", black, green) }
+
+func yavimayaCoast() *model.OracleCard { return painManaSource("Yavimaya Coast", green, blue) }

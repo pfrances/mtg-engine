@@ -25,3 +25,13 @@ func mysticMonastery() *model.OracleCard { return triLand("Mystic Monastery", bl
 func crumblingNecropolis() *model.OracleCard {
 	return triLand("Crumbling Necropolis", blue, black, red)
 }
+
+func savageLands() *model.OracleCard { return triLand("Savage Lands", black, red, green) }
+
+func frontierBivouac() *model.OracleCard { return triLand("Frontier Bivouac", green, blue, red) }
+
+func jungleShrine() *model.OracleCard { return triLand("Jungle Shrine", red, green, white) }
+
+func opulentPalace() *model.OracleCard { return triLand("Opulent Palace", black, green, blue) }
+
+func sandsteppeCitadel() *model.OracleCard { return triLand("Sandsteppe Citadel", white, black, green) }
