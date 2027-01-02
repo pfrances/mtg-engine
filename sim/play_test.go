@@ -170,7 +170,7 @@ func TestPlayMakesTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 	}
 	s := agentStart(model.StepEnd, owned(1, "Shrine of Greetings")...)
 	g := agentGameOf(t, catalog, s)
-	g.SetChooser(engine.Declining{})
+	g.SetChooser(engine.Deferring{})
 
 	var stats sim.Stats
 	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn}, &stats); err != nil {

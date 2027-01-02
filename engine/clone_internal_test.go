@@ -114,7 +114,7 @@ func TestAGameKeepsItselfAsBeforeOnceAChoiceIsMade(t *testing.T) {
 	t.Parallel()
 
 	library := slices.Repeat([]string{"Island"}, 10)
-	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: Declining{}}, []Deck{{Library: library}, {Library: library}})
+	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: Deferring{}}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}

@@ -332,7 +332,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					return nil
 				}}
 				if waits {
-					chooser = engine.Declining{}
+					chooser = engine.Deferring{}
 				}
 				lands := len(tc.permanents)
 				g := mustStartAt(t, engine.Config{Chooser: chooser}, topCardStart(append(slices.Clone(tc.permanents),
@@ -532,7 +532,7 @@ func topCardStart(permanents ...engine.Permanent) engine.Start {
 func TestRule400_2_AWaitTellsItsChoiceToItsPlayerAlone(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Chooser: engine.Deferring{}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Forest", "Island", "Swamp"}}},
 	})

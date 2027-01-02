@@ -169,8 +169,8 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 			}}, false)
 			others := map[string]*engine.Game{
 				"unreplayable": newChoosyGame(t, catalog, seed, every, &arbitrary{}, true),
-				"waiting":      newChoosyGame(t, catalog, seed, every, engine.Declining{}, false),
-				"in clones":    newChoosyGame(t, catalog, seed, every, engine.Declining{}, false),
+				"waiting":      newChoosyGame(t, catalog, seed, every, engine.Deferring{}, false),
+				"in clones":    newChoosyGame(t, catalog, seed, every, engine.Deferring{}, false),
 			}
 			var late *engine.Game // a clone made in a choice, played out at the end
 			var wantLate engine.Fingerprint

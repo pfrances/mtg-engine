@@ -26,7 +26,7 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{Report: told.add})
 			g.driver.unreplayable = test.unreplayable
 			if test.waits {
-				g.driver.chooser = Declining{}
+				g.driver.chooser = Deferring{}
 			}
 			if err := g.act(changingUnsettled{waits: test.waits}); err != nil {
 				t.Fatalf("act() returned unexpected error: %v", err)

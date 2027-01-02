@@ -635,7 +635,7 @@ func TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor(t *tes
 		chooser engine.Chooser
 	}{
 		{name: "immediate_chooser", chooser: engine.DefaultChooser{}},
-		{name: "waiting_chooser", chooser: engine.Declining{}},
+		{name: "waiting_chooser", chooser: engine.Deferring{}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -663,7 +663,7 @@ func TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor(t *tes
 func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
+	g := mustNewGameInMainPhaseWith(t, engine.Deferring{})
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
 	engine.AddMana(g, 0, model.ColorColorless)
@@ -823,7 +823,7 @@ func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(
 		chooser engine.Chooser
 	}{
 		{name: "immediate_chooser", chooser: engine.DefaultChooser{}},
-		{name: "waiting_chooser", chooser: engine.Declining{}},
+		{name: "waiting_chooser", chooser: engine.Deferring{}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

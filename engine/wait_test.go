@@ -124,7 +124,7 @@ func TestWaitsOnReturnsACopyOfTheChoice(t *testing.T) {
 
 	gather := instant("Gather the Fallen", model.On(model.UpToOneForEachOpponent(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})),
 		func(model.Ctx, []model.ObjectID) {}))
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, gather), Chooser: engine.Declining{}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, gather), Chooser: engine.Deferring{}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20, Hand: []string{"Gather the Fallen"}}, {Life: 20, Graveyard: []string{"Grizzly Bears"}}, {Life: 20, Graveyard: []string{"Grizzly Bears"}}},
 	})
@@ -170,7 +170,7 @@ func TestRule104_1_NoWaitForAChoiceOfAGameThatHasEnded(t *testing.T) {
 		ctx.WinGame(ctx.You())
 		ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(model.ObjectFilter{}))
 	}))
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Chooser: engine.Declining{}}, attackStart())
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Chooser: engine.Deferring{}}, attackStart())
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
 	passAll(t, g)
 

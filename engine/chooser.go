@@ -15,7 +15,7 @@ import (
 type Chooser interface {
 	// Choose returns the options chosen, by index among those of the choice.
 	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead, keeps it as its fault ([Game.Fault]) and tells of it if the game checks its choices ([Checks.Choices]).
-	// When ok is false, the Chooser declines: the choice isn't made, and the game waits for it, see [Game.WaitsOn].
+	// When ok is false, the Chooser defers the choice, and the game waits on it, see [Game.WaitsOn].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
 	// targets of which two are of one opponent where each is that of a different opponent ([choices.Choice.Opponents]),
@@ -24,14 +24,14 @@ type Chooser interface {
 	Choose(v PlayerView, c choices.Choice) (chosen []int, ok bool)
 }
 
-// Declining is the [Chooser] that makes no choice: the game waits for each, except where it can't, in a game that keeps nothing to go on from ([Config.Unreplayable]) or that is over (104.1),
-// where the choice is made as [DefaultChooser] would.
-type Declining struct{}
+// Deferring is the [Chooser] that defers every choice: the game waits on each, for its player to make through [Game.Choose], except where it can't,
+// in a game that keeps nothing to go on from ([Config.Unreplayable]) or that is over (104.1), where the choice is made as [DefaultChooser] would.
+type Deferring struct{}
 
-var _ Chooser = Declining{}
+var _ Chooser = Deferring{}
 
-// Choose declines.
-func (Declining) Choose(PlayerView, choices.Choice) (chosen []int, ok bool) { return nil, false }
+// Choose defers the choice.
+func (Deferring) Choose(PlayerView, choices.Choice) (chosen []int, ok bool) { return nil, false }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
 type DefaultChooser struct{}

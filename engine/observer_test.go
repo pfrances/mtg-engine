@@ -164,7 +164,7 @@ func TestObserverIsToldOnceOfAnActThatWaitedForAChoice(t *testing.T) {
 
 	atOnce, waited := &observed{}, &observed{}
 	castStrike(t, observedStrike(t, engine.Config{Observer: atOnce}))
-	g := observedStrike(t, engine.Config{Observer: waited, Chooser: engine.Declining{}})
+	g := observedStrike(t, engine.Config{Observer: waited, Chooser: engine.Deferring{}})
 
 	castStrike(t, g)
 	for w := g.WaitsOn(); w.Kind == engine.WaitKindChoice; w = g.WaitsOn() {
@@ -202,7 +202,7 @@ func TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame(t *testing.T) {
 		ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(model.ObjectFilter{}))
 	}))
 	o := &observed{}
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: o, Chooser: engine.Declining{}}, attackStart())
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: o, Chooser: engine.Deferring{}}, attackStart())
 
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
 	passAll(t, g)

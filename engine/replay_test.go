@@ -145,7 +145,7 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 	}})
 	passAll(t, atOnce)
 	want := summary(atOnce)
-	g := newGamble(t, engine.Declining{})
+	g := newGamble(t, engine.Deferring{})
 	hand := len(g.Hand(0))
 	passAll(t, g)
 	if got := len(g.Hand(0)); got != hand+1 {
@@ -205,7 +205,7 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
+	g := mustNewGameInMainPhaseWith(t, engine.Deferring{})
 	rotpriest := model.TargetObject(engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest"))
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	bears := model.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
@@ -239,7 +239,7 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 
 	sweeper := testCreature("Sweeper", model.Whenever(model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepCleanup }),
 		model.On(model.TargetAPlayer(), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
-	g := mustNewMainPhaseWith(t, engine.Declining{}, sweeper)
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, sweeper)
 	engine.PutOntoBattlefield(g, 0, "Sweeper")
 	mustPassUntil(t, g, 1, model.StepEnd)
 	passAll(t, g)
@@ -314,7 +314,7 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 	t.Parallel()
 
 	var want string
-	for _, chooser := range []engine.Chooser{picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{1} }}, engine.Declining{}} {
+	for _, chooser := range []engine.Chooser{picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{1} }}, engine.Deferring{}} {
 		g := mustNewGameInMainPhaseWith(t, chooser)
 		engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest", "Swamp", "Plains", "Mountain")
 		mustCastWithManaInPool(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
@@ -404,7 +404,7 @@ func gainTarget() model.Effect {
 func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, engine.Declining{}, testCreature("Landfaller", model.Whenever(model.Enters(model.A(model.ObjectFilter{})), gainTarget())))
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, testCreature("Landfaller", model.Whenever(model.Enters(model.A(model.ObjectFilter{})), gainTarget())))
 	engine.PutOntoBattlefield(g, 0, "Landfaller")
 	lands := engine.PutInHand(g, 0, "Forest", "Forest")
 	forest, err := g.PlayLand(0, lands[0])
@@ -430,7 +430,7 @@ func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, engine.Declining{}, testCreature("Charger", model.Whenever(model.Attacks(model.A(model.ObjectFilter{})), gainTarget())))
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, testCreature("Charger", model.Whenever(model.Attacks(model.A(model.ObjectFilter{})), gainTarget())))
 	charger := engine.PutOntoBattlefield(g, 0, "Charger")
 	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: charger, Defender: 1})
@@ -448,7 +448,7 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, engine.Declining{}, testCreature("Caster", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), gainTarget())))
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, testCreature("Caster", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), gainTarget())))
 	engine.PutOntoBattlefield(g, 0, "Caster")
 	commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Commander", Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Power: 1, Toughness: 1,
@@ -474,7 +474,7 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewAtraxaGameInTurn1(t, engine.Declining{})
+	g := mustNewAtraxaGameInTurn1(t, engine.Deferring{})
 	engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, 1, 1))
 	mustPass(t, g, 0)
 	if c, ok := engine.Waiting(g); !ok || c.Player != 1 || c.Purpose.Action != model.ActionReturnToCommandZone || g.Name(c.Object) != atraxa {
@@ -502,7 +502,7 @@ func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, engine.Declining{}, testCreature("Magecraft", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))))
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, testCreature("Magecraft", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))))
 	engine.PutOntoBattlefield(g, 0, "Magecraft")
 	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorRed, model.ColorGreen)
 	if c, ok := engine.Waiting(g); !ok || c.Player != 0 || c.Purpose.Action != model.ActionPayMana || len(c.Options) != 3 || c.Least != 2 || c.Most != 2 {
@@ -536,7 +536,7 @@ func TestRule103_8_GameWaitsInTheFirstUpkeep(t *testing.T) {
 			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), gainTarget()).FunctioningIn(model.ZoneCommand),
 		},
 	})
-	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, first), Chooser: engine.Declining{}}, commanderDecks("First", "First"))
+	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, first), Chooser: engine.Deferring{}}, commanderDecks("First", "First"))
 
 	mustChoose(t, g, 1)
 	passAll(t, g)
@@ -551,7 +551,7 @@ func TestRule103_8_GameWaitsInTheFirstUpkeep(t *testing.T) {
 func TestRule608_2d_RepeatedProcessIsWaitedForEachTime(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, engine.Declining{}, instant("Again", model.Do(func(ctx model.Ctx) {
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, instant("Again", model.Do(func(ctx model.Ctx) {
 		for ctx.May(ctx.You(), model.Purpose{}) {
 			ctx.GainLife(1, ctx.You())
 		}
@@ -576,7 +576,7 @@ func TestRule608_2d_RepeatedProcessIsWaitedForEachTime(t *testing.T) {
 func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 	t.Parallel()
 
-	for name, chooser := range map[string]engine.Chooser{"at_once": nil, "waiting": engine.Declining{}} {
+	for name, chooser := range map[string]engine.Chooser{"at_once": nil, "waiting": engine.Deferring{}} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
@@ -623,7 +623,7 @@ func TestRule608_2f_ChoiceInTheMiddleOfAnEvent(t *testing.T) {
 	t.Parallel()
 
 	var want string
-	for _, chooser := range []engine.Chooser{picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{1} }}, engine.Declining{}} {
+	for _, chooser := range []engine.Chooser{picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{1} }}, engine.Deferring{}} {
 		purge := instant("Purge", model.Do(func(ctx model.Ctx) {
 			creatures := ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
 			engine.AtOnce(ctx, func() {
@@ -666,7 +666,7 @@ func TestClonesGoOnOnceTheGameHas(t *testing.T) {
 		t.Run(strconv.Itoa(every), func(t *testing.T) {
 			t.Parallel()
 
-			g := newGamble(t, engine.Declining{})
+			g := newGamble(t, engine.Deferring{})
 			engine.KeepEvery(g, every)
 			passAll(t, g)
 			play := func(g *engine.Game) string {
@@ -780,7 +780,7 @@ func TestChooseSaysAnEffectIsntDeterministic(t *testing.T) {
 				times++
 				ask(ctx, times)
 			})))
-			cfg.Chooser, cfg.Checks = engine.Declining{}, engine.Checks{Cards: true, RecomputeEvery: 1, Report: testReport(t)}
+			cfg.Chooser, cfg.Checks = engine.Deferring{}, engine.Checks{Cards: true, RecomputeEvery: 1, Report: testReport(t)}
 			g, err := startGame(t, cfg, decks, engine.NewGameWithoutOpeningHands) // whose acts aren't done again ([engine.Checks.Replay])
 			if err != nil {
 				t.Fatalf("NewGame() returned unexpected error: %v", err)
@@ -810,7 +810,7 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 		}
 		ctx.GainLife(1, ctx.You())
 	})))
-	g := mustNewMainPhaseWith(t, engine.Declining{}, uprising)
+	g := mustNewMainPhaseWith(t, engine.Deferring{}, uprising)
 	source, giant := engine.PutOntoBattlefield(g, 0, "Uprising"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	if _, err := g.PlayLand(0, engine.PutInHand(g, 0, "Forest")[0]); err != nil {
 		t.Fatalf("PlayLand() returned unexpected error: %v", err)
@@ -856,7 +856,7 @@ func actOnWait(g *engine.Game) error {
 func TestClonesGoOnConcurrently(t *testing.T) {
 	t.Parallel()
 
-	g := newGamble(t, engine.Declining{})
+	g := newGamble(t, engine.Deferring{})
 	passAll(t, g)
 	games := []*engine.Game{g, g.Clone(), g.Clone(), g.Clone()}
 	var came [4]string

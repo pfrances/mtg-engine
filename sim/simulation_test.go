@@ -34,7 +34,7 @@ func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits
 
 	cfg := engine.Config{Format: model.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Checks: checks}
 	if waits {
-		cfg.Chooser = engine.Declining{}
+		cfg.Chooser = engine.Deferring{}
 	}
 	g, err := engine.NewGame(cfg, decks)
 	if err != nil {

@@ -37,7 +37,7 @@ func TestRule510_1e_TramplersInALoopCountOnEachOther(t *testing.T) {
 		t.Run(strconv.Itoa(n), func(t *testing.T) {
 			t.Parallel()
 
-			g, walkers := mustAttackInALoop(t, engine.Declining{}, dreadmaws(n))
+			g, walkers := mustAttackInALoop(t, engine.Deferring{}, dreadmaws(n))
 			if got, want := mustLethalNumbers(t, g), []int{0}; !slices.Equal(got, want) {
 				t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 			}
@@ -85,7 +85,7 @@ func TestRule510_1e_DefaultChooserDividesALoopLegally(t *testing.T) {
 func TestRule510_1e_ADivisionNoOtherCanMakeGoodIsRefused(t *testing.T) {
 	t.Parallel()
 
-	g, walkers := mustAttackInALoop(t, engine.Declining{}, []loopedTrampler{dreadmawAtTwo(), {attacker: "Hill Giant", given: model.NewKeywordSet(model.KeywordTrample), toughness: 5}}, "Grizzly Bears")
+	g, walkers := mustAttackInALoop(t, engine.Deferring{}, []loopedTrampler{dreadmawAtTwo(), {attacker: "Hill Giant", given: model.NewKeywordSet(model.KeywordTrample), toughness: 5}}, "Grizzly Bears")
 	if got, want := mustLethalNumbers(t, g), []int{2, 2}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
@@ -112,7 +112,7 @@ func TestRule510_1e_ADivisionNoOtherCanMakeGoodIsRefused(t *testing.T) {
 func TestRule510_1e_WhatAnAttackerHasAssignedIsWhatCounts(t *testing.T) {
 	t.Parallel()
 
-	g, _ := mustAttackInALoop(t, engine.Declining{}, dreadmaws(2))
+	g, _ := mustAttackInALoop(t, engine.Deferring{}, dreadmaws(2))
 	mustChoose(t, g, divide(6, 0)...)
 
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
@@ -134,7 +134,7 @@ func TestRule510_1e_ALoopThatAssignsNothingAtItsEndSupportsNoOne(t *testing.T) {
 
 	tramplers := dreadmaws(3)
 	tramplers[0].toughness = 30
-	g, _ := mustAttackInALoop(t, engine.Declining{}, tramplers)
+	g, _ := mustAttackInALoop(t, engine.Deferring{}, tramplers)
 
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
@@ -149,7 +149,7 @@ func TestRule510_1e_ALoopThatAssignsNothingAtItsEndSupportsNoOne(t *testing.T) {
 func TestRule702_19b_AnAttackerWithoutTrampleIsNotCountedOnInALoop(t *testing.T) {
 	t.Parallel()
 
-	g, _ := mustAttackInALoop(t, engine.Declining{}, []loopedTrampler{dreadmawAtTwo(), {attacker: "Hill Giant", toughness: 5}})
+	g, _ := mustAttackInALoop(t, engine.Deferring{}, []loopedTrampler{dreadmawAtTwo(), {attacker: "Hill Giant", toughness: 5}})
 
 	if got, want := mustLethalNumbers(t, g), []int{5}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
@@ -163,7 +163,7 @@ func TestRule510_4_ATramplerThatAssignsNoDamageInTheStepIsNotCountedOn(t *testin
 
 	tramplers := dreadmaws(2)
 	tramplers[0].given = model.NewKeywordSet(model.KeywordFirstStrike)
-	g, _ := mustAttackInALoop(t, engine.Declining{}, tramplers)
+	g, _ := mustAttackInALoop(t, engine.Deferring{}, tramplers)
 
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)

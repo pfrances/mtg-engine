@@ -163,7 +163,7 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newPlayerGame(t, 1, engine.Declining{}, jaceBeleren())
+			g := newPlayerGame(t, 1, engine.Deferring{}, jaceBeleren())
 			attacker := engine.PutOntoBattlefield(g, 1, tt.attacker)
 			walker, bears := putWalker(g, 0, jace, 7), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.PutOntoBattlefield(g, 0, "Opalescence")
@@ -250,7 +250,7 @@ func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testin
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			g, walker := mustBlockTramplerWithAttackedJace(t, engine.Declining{}, tt.other, tt.dreadmaw, tt.stone)
+			g, walker := mustBlockTramplerWithAttackedJace(t, engine.Deferring{}, tt.other, tt.dreadmaw, tt.stone)
 			c, ok := engine.Waiting(g)
 			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: tt.lethal}, {Kind: choices.OptionKindPlayer, Player: 0}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)

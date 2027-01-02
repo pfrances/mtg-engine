@@ -16,7 +16,7 @@ A choice the game's `Chooser` makes at once costs a call. One the game waits on 
 - Each kind keeps its own reply, a method that names the player: `Perform` and the methods that give its choices at once, `PassPriority(p)`, `DeclareAttackers`, `DeclareBlockers`, `Choose(p, chosen)`. `Concede(p)` needs no wait of the player's own, and is refused while an act is under way until #445.
 - Every act of a player names the player, the pass included, so that a game written down (#576) stops at the act that diverged. The two acts that start a game are no player's.
 - Each kind has one refusal for "the game does not wait on this from you", whether it waits on nobody or on another: `ErrNoPriority`, a land played included, `ErrCantDeclareNow` and `ErrNoChoice`. `ErrGameOver`, `ErrUnknownPlayer` and `ErrLeftGame` tell of the game or the player first. An act begun while one is under way returns `ErrActUnderWay` whatever player it names, or `ErrGameOver` once the game is over (104.1). `Choose` returns none of the four: it returns `ErrNoChoice` to anyone the game waits on for no choice.
-- A choice has one protocol with two speeds: the game asks its `Chooser`, and waits on what the `Chooser` declines. A game that can't wait, being unreplayable or over, makes the choice as `DefaultChooser` would.
+- A choice has one protocol with two speeds: the game asks its `Chooser`, and waits on what the `Chooser` defers. A game that can't wait, being unreplayable or over, makes the choice as `DefaultChooser` would.
 - The error of `Choose` can be the refusal of the whole act under way, whose player may be another than the one who chose.
 
 ## Rejected
