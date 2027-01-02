@@ -138,7 +138,7 @@ func TestRule609_3_APlayerWhoHoldsFewerCardsThanTheyAreToDiscardDiscardsThemAll(
 		mustCastDiscardSpell(t, g, engine.CastChoices{Targets: oneEach(model.Target{Player: 1})})
 
 		if len(*asked) != 0 || len(g.Hand(1)) != 0 || !slices.Equal(names(g, g.Graveyard(1)), hand) {
-			t.Errorf("holding %q: asked %v, Hand(1) = %q, Graveyard(1) = %q, want no question and the cards in the graveyard",
+			t.Errorf("holding %q: asked %v, Hand(1) = %q, Graveyard(1) = %q, want no choice and the cards in the graveyard",
 				hand, *asked, names(g, g.Hand(1)), names(g, g.Graveyard(1)))
 		}
 	}
@@ -173,7 +173,7 @@ func TestRule701_9b_CardsDiscardedAtRandomAreChosenByNoPlayer(t *testing.T) {
 		g := mustStartAt(t, engine.Config{Seed: seed, Chooser: discardRecorder{asked: asked}}, discardStart("Burning Inquiry", held, library, held, library))
 		mustCastDiscardSpell(t, g, engine.CastChoices{})
 		if len(*asked) != 0 || len(g.Hand(0)) != 3 || len(g.Hand(1)) != 3 || len(g.Graveyard(0)) != 4 || len(g.Graveyard(1)) != 3 {
-			t.Fatalf("seed %d: asked %v, hands of %d and %d cards, graveyards of %d and %d, want no question, 3, 3, 4 and 3",
+			t.Fatalf("seed %d: asked %v, hands of %d and %d cards, graveyards of %d and %d, want no choice, 3, 3, 4 and 3",
 				seed, *asked, len(g.Hand(0)), len(g.Hand(1)), len(g.Graveyard(0)), len(g.Graveyard(1)))
 		}
 		return append(sorted(g, g.Hand(0)), sorted(g, g.Hand(1))...)
@@ -260,7 +260,7 @@ func TestRule609_3_AHandWithNoMoreCardsThatMayBeChosenThanAskedIsAskedNothing(t 
 		mustCastDiscardSpell(t, g, engine.CastChoices{Targets: oneEach(model.Target{Player: 1})})
 
 		if len(*asked) != 0 || !slices.Equal(names(g, g.Graveyard(1)), tc.discarded) || g.Life(0) != 18 {
-			t.Errorf("holding %q: asked %v, Graveyard(1) = %q, Life(0) = %d, want no question, %q and 18",
+			t.Errorf("holding %q: asked %v, Graveyard(1) = %q, Life(0) = %d, want no choice, %q and 18",
 				tc.hand, *asked, names(g, g.Graveyard(1)), g.Life(0), tc.discarded)
 		}
 	}

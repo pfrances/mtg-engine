@@ -79,12 +79,12 @@ func passTo(t *testing.T, g *engine.Game, turn int) {
 	t.Helper()
 
 	for g.Turn() < turn || g.Step() != model.StepPrecombatMain {
-		q, ok := g.Question()
+		w, ok := g.WaitsOn()
 		switch {
 		case !ok || g.Turn() > turn:
-			t.Fatalf("turn %d, step %v, question %+v, want the precombat main phase of turn %d", g.Turn(), g.Step(), q, turn)
-		case q.Kind == engine.QuestionKindAttackers:
-			if err := g.DeclareAttackers(q.Player, nil); err != nil {
+			t.Fatalf("turn %d, step %v, wait %+v, want the precombat main phase of turn %d", g.Turn(), g.Step(), w, turn)
+		case w.Kind == engine.WaitKindAttackers:
+			if err := g.DeclareAttackers(w.Player, nil); err != nil {
 				t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 			}
 		default:

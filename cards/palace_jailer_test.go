@@ -20,7 +20,7 @@ func jailerStart(t *testing.T) *engine.Game {
 func mustTakeTheCrown(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	if q, _ := g.Question(); q.Player != 1 {
+	if w, _ := g.WaitsOn(); w.Player != 1 {
 		mustPass(t, g, 0)
 	}
 	throne := mustPermanentNamed(t, g, 1, "Throne of the High City").ID

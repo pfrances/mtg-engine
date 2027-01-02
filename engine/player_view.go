@@ -160,12 +160,12 @@ func (v PlayerView) AttackOptions() []model.Attack { return v.g.AttackOptions(v.
 // BlockOptions is [Game.BlockOptions] for the player.
 func (v PlayerView) BlockOptions() []model.Block { return v.g.BlockOptions(v.player) }
 
-// Question is [Game.Question], with the zero Choice for one another player is asked to make: its options may tell of cards the player doesn't see (400.2), if only how many there are.
-func (v PlayerView) Question() (q Question, ok bool) {
-	if q, ok = v.g.Question(); q.Player != v.player {
-		q.Choice = choices.Choice{}
+// WaitsOn is [Game.WaitsOn], with the zero Choice for one another player is to make: its options may tell of cards the player doesn't see (400.2), if only how many there are.
+func (v PlayerView) WaitsOn() (w Wait, ok bool) {
+	if w, ok = v.g.WaitsOn(); w.Player != v.player {
+		w.Choice = choices.Choice{}
 	}
-	return q, ok
+	return w, ok
 }
 
 // The reads below are the game's own: what they read is public (400.2).

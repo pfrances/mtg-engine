@@ -49,8 +49,8 @@ func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	mustPass(t, g, 0)
-	if q, ok := g.Question(); !ok || q.Kind != engine.QuestionKindPriority || q.Player != 1 {
-		t.Fatalf("Question() = %+v, %t, want player 1 with priority", q, ok)
+	if w, ok := g.WaitsOn(); !ok || w.Kind != engine.WaitKindPriority || w.Player != 1 {
+		t.Fatalf("WaitsOn() = %+v, %t, want player 1 with priority", w, ok)
 	}
 
 	responded := 0
@@ -797,8 +797,8 @@ func TestRule701_15b_AgentAttacksWithAGoadedCreatureWithoutPower(t *testing.T) {
 	cast := castAction(t, g, "Disrupt Decorum")
 	sim.CastOnce(g, 0, cast)
 	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
-		if q, _ := g.Question(); q.Kind == engine.QuestionKindAttackers || q.Kind == engine.QuestionKindBlockers {
-			t.Fatalf("player %d declares before the goaded Druid's turn", q.Player)
+		if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindAttackers || w.Kind == engine.WaitKindBlockers {
+			t.Fatalf("player %d declares before the goaded Druid's turn", w.Player)
 		}
 		mustPass(t, g, waitedOn(g))
 	}
@@ -825,8 +825,8 @@ func TestRule508_1c_AgentAttacksNoPlayerItsCreatureCantAttack(t *testing.T) {
 	g := agentGame(t, s)
 	sim.CastOnce(g, 0, castAction(t, g, "Promise of Loyalty"))
 	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
-		if q, _ := g.Question(); q.Kind == engine.QuestionKindAttackers || q.Kind == engine.QuestionKindBlockers {
-			t.Fatalf("player %d declares before the turn of player 1", q.Player)
+		if w, _ := g.WaitsOn(); w.Kind == engine.WaitKindAttackers || w.Kind == engine.WaitKindBlockers {
+			t.Fatalf("player %d declares before the turn of player 1", w.Player)
 		}
 		mustPass(t, g, waitedOn(g))
 	}

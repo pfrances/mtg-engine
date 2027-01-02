@@ -28,9 +28,9 @@ var ErrIllegalChoice = errors.New("illegal choice")
 // ErrUnseenOption is what [Checks.Report] is told of a choice that offers a player a card of a hidden zone they don't see (400.2), see [Checks.Choices].
 var ErrUnseenOption = errors.New("an option the asked player doesn't see")
 
-// ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Question]), or while a [Chooser] is making one.
+// ErrActUnderWay is returned when a player acts while an act is under way: the game waits on a choice in it, or a [Chooser] or an [Observer] is being called.
 // Once the game is over, such an act returns [ErrGameOver] instead (104.1).
-var ErrWaiting = errors.New("the game waits for a choice")
+var ErrActUnderWay = errors.New("an act is under way")
 
 // ErrNotDeterministic is returned when a choice is made and doing the acts again doesn't come to it: the effect of a card isn't deterministic, or keeps a state of its own.
 var ErrNotDeterministic = errors.New("the game came to something else as it was done again")
@@ -122,7 +122,7 @@ func (d *driver) stop() {
 	panic(unwinding) //nolint:forbidigo // not a failure: run recovers it, and nothing else unwinds code of the cards that waits for a choice
 }
 
-// act does the act: every exported method that changes the game does what it does through it.
+// act does the act: every exported method that changes the game does what it does through it, but [Game.Choose], which goes on with the act under way.
 // An act that isn't possible, which returns an error, has changed nothing, unless the error is [ErrNotReversed]: then it has changed what that says, and is an act of the journal as any other.
 func (g *Game) act(a act) error {
 	underWay := g.driver.acting || g.waiting != nil
@@ -130,7 +130,7 @@ func (g *Game) act(a act) error {
 	case underWay && g.outcome.Over():
 		return ErrGameOver // 104.1: a Chooser or an Observer called once the game has ended is told so
 	case underWay:
-		return ErrWaiting
+		return ErrActUnderWay
 	case g.driver.unreplayable:
 		err := g.driver.run(g, a)
 		if !refused(err) {

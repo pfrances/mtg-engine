@@ -15,7 +15,7 @@ import (
 type Chooser interface {
 	// Choose returns the options chosen, by index among those of the choice.
 	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead, keeps it as its fault ([Game.Fault]) and tells of it if the game checks its choices ([Checks.Choices]).
-	// When ok is false, the Chooser declines: the choice isn't made, and the game waits for it, see [Game.Question].
+	// When ok is false, the Chooser declines: the choice isn't made, and the game waits for it, see [Game.WaitsOn].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
 	// targets of which two are of one opponent where each is that of a different opponent ([choices.Choice.Opponents]),

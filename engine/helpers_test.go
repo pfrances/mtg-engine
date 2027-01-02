@@ -724,8 +724,8 @@ func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
 
 // waitedOn returns the player the game waits on, 0 once it is over.
 func waitedOn(g *engine.Game) model.PlayerID {
-	q, _ := g.Question()
-	return q.Player
+	w, _ := g.WaitsOn()
+	return w.Player
 }
 
 // mustChoose makes the choice the game waits for, as the player it waits on.

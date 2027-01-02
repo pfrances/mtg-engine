@@ -110,7 +110,7 @@ type Deck struct {
 
 // NewGame starts a game as configured, between players with the decks, in turn order: player 0 takes the first turn (101.4).
 // Every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
-// and begins with the cards of it on the battlefield that they may and choose to (103.6a), then player 0 begins their first turn. The game may ask for a choice already (see [Game.Question]).
+// and begins with the cards of it on the battlefield that they may and choose to (103.6a), then player 0 begins their first turn. The game may wait on a choice already (see [Game.WaitsOn]).
 // It returns [ErrTooFewPlayers] for fewer than two players, [ErrNoFormat] for the configuration's format, [ErrUnknownCard] for a card the catalog doesn't hold,
 // and for a player's commanders what [CheckCommanders] does: [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for.
 // It also returns an error for checks that have no [Checks.Report] to tell, and for [Checks.Replay] in a game that keeps nothing to do its acts again from ([Config.Unreplayable]).
@@ -192,7 +192,7 @@ func (g *Game) SetChooser(c Chooser) (was Chooser) {
 // That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([objects.Table.StampCounters]),
 // which a change replaces, the choice waited for, the battlefield before the batch of events being recorded, the table the layers deduced, and the game the journal keeps.
 // The chooser shared by both must hold no mutable state that affects what it chooses (see [Chooser]); [Game.SetChooser] sets one of them apart.
-// A clone made while the chooser makes a choice, by one that holds the game, is the game as it is then, waiting for that choice (see [Game.Question]).
+// A clone made while the chooser makes a choice, by one that holds the game, is the game as it is then, waiting for that choice (see [Game.WaitsOn]).
 func (g *Game) Clone() *Game {
 	c := &Game{}
 	g.copyTo(c)
@@ -262,8 +262,8 @@ func (g *Game) IsOver() bool { return g.outcome.Over() }
 func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
 
 // PassPriority has player p, who has priority, pass it to the next player in turn order (117.3d); it is [Game.Perform] of the pass.
-// It returns [ErrNoPriority] if p doesn't have priority, as no player does while the game waits on a declaration (see [Game.Question]),
-// [ErrWaiting] while it waits on a choice, and [ErrUnknownPlayer], [ErrGameOver] or [ErrLeftGame] as any act does.
+// It returns [ErrNoPriority] if p doesn't have priority, as no player does while the game waits on a declaration (see [Game.WaitsOn]),
+// [ErrActUnderWay] while an act is under way, as while it waits on a choice or an [Observer] is being called, and [ErrUnknownPlayer], [ErrGameOver] or [ErrLeftGame] as any act does.
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority(p model.PlayerID) error {
 	return g.act(passing{player: p})

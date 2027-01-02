@@ -60,7 +60,7 @@ func TestRule508_1_NobodyPassesWhileAttackersAreDeclared(t *testing.T) {
 			t.Errorf("PassPriority(%d) error = %v, want %v", p, err, engine.ErrNoPriority)
 		}
 	}
-	if q, ok := g.Question(); !ok || q.Kind != engine.QuestionKindAttackers {
-		t.Errorf("Question() = %+v, %t, want the attackers still to be declared", q, ok)
+	if w, ok := g.WaitsOn(); !ok || w.Kind != engine.WaitKindAttackers {
+		t.Errorf("WaitsOn() = %+v, %t, want the attackers still to be declared", w, ok)
 	}
 }

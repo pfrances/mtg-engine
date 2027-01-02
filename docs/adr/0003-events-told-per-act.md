@@ -15,7 +15,7 @@ A game that waits for a choice unwinds its act and does again up to 8 acts from 
 - The stream is `model.Event`, each with the turn it happened in and its batch: `engine.Observed{Turn, Batch, Event}`. No second event type.
 - Events of one batch happened at once (603.2c, 704.3); the numbers order the batches of one telling.
 - A player's loss (603.10f) is a batch of its own, numbered before the other events of the state-based check that made it, which happen at once with it (704.3).
-- `Config.Observer` is told the events of an act once the act is done, if it was not refused and the game does not wait for a choice: `Observe(g *Game, happened []Observed)`. It reads the objects the events name through `g`, as they are once the act is done, not as of each event, or as they last were (608.2h). An act from inside `Observe` returns `ErrWaiting`.
+- `Config.Observer` is told the events of an act once the act is done, if it was not refused and the game does not wait for a choice: `Observe(g *Game, happened []Observed)`. It reads the objects the events name through `g`, as they are once the act is done, not as of each event, or as they last were (608.2h). An act from inside `Observe` returns `ErrActUnderWay`, or `ErrGameOver` once the game is over (104.1).
 - The events of an action the game reverses are forgotten with what it triggered (734.1). What stands inside an act that is done, such as a Treasure sacrificed for the cost of a declaration of attackers, or of a cast or activation whose payment is then stopped, is told.
 - The buffer is the driver's, with the chooser and the journal. A clone, the game the journal keeps and the game a check replays observe nothing.
 - The batch tells its events as it closes, through one more entry of `eventbatch.Closing`.
@@ -34,7 +34,7 @@ A game that waits for a choice unwinds its act and does again up to 8 acts from 
 
 ## Consequences
 
-- A consumer sees nothing of an act while the game waits for a choice in it. Telling earlier needs a count of what was told per act, and an answer to the refused act.
+- A consumer sees nothing of an act while the game waits for a choice in it. Telling earlier needs a count of what was told per act, and a way to treat the refused act.
 - Four ways of playing a seeded game (choices at once, waited for, with clones, unreplayable) tell the same stream, which a test of `sim` holds.
 - Without an observer nothing is kept.
 - An event the engine does not have yet is a new type of `model.Event`, told the same way; one no ability triggers on, such as a resolution, has no kind.

@@ -178,8 +178,8 @@ func TestConcedeIsRefusedWhileTheGameWaitsForAChoice(t *testing.T) {
 	if _, ok := engine.Waiting(g); !ok {
 		t.Fatalf("Waiting() = _, false, want the order of the triggered abilities")
 	}
-	if err := g.Concede(1); !errors.Is(err, engine.ErrWaiting) {
-		t.Errorf("Concede(1) while the game waits for a choice error = %v, want %v", err, engine.ErrWaiting)
+	if err := g.Concede(1); !errors.Is(err, engine.ErrActUnderWay) {
+		t.Errorf("Concede(1) while the game waits for a choice error = %v, want %v", err, engine.ErrActUnderWay)
 	}
 }
 

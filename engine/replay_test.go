@@ -109,8 +109,8 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 			t.Errorf("clone made in choice %d =\n%s, want the game as it was:\n%s", i, got, seen[i])
 		}
 		other := clone.Clone()
-		if err := clone.PassPriority(waitedOn(clone)); !errors.Is(err, engine.ErrWaiting) {
-			t.Errorf("PassPriority() while the clone waits: error = %v, want %v", err, engine.ErrWaiting)
+		if err := clone.PassPriority(waitedOn(clone)); !errors.Is(err, engine.ErrActUnderWay) {
+			t.Errorf("PassPriority(%d) while the clone waits: error = %v, want %v", waitedOn(clone), err, engine.ErrActUnderWay)
 		}
 		given = i + 1 // what the chooser goes on choosing, to the clone
 		mustChoose(t, clone, picks[i]...)
@@ -298,8 +298,8 @@ func TestGameTakesNoChoiceWhileItsChooserMakesOne(t *testing.T) {
 			t.Errorf("Choose() error = %v, want %v", err, engine.ErrNoChoice)
 		}
 		before := summary(g)
-		if err := g.PassPriority(waitedOn(g)); !errors.Is(err, engine.ErrWaiting) {
-			t.Errorf("PassPriority() error = %v, want %v", err, engine.ErrWaiting)
+		if err := g.PassPriority(waitedOn(g)); !errors.Is(err, engine.ErrActUnderWay) {
+			t.Errorf("PassPriority(%d) error = %v, want %v", waitedOn(g), err, engine.ErrActUnderWay)
 		}
 		if got := summary(g); got != before {
 			t.Errorf("the game became\n%s, want it as it was:\n%s", got, before)
@@ -411,8 +411,8 @@ func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PlayLand() returned unexpected error: %v", err)
 	}
-	if _, err := g.PlayLand(0, lands[1]); !errors.Is(err, engine.ErrWaiting) {
-		t.Errorf("PlayLand() while the game waits: error = %v, want %v", err, engine.ErrWaiting)
+	if _, err := g.PlayLand(0, lands[1]); !errors.Is(err, engine.ErrActUnderWay) {
+		t.Errorf("PlayLand() while the game waits: error = %v, want %v", err, engine.ErrActUnderWay)
 	}
 	mustChoose(t, g, 1)
 	passAll(t, g)
@@ -838,16 +838,16 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 	}
 }
 
-// actOnQuestion has the player the game waits on pass, or declare nothing. It returns the error, so that a goroutine can call it.
-func actOnQuestion(g *engine.Game) error {
-	q, _ := g.Question()
-	switch q.Kind {
-	case engine.QuestionKindAttackers:
-		return g.DeclareAttackers(q.Player, nil)
-	case engine.QuestionKindBlockers:
-		return g.DeclareBlockers(q.Player, nil)
-	case engine.QuestionKindPriority, engine.QuestionKindChoice: // a choice is refused
-		return g.PassPriority(q.Player)
+// actOnWait has the player the game waits on pass, or declare nothing. It returns the error, so that a goroutine can call it.
+func actOnWait(g *engine.Game) error {
+	w, _ := g.WaitsOn()
+	switch w.Kind {
+	case engine.WaitKindAttackers:
+		return g.DeclareAttackers(w.Player, nil)
+	case engine.WaitKindBlockers:
+		return g.DeclareBlockers(w.Player, nil)
+	case engine.WaitKindPriority, engine.WaitKindChoice: // a choice is refused
+		return g.PassPriority(w.Player)
 	}
 	return nil
 }
@@ -870,7 +870,7 @@ func TestClonesGoOnConcurrently(t *testing.T) {
 			}
 			for range 20 { // the game is kept again meanwhile
 				for _, g := range []*engine.Game{game.Clone(), game} {
-					if err := actOnQuestion(g); err != nil {
+					if err := actOnWait(g); err != nil {
 						t.Errorf("going on: %v", err)
 					}
 				}

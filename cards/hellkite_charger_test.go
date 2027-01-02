@@ -65,12 +65,12 @@ func combatsFrom(t *testing.T, g *engine.Game) int {
 			before = step
 		}
 		var err error
-		switch q, _ := g.Question(); q.Kind {
-		case engine.QuestionKindAttackers:
-			err = g.DeclareAttackers(q.Player, nil)
-		case engine.QuestionKindBlockers:
-			err = g.DeclareBlockers(q.Player, nil)
-		case engine.QuestionKindPriority, engine.QuestionKindChoice:
+		switch w, _ := g.WaitsOn(); w.Kind {
+		case engine.WaitKindAttackers:
+			err = g.DeclareAttackers(w.Player, nil)
+		case engine.WaitKindBlockers:
+			err = g.DeclareBlockers(w.Player, nil)
+		case engine.WaitKindPriority, engine.WaitKindChoice:
 			mustPass(t, g, waitedOn(g))
 		}
 		if err != nil {

@@ -105,10 +105,10 @@ func (g *Game) MaximumBlockers(attacker model.ObjectID) int {
 }
 
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
-// Each attacked player declares in turn, in APNAP order (802.4); see [Game.Question]. An empty declaration blocks with nothing.
+// Each attacked player declares in turn, in APNAP order (802.4); see [Game.WaitsOn]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
 //
-// A declaration that asks for mana has them pay it (509.1d-f), activating mana abilities to do so ([Game.Question]). One that isn't paid for is reversed, returning why,
+// A declaration that asks for mana has them pay it (509.1d-f), activating mana abilities to do so ([Game.WaitsOn]). One that isn't paid for is reversed, returning why,
 // with those mana abilities, and the game still waits on them; [ErrNotReversed] tells that one of them can't be. A creature no longer theirs once the cost is paid,
 // as one sacrificed for mana is, blocks nothing (509.1g).
 func (g *Game) DeclareBlockers(p model.PlayerID, blocks []model.Block) error {

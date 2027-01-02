@@ -79,16 +79,16 @@ func (a *agent) refused(n *int, err error) {
 	}
 }
 
-// act does what the question asks of its player, a choice left to the simulation, and reports whether it did.
-func (a *agent) act(g table, q engine.Question) bool {
-	switch q.Kind {
-	case engine.QuestionKindPriority:
-		return a.actOrPass(g, q.Player)
-	case engine.QuestionKindAttackers:
-		return a.declareAttackers(g, q.Player)
-	case engine.QuestionKindBlockers:
-		return a.declareBlockers(g, q.Player)
-	case engine.QuestionKindChoice:
+// act does what the game waits on its player for, a choice left to the simulation, and reports whether it did.
+func (a *agent) act(g table, w engine.Wait) bool {
+	switch w.Kind {
+	case engine.WaitKindPriority:
+		return a.actOrPass(g, w.Player)
+	case engine.WaitKindAttackers:
+		return a.declareAttackers(g, w.Player)
+	case engine.WaitKindBlockers:
+		return a.declareBlockers(g, w.Player)
+	case engine.WaitKindChoice:
 	}
 	return false
 }

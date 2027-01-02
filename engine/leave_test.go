@@ -70,7 +70,7 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Island", "Island")
 
 	for range 4 * 4 * 12 { // more than enough passes for players 1, 2 and 3 to reach their draw step
-		if _, ok := g.Question(); !ok {
+		if _, ok := g.WaitsOn(); !ok {
 			break
 		}
 		mustPass(t, g, waitedOn(g))

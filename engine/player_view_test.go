@@ -346,7 +346,7 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					t.Fatalf("casting the top card returned unexpected error: %v", err)
 				}
 				if waits {
-					if _, ok := g.Question(); !ok {
+					if _, ok := g.WaitsOn(); !ok {
 						t.Fatal("the game waits for no choice, want the mana to pay")
 					}
 					hidden(g)
@@ -528,30 +528,30 @@ func topCardStart(permanents ...engine.Permanent) engine.Start {
 	return engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}, Battlefield: permanents}
 }
 
-// TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone checks 400.2: as player 1 chooses what they discard to Mind Rot, player 0 is told that they are asked, not the cards of their hand they are asked about.
-func TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone(t *testing.T) {
+// TestRule400_2_AWaitTellsItsChoiceToItsPlayerAlone checks 400.2: as player 1 chooses what they discard to Mind Rot, player 0 is told that the game waits on them, not the cards of their hand they choose among.
+func TestRule400_2_AWaitTellsItsChoiceToItsPlayerAlone(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Forest", "Island", "Swamp"}}},
 	})
-	priority := engine.Question{Kind: engine.QuestionKindPriority}
+	priority := engine.Wait{Kind: engine.WaitKindPriority}
 	for p := range model.PlayerID(2) {
-		if got, ok := g.ViewOf(p).Question(); !ok || !cmp.Equal(got, priority) {
-			t.Errorf("Question() as player %d sees it before the spell = %+v, %t, want %+v", p, got, ok, priority)
+		if got, ok := g.ViewOf(p).WaitsOn(); !ok || !cmp.Equal(got, priority) {
+			t.Errorf("WaitsOn() as player %d sees it before the spell = %+v, %t, want %+v", p, got, ok, priority)
 		}
 	}
 	mustCastWith(t, g, 0, "Mind Rot", engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	passAll(t, g)
 
-	asked, _ := g.Question()
-	if asked.Player != 1 || len(asked.Choice.Options) != 3 {
-		t.Fatalf("Question() = %+v, want player 1's choice among three cards", asked)
+	waited, _ := g.WaitsOn()
+	if waited.Player != 1 || len(waited.Choice.Options) != 3 {
+		t.Fatalf("WaitsOn() = %+v, want player 1's choice among three cards", waited)
 	}
-	for p, want := range []engine.Question{{Kind: engine.QuestionKindChoice, Player: 1}, asked} {
-		if got, ok := g.ViewOf(model.PlayerID(p)).Question(); !ok || !cmp.Equal(got, want) {
-			t.Errorf("Question() as player %d sees it = %+v, %t, want %+v", p, got, ok, want)
+	for p, want := range []engine.Wait{{Kind: engine.WaitKindChoice, Player: 1}, waited} {
+		if got, ok := g.ViewOf(model.PlayerID(p)).WaitsOn(); !ok || !cmp.Equal(got, want) {
+			t.Errorf("WaitsOn() as player %d sees it = %+v, %t, want %+v", p, got, ok, want)
 		}
 	}
 }
