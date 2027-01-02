@@ -3,9 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func tchakaVenerableKing() *model.OracleCard {
-	artifactOrLand := where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool {
-		return o.Types.Has(model.CardTypeArtifact) || o.Types.Has(model.CardTypeLand)
-	})
+	artifactOrLand := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand)}
 	return creatureCard(face("T'Chaka, Venerable King", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {

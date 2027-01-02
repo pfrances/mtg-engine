@@ -6,5 +6,7 @@ import "mtg-engine/model"
 func creaturesNotOfAChosenType(ctx model.Ctx) []model.ObjectID {
 	types := model.CreatureTypes()
 	chosen := types[ctx.ChooseOption(ctx.You(), model.Purpose{Action: model.ActionChooseCreatureType}, types...)]
-	return ctx.Permanents(where(creature(), func(_ model.View, o model.Object) bool { return !o.Subtypes.Has(chosen) }))
+	others := creature()
+	others.ExcludedSubtypes = model.ListOf(chosen)
+	return ctx.Permanents(others)
 }
