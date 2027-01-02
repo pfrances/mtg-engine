@@ -29,7 +29,10 @@ func PlayLand(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, face 
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("playing %s: %w", rules.Label(w, id), err)
 	}
-	if !g.HasPriority(p) || !w.CanActAtSorcerySpeed(p) {
+	if !g.HasPriority(p) { // 116.2a, 117.1c
+		return fmt.Errorf("playing %s: %w", rules.Label(w, id), rules.ErrNoPriority)
+	}
+	if !w.CanActAtSorcerySpeed(p) {
 		return fmt.Errorf("playing %s: %w", rules.Label(w, id), ErrCantPlayLandNow)
 	}
 	effects := rules.EffectsInForce(w)   // the one walk of the rules in force the call makes

@@ -13,7 +13,8 @@ var ErrNoPermissionToPlay = special.ErrNoPermissionToPlay
 // ErrNotALand is returned when a player tries to play a card that isn't a land as a land (305.1).
 var ErrNotALand = special.ErrNotALand
 
-// ErrCantPlayLandNow is returned when a player tries to play a land outside a main phase of their turn, without priority or while the stack isn't empty (305.1, 505.6b).
+// ErrCantPlayLandNow is returned when a player with priority tries to play a land outside a main phase of their turn or while the stack isn't empty (305.1, 505.6b);
+// without priority, the refusal is [ErrNoPriority].
 var ErrCantPlayLandNow = special.ErrCantPlayLandNow
 
 // ErrLandAlreadyPlayed is returned when a player tries to play a land after playing as many as they can this turn: one, unless effects increase the number (305.2, 305.2b).

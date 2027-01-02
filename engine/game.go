@@ -41,7 +41,8 @@ var ErrLeftGame = errors.New("player has left the game")
 // ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
 var ErrUnknownPlayer = errors.New("no such player")
 
-// ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
+// ErrNoPriority is returned when a player without priority acts (117.1): casts a spell, activates an ability, a mana ability included (605.3a), takes a special action (116.2)
+// or passes (117.3d).
 var ErrNoPriority = rules.ErrNoPriority
 
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control, and by [Game.ActivateAbility] for any object they neither control nor,
