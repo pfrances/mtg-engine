@@ -45,7 +45,7 @@ func (g *asks) Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []obje
 }
 
 func (g *asks) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
-	return permanents.Sacrificing(ms, ids...)
+	return permanents.Sacrificing(&g.world, ms, ids...)
 }
 
 func (g *asks) SupposeTapped(ids []model.ObjectID, read func()) {
@@ -53,7 +53,7 @@ func (g *asks) SupposeTapped(ids []model.ObjectID, read func()) {
 }
 
 func (g *asks) Sacrifice(ids ...model.ObjectID) {
-	g.permanents.Sacrifice(g, ids...)
+	g.permanents.Sacrifice(&g.world, g, ids...)
 }
 
 func (g *asks) ForgetTurnPermanents() { g.permanents.ForgetTurnPermanents() }

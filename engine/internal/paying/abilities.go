@@ -526,7 +526,7 @@ func preventing(g Asks, ways []manaOption, d model.ProposedDamage) {
 // appendWays appends the ways player p can activate the mana ability of the index: one for each color, or type of mana (106.1b), it lets them choose, or for each combination of colors for one that adds
 // mana in any combination of them, with the mana it then adds (605.3b), and one for an ability that makes no choice.
 func appendWays(ways []manaOption, w *world.State, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef, index int) []manaOption {
-	if !permitted(w, p, id, a) {
+	if !permitted(w, p, id, a) || a.Cost.SacrificeSelf && !rules.CanBeSacrificed(w, id) { // 101.2, 118.3
 		return ways
 	}
 	for choice := range manaChoices(w, p, id, a, index) {

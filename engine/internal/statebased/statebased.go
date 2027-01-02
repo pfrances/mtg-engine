@@ -119,7 +119,7 @@ func perform(w *world.State, g Asks) bool {
 			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
 		case isLethallyDamaged(w, g, id):
 			destroyed = append(destroyed, id)
-		case isCompletedSaga(w, g, id):
+		case isCompletedSaga(w, g, id) && rules.CanBeSacrificed(w, id): // 101.2
 			completed = append(completed, id)
 		}
 		if c := w.Objects.Object(id).Counters; c.Of(model.CounterKindPlusOnePlusOne) > 0 && c.Of(model.CounterKindMinusOneMinusOne) > 0 {

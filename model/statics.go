@@ -241,6 +241,13 @@ type CantBeCountered struct{}
 
 func (CantBeCountered) isRulesMod() {} // 701.6a, 101.2, 613.11
 
+// CantBeSacrificed is "[the permanents of the Scope] can't be sacrificed" (701.21a, 101.2): "This permanent can't be sacrificed".
+// No cost or effect sacrifices them, nor can a player choose them to sacrifice, and no state-based action does (704.5s).
+// A static ability's Scope says which permanents, as the text indicates them (611.3a); nil is every permanent.
+type CantBeSacrificed struct{}
+
+func (CantBeSacrificed) isRulesMod() {} // 701.21a, 101.2, 613.11
+
 // DamageCantBePrevented is "Damage can't be prevented" (615.12), Stomp's "Damage can't be prevented this turn": all damage, its Scope nil.
 // The prevention effects that apply to such damage are applied, and prevent none of it.
 // A rule about the damage of some sources only ("Combat damage that would be dealt by creatures you control can't be prevented") would have them as its Scope,

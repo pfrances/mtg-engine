@@ -26,7 +26,7 @@ func godEternalBontu() *model.OracleCard {
 // sacrificeAnyNumberOfOtherPermanentsAndDrawThatMany is "sacrifice any number of other permanents, then draw that many cards".
 func sacrificeAnyNumberOfOtherPermanentsAndDrawThatMany(ctx model.Ctx) {
 	others := another(model.ObjectFilter{})
-	among := ctx.Permanents(youControl(others))
+	among := ctx.Sacrificeable(others)
 	chosen := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionSacrifice}, 0, len(among), among)
 	those := where(others, func(_ model.View, o model.Object) bool { return slices.Contains(chosen, o.ID) })
 	ctx.Draw(len(ctx.SacrificeChosen(len(chosen), those, ctx.You())), ctx.You())

@@ -925,6 +925,7 @@ func All() []*model.OracleCard {
 		steelHellkite(),
 		steelLeafChampion(),
 		steelOverseer(),
+		stiltManToweringTerror(),
 		stonespeakerCrystal(),
 		stopCold(),
 		stormQueenOfWakanda(),

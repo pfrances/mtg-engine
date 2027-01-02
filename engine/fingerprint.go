@@ -988,6 +988,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.filter(&m.Quality)
 	case model.CantBeCountered:
 		w.text("cantBeCountered")
+	case model.CantBeSacrificed:
+		w.text("cantBeSacrificed")
 	case model.DamageCantBePrevented:
 		w.text("damageCantBePrevented")
 	case model.SpendMana:

@@ -219,7 +219,9 @@ func mayName(w *world.State, p model.PlayerID, source model.ObjectID, cost model
 	switch {
 	case payment.TapsNamed(cost):
 		pays = func(id model.ObjectID) bool { return w.Controller(id) == p && !w.Objects.Object(id).Tapped() }
-	case cost.SacrificeN.N > 0 || cost.Return.N > 0:
+	case cost.SacrificeN.N > 0:
+		pays = func(id model.ObjectID) bool { return w.Controller(id) == p && rules.CanBeSacrificed(w, id) }
+	case cost.Return.N > 0:
 		pays = func(id model.ObjectID) bool { return w.Controller(id) == p }
 	case cost.Discard.N > 0:
 		among = w.Objects.Hand(p)

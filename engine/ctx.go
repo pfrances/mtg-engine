@@ -1132,6 +1132,13 @@ func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {
 	return r.move(ids, model.ZoneHand, r.isNotAbility)
 }
 
+func (r *resolution) Sacrificeable(f model.ObjectFilter) []model.ObjectID {
+	if r.over {
+		return nil
+	}
+	return permanents.Sacrificeable(&r.g.world, r.you, func(id model.ObjectID) bool { return r.matches(&f, id) })
+}
+
 func (r *resolution) SacrificeChosen(n int, f model.ObjectFilter, players ...model.PlayerID) []model.LeftZone {
 	return r.g.permanents.SacrificeEach(&r.g.world, (*asks)(r.g), players, func(_ model.PlayerID, id model.ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
 }

@@ -925,6 +925,7 @@ func generatedNames() []string {
 		"Steel Hellkite",
 		"Steel Leaf Champion",
 		"Steel Overseer",
+		"Stilt-Man, Towering Terror",
 		"Stonespeaker Crystal",
 		"Stop Cold",
 		"Storm, Queen of Wakanda",
@@ -8205,6 +8206,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Put a +1/+1 counter on each artifact creature you control."}, true
+	case "Stilt-Man, Towering Terror":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Stilt-Man, Towering Terror",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Rogue", "Villain"),
+			Power:      4,
+			Toughness:  2,
+		}, Oracle: "Reach\nWhenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. It gains \"This permanent can't be sacrificed\" until the end of your next turn."}, true
 	case "Stomp":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Stomp",
@@ -16600,6 +16611,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Steel Overseer", Layout: "normal",
 			Faces:     []string{"Steel Overseer"},
 			ManaValue: 2,
+		}, true
+	case "Stilt-Man, Towering Terror":
+		return printed{
+			Name: "Stilt-Man, Towering Terror", Layout: "normal",
+			Faces:         []string{"Stilt-Man, Towering Terror"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Reach"},
 		}, true
 	case "Stonespeaker Crystal":
 		return printed{

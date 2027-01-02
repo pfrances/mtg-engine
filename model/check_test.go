@@ -952,6 +952,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "player_hexproof", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordHexproof)}}))},
 		{name: "player_flying", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordFlying)}})), wantErr: true},
 		{name: "player_keywords_that_are_none", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You()}})), wantErr: true},
+		{name: "this_cant_be_sacrificed", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBeSacrificed{}}))},
+		{name: "these_cant_be_sacrificed", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantBeSacrificed{}})), wantErr: true},
 		{name: "spells_that_cant_be_countered", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneStack), Filter: model.ObjectFilter{Controller: model.You()}}, Mod: model.CantBeCountered{}}))},
 		{name: "spells_that_cant_be_countered_on_the_battlefield", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantBeCountered{}})), wantErr: true},
 		{name: "spells_that_cant_be_countered_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeCountered{}})), wantErr: true},
