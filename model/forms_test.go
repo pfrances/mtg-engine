@@ -41,3 +41,24 @@ func TestRule709_4_ASplitCardHasTheCharacteristicsOfBothHalvesCombined(t *testin
 		})
 	}
 }
+
+// TestRule719_3b_APrototypedSpellHasTheAlternativeCharacteristics checks 719.3b and 719.4: the alternative mana cost, power and toughness are those of the prototyped
+// form alone, and the card's own are unchanged.
+func TestRule719_3b_APrototypedSpellHasTheAlternativeCharacteristics(t *testing.T) {
+	t.Parallel()
+
+	own := model.CopiableValues{Name: "Combat Thresher", ManaCost: model.Generic(7), Power: 3, Toughness: 3, Types: model.NewTypeSet(model.CardTypeCreature)}
+	card := model.Prototype(model.Permanent(own), model.Generic(3), 1, 1)
+
+	forms := card.Forms()
+	if len(forms) != 1 {
+		t.Fatalf("%d forms, want 1", len(forms))
+	}
+	prototyped := forms[0].Values
+	if forms[0].Form != model.FormPrototyped || prototyped.ManaCost != model.Generic(3) || prototyped.Power != 1 || prototyped.Toughness != 1 || prototyped.Name != own.Name {
+		t.Errorf("form %v with %+v, %d/%d, named %q, want prototyped with {3}, 1/1 and the card's name", forms[0].Form, prototyped.ManaCost, prototyped.Power, prototyped.Toughness, prototyped.Name)
+	}
+	if got := card.Front(); got.ManaCost != model.Generic(7) || got.Power != 3 || got.Toughness != 3 {
+		t.Errorf("the card has %+v and %d/%d, want {7} and 3/3", got.ManaCost, got.Power, got.Toughness)
+	}
+}
