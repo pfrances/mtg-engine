@@ -99,6 +99,8 @@ func generatedNames() []string {
 		"Benalish Cavalry",
 		"Berserk",
 		"Beverly Crusher, Ship's Doctor",
+		"Big Score",
+		"Biomass Mutation",
 		"Biotransference",
 		"Birds of Paradise",
 		"Bishop of Wings",
@@ -157,6 +159,7 @@ func generatedNames() []string {
 		"Cascade Bluffs",
 		"Castle Locthwain",
 		"Castle Vantress",
+		"Cathartic Reunion",
 		"Cavalry Master",
 		"Caves of Koilos",
 		"Celestial Convergence",
@@ -245,6 +248,7 @@ func generatedNames() []string {
 		"Curiosity Crafter",
 		"Curious Altisaur",
 		"Currency Converter",
+		"Curse of the Swine",
 		"Cursed Mirror",
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
@@ -334,6 +338,7 @@ func generatedNames() []string {
 		"Eon Hub",
 		"Eternal Taskmaster",
 		"Etherium Sculptor",
+		"Eureka Moment",
 		"Evacuation",
 		"Everett K. Ross, Hapless Attaché",
 		"Everflowing Chalice",
@@ -356,6 +361,7 @@ func generatedNames() []string {
 		"Fabled Passage",
 		"Fact or Fiction",
 		"Faithful Mending",
+		"Faithless Looting",
 		"Falcon and Redwing",
 		"Fall from Favor",
 		"Fantastic Elasticity",
@@ -602,6 +608,7 @@ func generatedNames() []string {
 		"Lathliss, Dragon Queen",
 		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
+		"Lessons from Life",
 		"Lethal Scheme",
 		"Leyline Tyrant",
 		"Leyline of Sanctity",
@@ -784,6 +791,7 @@ func generatedNames() []string {
 		"Patriot, Shield Wielder",
 		"Pavel Chekov, First Posting",
 		"Perilous Landscape",
+		"Persist",
 		"Pest Control",
 		"Pestilent Syphoner",
 		"Photon, Mighty Marvel",
@@ -833,6 +841,7 @@ func generatedNames() []string {
 		"Ram Through",
 		"Rampant Growth",
 		"Rapacious Dragon",
+		"Rapid Hybridization",
 		"Razorlash Transmogrant",
 		"Razorverge Thicket",
 		"Reality Shift",
@@ -852,6 +861,7 @@ func generatedNames() []string {
 		"Remorseful Cleric",
 		"Remote Isle",
 		"Rescue, Pepper Potts",
+		"Resculpt",
 		"Research Thief",
 		"Rest in Peace",
 		"Restless Anchorage",
@@ -913,6 +923,7 @@ func generatedNames() []string {
 		"Seifer, Balamb Rival",
 		"Seismic Assault",
 		"Seize the Day",
+		"Seize the Spoils",
 		"Sephara, Sky's Blade",
 		"Seraph Sanctuary",
 		"Seraph of the Sword",
@@ -928,6 +939,7 @@ func generatedNames() []string {
 		"Shang-Chi and the Ten Rings",
 		"Shared Animosity",
 		"Shark Typhoon",
+		"Shatter the Sky",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
 		"She-Hulk, Wallbreaker",
@@ -1972,6 +1984,18 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on each of up to three target creatures."}, true
+	case "Big Score":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Big Score",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
+	case "Biomass Mutation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Biomass Mutation",
+			ManaCost: model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolGU: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Creatures you control have base power and toughness X/X until end of turn."}, true
 	case "Biotransference":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Biotransference",
@@ -2404,6 +2428,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Castle Vantress",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2."}, true
+	case "Cathartic Reunion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cathartic Reunion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "As an additional cost to cast this spell, discard two cards.\nDraw three cards."}, true
 	case "Cavalry Master":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Cavalry Master",
@@ -3051,6 +3081,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever you discard a card, you may exile that card from your graveyard.\n{2}, {T}: Draw a card, then discard a card.\n{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token."}, true
+	case "Curse of the Swine":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Curse of the Swine",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Exile X target creatures. For each creature exiled this way, its controller creates a 2/2 green Boar creature token."}, true
 	case "Cursed Mirror":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Cursed Mirror",
@@ -3709,6 +3745,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 2,
 		}, Oracle: "Artifact spells you cast cost {1} less to cast."}, true
+	case "Eureka Moment":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Eureka Moment",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw two cards. You may put a land card from your hand onto the battlefield."}, true
 	case "Evacuation":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Evacuation",
@@ -3858,6 +3900,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "You gain 2 life, draw two cards, then discard two cards.\nFlashback {1}{W}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
+	case "Faithless Looting":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Faithless Looting",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Draw two cards, then discard two cards.\nFlashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
 	case "Falcon and Redwing":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Falcon and Redwing",
@@ -5764,6 +5812,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Lessons from Life":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lessons from Life",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Draw three cards. You may put a land card from your hand onto the battlefield tapped."}, true
 	case "Lethal Scheme":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lethal Scheme",
@@ -7176,6 +7230,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Perilous Landscape",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}, Sacrifice this land: Search your library for a basic Island, Mountain, or Plains card, put it onto the battlefield tapped, then shuffle.\nCycling {U}{R}{W} ({U}{R}{W}, Discard this card: Draw a card.)"}, true
+	case "Persist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Persist",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Return target nonlegendary creature card from your graveyard to the battlefield with a -1/-1 counter on it."}, true
 	case "Pest Control":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Pest Control",
@@ -7535,6 +7595,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Flying\nWhen this creature enters, create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
+	case "Rapid Hybridization":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rapid Hybridization",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target creature. It can't be regenerated. That creature's controller creates a 3/3 green Frog Lizard creature token."}, true
 	case "Razorlash Transmogrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Razorlash Transmogrant",
@@ -7684,6 +7750,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  1,
 		}, Oracle: "Flash\nFlying\nWhen Rescue enters, return up to one other target artifact or creature you control to its owner's hand. If it was an artifact, put a +1/+1 counter on Rescue."}, true
+	case "Resculpt":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Resculpt",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile target artifact or creature. Its controller creates a 4/4 blue and red Elemental creature token."}, true
 	case "Research Thief":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Research Thief",
@@ -8124,6 +8196,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Untap target creature. After this main phase, there is an additional combat phase followed by an additional main phase.\nFlashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
+	case "Seize the Spoils":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Seize the Spoils",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "As an additional cost to cast this spell, discard a card.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
 	case "Sephara, Sky's Blade":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Sephara, Sky's Blade",
@@ -8244,6 +8322,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Whenever you cast a noncreature spell, create an X/X blue Shark creature token with flying, where X is that spell's mana value.\nCycling {X}{1}{U} ({X}{1}{U}, Discard this card: Draw a card.)\nWhen you cycle this card, create an X/X blue Shark creature token with flying."}, true
+	case "Shatter the Sky":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shatter the Sky",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each player who controls a creature with power 4 or greater draws a card. Then destroy all creatures."}, true
 	case "Shattered Landscape":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Shattered Landscape",
@@ -11380,6 +11464,21 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Seek", "Seek out"},
 		}, true
+	case "Big Score":
+		return printed{
+			Name: "Big Score", Layout: "normal",
+			Faces:         []string{"Big Score"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure"},
+		}, true
+	case "Biomass Mutation":
+		return printed{
+			Name: "Biomass Mutation", Layout: "normal",
+			Faces:         []string{"Biomass Mutation"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
 	case "Biotransference":
 		return printed{
 			Name: "Biotransference", Layout: "normal",
@@ -11799,6 +11898,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Castle Vantress"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Cathartic Reunion":
+		return printed{
+			Name: "Cathartic Reunion", Layout: "normal",
+			Faces:         []string{"Cathartic Reunion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Cavalry Master":
 		return printed{
@@ -12427,6 +12533,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Currency Converter"},
 			ManaValue: 1,
 			Keywords:  []string{"Treasure"},
+		}, true
+	case "Curse of the Swine":
+		return printed{
+			Name: "Curse of the Swine", Layout: "normal",
+			Faces:         []string{"Curse of the Swine"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Cursed Mirror":
 		return printed{
@@ -13062,6 +13175,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Eureka Moment":
+		return printed{
+			Name: "Eureka Moment", Layout: "normal",
+			Faces:         []string{"Eureka Moment"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
 	case "Evacuation":
 		return printed{
 			Name: "Evacuation", Layout: "normal",
@@ -13214,6 +13334,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Faithful Mending"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Flashback"},
+		}, true
+	case "Faithless Looting":
+		return printed{
+			Name: "Faithless Looting", Layout: "normal",
+			Faces:         []string{"Faithless Looting"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flashback"},
 		}, true
 	case "Falcon and Redwing":
@@ -14979,6 +15107,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Lessons from Life":
+		return printed{
+			Name: "Lessons from Life", Layout: "normal",
+			Faces:         []string{"Lessons from Life"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
 	case "Lethal Scheme":
 		return printed{
 			Name: "Lethal Scheme", Layout: "normal",
@@ -16284,6 +16419,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Persist":
+		return printed{
+			Name: "Persist", Layout: "normal",
+			Faces:         []string{"Persist"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Pest Control":
 		return printed{
 			Name: "Pest Control", Layout: "normal",
@@ -16633,6 +16775,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Treasure"},
 		}, true
+	case "Rapid Hybridization":
+		return printed{
+			Name: "Rapid Hybridization", Layout: "normal",
+			Faces:         []string{"Rapid Hybridization"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Razorlash Transmogrant":
 		return printed{
 			Name: "Razorlash Transmogrant", Layout: "normal",
@@ -16767,6 +16916,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Flash"},
+		}, true
+	case "Resculpt":
+		return printed{
+			Name: "Resculpt", Layout: "normal",
+			Faces:         []string{"Resculpt"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Research Thief":
 		return printed{
@@ -17199,6 +17355,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flashback"},
 		}, true
+	case "Seize the Spoils":
+		return printed{
+			Name: "Seize the Spoils", Layout: "normal",
+			Faces:         []string{"Seize the Spoils"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure"},
+		}, true
 	case "Sephara, Sky's Blade":
 		return printed{
 			Name: "Sephara, Sky's Blade", Layout: "normal",
@@ -17312,6 +17476,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Shatter the Sky":
+		return printed{
+			Name: "Shatter the Sky", Layout: "normal",
+			Faces:         []string{"Shatter the Sky"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Shattered Landscape":
 		return printed{

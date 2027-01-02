@@ -89,6 +89,8 @@ Bedrock Tortoise
 Benalish Cavalry
 Berserk
 Beverly Crusher, Ship's Doctor
+Big Score
+Biomass Mutation
 Biotransference
 Birds of Paradise
 Bishop of Wings
@@ -147,6 +149,7 @@ Carrion Feeder
 Cascade Bluffs
 Castle Locthwain
 Castle Vantress
+Cathartic Reunion
 Cavalry Master
 Caves of Koilos
 Celestial Convergence
@@ -235,6 +238,7 @@ Cultivator's Caravan
 Curiosity Crafter
 Curious Altisaur
 Currency Converter
+Curse of the Swine
 Cursed Mirror
 Curzon Dax, Bound by Blood
 Cut a Deal
@@ -324,6 +328,7 @@ Entrancing Melody
 Eon Hub
 Eternal Taskmaster
 Etherium Sculptor
+Eureka Moment
 Evacuation
 Everett K. Ross, Hapless Attaché
 Everflowing Chalice
@@ -346,6 +351,7 @@ Ezuri, Stalker of Spheres
 Fabled Passage
 Fact or Fiction
 Faithful Mending
+Faithless Looting
 Falcon and Redwing
 Fall from Favor
 Fantastic Elasticity
@@ -592,6 +598,7 @@ Lashwhip Predator
 Lathliss, Dragon Queen
 Launch Mishap
 Lavinia, Azorius Renegade
+Lessons from Life
 Lethal Scheme
 Leyline Tyrant
 Leyline of Sanctity
@@ -774,6 +781,7 @@ Path to Exile
 Patriot, Shield Wielder
 Pavel Chekov, First Posting
 Perilous Landscape
+Persist
 Pest Control
 Pestilent Syphoner
 Photon, Mighty Marvel
@@ -823,6 +831,7 @@ Rakdos Signet
 Ram Through
 Rampant Growth
 Rapacious Dragon
+Rapid Hybridization
 Razorlash Transmogrant
 Razorverge Thicket
 Reality Shift
@@ -842,6 +851,7 @@ Reliquary Tower
 Remorseful Cleric
 Remote Isle
 Rescue, Pepper Potts
+Resculpt
 Research Thief
 Rest in Peace
 Restless Anchorage
@@ -903,6 +913,7 @@ Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
 Seize the Day
+Seize the Spoils
 Sephara, Sky's Blade
 Seraph Sanctuary
 Seraph of the Sword
@@ -918,6 +929,7 @@ Shamanic Revelation
 Shang-Chi and the Ten Rings
 Shared Animosity
 Shark Typhoon
+Shatter the Sky
 Shattered Landscape
 Shatterskull Smashing
 She-Hulk, Wallbreaker

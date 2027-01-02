@@ -7,9 +7,7 @@ func growthSpiral() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Draw(1, ctx.You())
-				if chosen, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, ctx.Hand(ctx.You(), land())); ok {
-					ctx.PutOntoBattlefield(model.Entering{}, chosen)
-				}
+				mayPutALandFromHand(ctx, false)
 			})},
 		},
 	}))

@@ -12,9 +12,7 @@ func contaminantGrafter() *model.OracleCard {
 				model.BeginningOf(model.You(), model.StepEnd).If(func(v model.View, _ model.StepBegan) bool { return corrupted(v) }),
 				model.Do(func(ctx model.Ctx) {
 					ctx.Draw(1, ctx.You())
-					if land, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, ctx.Hand(ctx.You(), land())); ok {
-						ctx.PutOntoBattlefield(model.Entering{}, land)
-					}
+					mayPutALandFromHand(ctx, false)
 				})).Paragraph(3),
 		},
 	}))
