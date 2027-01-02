@@ -855,7 +855,7 @@ func pump(g *Game, id model.ObjectID, you model.PlayerID, until model.Duration) 
 // cloningStates chooses as [DefaultChooser] does, once it has added the game, as it is then, to the states.
 type cloningStates func(name string, g *Game)
 
-func (add cloningStates) Choose(v PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (add cloningStates) Choose(v PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	add(fmt.Sprintf("choosing %v", c.Purpose.Action), v.g)
 	return DefaultChooser{}.Choose(v, c)
 }

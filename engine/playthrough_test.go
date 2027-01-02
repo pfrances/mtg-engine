@@ -13,16 +13,12 @@ import (
 	"mtg-engine/model"
 )
 
-// arbitrary makes every choice arbitrarily, always the same one for the same choice, or waits for it.
+// arbitrary makes every choice arbitrarily, always the same one for the same choice.
 type arbitrary struct {
-	waits   bool
 	watches func(g *engine.Game) // is given the game as each choice is made
 }
 
-func (a *arbitrary) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
-	if a.waits {
-		return nil, false
-	}
+func (a *arbitrary) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if a.watches != nil {
 		a.watches(engine.Referee(v))
 	}
@@ -171,8 +167,8 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 			}}, false)
 			others := map[string]*engine.Game{
 				"unreplayable": newChoosyGame(t, catalog, seed, every, &arbitrary{}, true),
-				"waiting":      newChoosyGame(t, catalog, seed, every, &arbitrary{waits: true}, false),
-				"in clones":    newChoosyGame(t, catalog, seed, every, &arbitrary{waits: true}, false),
+				"waiting":      newChoosyGame(t, catalog, seed, every, engine.Declining{}, false),
+				"in clones":    newChoosyGame(t, catalog, seed, every, engine.Declining{}, false),
 			}
 			var late *engine.Game // a clone made in a choice, answered at the end
 			var wantLate engine.Fingerprint

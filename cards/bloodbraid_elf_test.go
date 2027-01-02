@@ -16,7 +16,7 @@ type recordingChooser struct {
 	asked *[]model.Action
 }
 
-func (r recordingChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (r recordingChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	*r.asked = append(*r.asked, c.Purpose.Action)
 	return r.DefaultChooser.Choose(v, c)
 }

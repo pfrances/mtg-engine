@@ -163,7 +163,7 @@ func (g *Game) done() {
 func refused(err error) bool { return err != nil && !errors.Is(err, ErrNotReversed) }
 
 // ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
-// If the chooser doesn't choose now, the game waits, if it can, unless it is over, as a game ends at once (104.1): the choice is then made as [DefaultChooser] would.
+// If the chooser declines, the game waits, if it can, unless it is over, as a game ends at once (104.1): the choice is then made as [DefaultChooser] would.
 func (g *Game) ask(c choices.Choice) []int {
 	j := &g.driver.journal
 	if j.next < len(j.answers) {
@@ -177,13 +177,13 @@ func (g *Game) ask(c choices.Choice) []int {
 	}
 	g.checkSeen(&c)
 	g.waiting = &c
-	chosen, now := g.driver.chooser.Choose(g.ViewOf(c.Player), copyOfChoice(c))
-	if !now && g.driver.acting && j.kept != nil && !g.outcome.Over() {
+	chosen, ok := g.driver.chooser.Choose(g.ViewOf(c.Player), copyOfChoice(c))
+	if !ok && g.driver.acting && j.kept != nil && !g.outcome.Over() {
 		g.driver.stop()
 	}
 	g.waiting = nil
-	legal := now && g.legalAnswer(&c, chosen)
-	if now && !legal {
+	legal := ok && g.legalChoice(&c, chosen)
+	if ok && !legal {
 		err := fmt.Errorf("%w: a Chooser chose %v of %+v", ErrIllegalChoice, chosen, c)
 		g.driver.keepFault(err)
 		if g.checks.Choices {
@@ -211,7 +211,7 @@ func (g *Game) Answer(chosen []int) error {
 	if g.waiting == nil || g.driver.acting || j.kept == nil {
 		return ErrNoChoice
 	}
-	if !g.legalAnswer(g.waiting, chosen) {
+	if !g.legalChoice(g.waiting, chosen) {
 		return ErrIllegalChoice
 	}
 	waited, played, observer := g.waiting, g.driver.forCopy(), g.driver.observation // how the game is played, its own and not the game kept's
@@ -228,9 +228,9 @@ func (g *Game) Answer(chosen []int) error {
 	return err // of the act answered, as it would have been had the choices been made at once
 }
 
-// legalAnswer reports whether the options of the indexes can be chosen: [choosing.Legal], and the rule of what is chosen for, if it has one:
+// legalChoice reports whether the options of the indexes can be chosen: [choosing.Legal], and the rule of what is chosen for, if it has one:
 // the division of combat damage (702.19b), the division among targets (601.2d), and the damage a shield prevents, no more of one than its amount (615.7).
-func (g *Game) legalAnswer(c *choices.Choice, chosen []int) bool {
+func (g *Game) legalChoice(c *choices.Choice, chosen []int) bool {
 	if !choosing.Legal(c, chosen) {
 		return false
 	}

@@ -179,7 +179,7 @@ func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 	t.Parallel()
 
 	hand := []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Forest"}
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{Turn: 4, Active: 0, Step: model.StepCleanup, Players: []engine.PlayerStart{
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, engine.Start{Turn: 4, Active: 0, Step: model.StepCleanup, Players: []engine.PlayerStart{
 		{Life: 20, Hand: hand, Library: engine.NewLibrary("Island")},
 		{Life: 20, Library: engine.NewLibrary("Island")},
 	}})

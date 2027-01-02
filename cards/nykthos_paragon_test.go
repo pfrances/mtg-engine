@@ -9,21 +9,21 @@ import (
 	"mtg-engine/model"
 )
 
-// paragonAnswers is a chooser who answers Nykthos Paragon's "you may" as answers says, in order, then yes, and keeps how many times they were asked.
-type paragonAnswers struct {
+// paragonChooser is a chooser who chooses at Nykthos Paragon's "you may" as may says, in order, then yes, and keeps how many times they were asked.
+type paragonChooser struct {
 	engine.DefaultChooser
 
-	answers []bool
-	asked   *int
+	may   []bool
+	asked *int
 }
 
-func (p paragonAnswers) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p paragonChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action != model.ActionPutCounters {
 		return p.DefaultChooser.Choose(v, c)
 	}
 	n := *p.asked
 	*p.asked++
-	if n < len(p.answers) && !p.answers[n] {
+	if n < len(p.may) && !p.may[n] {
 		return []int{}, true
 	}
 	return slices.Clone([]int{0}), true
@@ -35,7 +35,7 @@ func TestNykthosParagonPutsTheCountersOnceEachTurn(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	g := mustGameChoosingAt(t, paragonAnswers{asked: &asked}, mainPhase([]string{"Grizzly Bears", "Grizzly Bears", "Grizzly Bears"},
+	g := mustGameChoosingAt(t, paragonChooser{asked: &asked}, mainPhase([]string{"Grizzly Bears", "Grizzly Bears", "Grizzly Bears"},
 		slices.Concat(with(forests(6), "Nykthos Paragon", "Dazzling Angel"), opponents("Hill Giant"))...))
 
 	mustCastAndResolve(t, g, "Grizzly Bears")
@@ -60,7 +60,7 @@ func TestNykthosParagonAsksAgainAfterDecliningIt(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	g := mustGameChoosingAt(t, paragonAnswers{answers: []bool{false}, asked: &asked}, mainPhase([]string{"Grizzly Bears", "Grizzly Bears"},
+	g := mustGameChoosingAt(t, paragonChooser{may: []bool{false}, asked: &asked}, mainPhase([]string{"Grizzly Bears", "Grizzly Bears"},
 		with(forests(4), "Nykthos Paragon", "Dazzling Angel")...))
 
 	mustCastAndResolve(t, g, "Grizzly Bears")
@@ -77,7 +77,7 @@ func TestNykthosParagonOffersNothingToASecondAbilityAlreadyOnTheStack(t *testing
 	t.Parallel()
 
 	asked := 0
-	g := mustGameChoosingAt(t, paragonAnswers{asked: &asked}, mainPhase(nil, permanentsNamed("Nykthos Paragon", "Vampire Nighthawk", "Vampire Nighthawk")...))
+	g := mustGameChoosingAt(t, paragonChooser{asked: &asked}, mainPhase(nil, permanentsNamed("Nykthos Paragon", "Vampire Nighthawk", "Vampire Nighthawk")...))
 	attackers := g.Permanents(0)[1:]
 
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
@@ -99,7 +99,7 @@ func TestNykthosParagonAsksANewController(t *testing.T) {
 	start.Players[1].Hand = []string{"Faithful Mending"}
 	start.Players[1].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")
 	asked := 0
-	g := mustGameChoosingAt(t, paragonAnswers{asked: &asked}, start)
+	g := mustGameChoosingAt(t, paragonChooser{asked: &asked}, start)
 	g.PassPriority()
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(1, Faithful Mending) returned unexpected error: %v", err)
@@ -122,7 +122,7 @@ func TestNykthosParagonStillRemembersTheActionOnceItHasLeft(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	g := mustGameChoosingAt(t, paragonAnswers{asked: &asked}, mainPhase([]string{"Destroy Evil"},
+	g := mustGameChoosingAt(t, paragonChooser{asked: &asked}, mainPhase([]string{"Destroy Evil"},
 		permanentsNamed("Nykthos Paragon", "Vampire Nighthawk", "Vampire Nighthawk", "Plains", "Plains")...))
 	paragon := mustPermanentNamed(t, g, 0, "Nykthos Paragon").ID
 	attackers := g.Permanents(0)[1:3]

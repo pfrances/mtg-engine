@@ -555,7 +555,7 @@ func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
 func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, waiter{})
+	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
 	engine.PutOnTopOfLibrary(g, 0, "Swords to Plowshares")
 	creature := engine.PutOntoBattlefield(g, 1, bears)
 	engine.PutOntoBattlefield(g, 2, bears)

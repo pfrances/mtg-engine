@@ -747,7 +747,7 @@ func TestRule120_6_TrampleLethalDamageAccountsForDamageAlreadyMarked(t *testing.
 func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, waiter{})
+	g := mustNewGameInMainPhaseWith(t, engine.Declining{})
 	attacker := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
 	blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
 	mustReachDeclareAttackers(t, g)

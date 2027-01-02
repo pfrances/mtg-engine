@@ -177,7 +177,7 @@ func BenchmarkResolve(b *testing.B) {
 		"plain/replayable":    {},
 		"asking/unreplayable": {unreplayable: true, asks: true},
 		"asking/replayable":   {asks: true},
-		"asking/waiting":      {chooser: waiter{}, asks: true},
+		"asking/waiting":      {chooser: engine.Declining{}, asks: true},
 	} {
 		b.Run(name, func(b *testing.B) {
 			effect := model.Do(func(ctx model.Ctx) {

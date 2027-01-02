@@ -556,7 +556,7 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 			atOnce.cast(t, test.card, blue()...)
 
 			cfg, decks := testConfig(t)
-			cfg.Chooser = waiter{}
+			cfg.Chooser = engine.Declining{}
 			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 			engine.EmptyLibrary(g, 1)

@@ -95,7 +95,7 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	var told reports
 	library := []string{"Forest", "Island", "Swamp", "Mountain", "Plains", "Forest", "Island", "Swamp"}
 	g, err := NewGame(Config{
-		Format: model.FormatNoCommander, Catalog: catalog, Chooser: unanswering{},
+		Format: model.FormatNoCommander, Catalog: catalog, Chooser: Declining{},
 		Checks: Checks{RecomputeEvery: 1000, Report: told.add},
 	}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {

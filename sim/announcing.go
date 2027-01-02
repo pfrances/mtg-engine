@@ -70,7 +70,7 @@ func (n *announcement) count() {
 }
 
 // Choose makes the choices announced for the action, and has the chooser it stands in for make the others.
-func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	switch action := c.Purpose.Action; {
 	case c.Object != n.action.Object: // of another spell or ability, or of a permanent activated to pay for this one
 	case action == model.ActionCast && c.Options[0].Kind == choices.OptionKindPlayer: // whom to promise a gift

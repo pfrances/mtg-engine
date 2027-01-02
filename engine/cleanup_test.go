@@ -182,7 +182,7 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 	atOnce := cleanupGame(t, discardRecorder{asked: new([]choices.Choice), pick: func(engine.PlayerView, choices.Choice) []int { return []int{3, 0} }}, [2]int{3, 9})
 	endTurn(t, atOnce)
 
-	g := cleanupGame(t, waiter{}, [2]int{3, 9})
+	g := cleanupGame(t, engine.Declining{}, [2]int{3, 9})
 	for range 12 {
 		if _, ok := engine.Waiting(g); ok {
 			break

@@ -314,7 +314,7 @@ func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 	for p := range decks {
 		decks[p].Library = distinctCards()
 	}
-	cfg.Chooser, cfg.Seed = waiter{}, 7
+	cfg.Chooser, cfg.Seed = engine.Declining{}, 7
 	g := mustNewGameWithOpeningHands(t, cfg, decks)
 
 	steps := []struct {

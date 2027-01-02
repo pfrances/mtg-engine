@@ -78,7 +78,7 @@ func (g *Game) replay() {
 	again := &Game{}
 	j.kept.game.copyTo(again)
 	again.setChecks(Checks{})
-	again.driver.chooser = unanswering{}
+	again.driver.chooser = Declining{}
 	again.driver.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
 	if err := again.redo(); refused(err) {
 		if !errors.Is(err, ErrNotDeterministic) { // the last act refused as it is done again, which the game accepted: it came to something else
@@ -102,11 +102,6 @@ func (g *Game) replay() {
 		was, is = wasRest, isRest
 	}
 }
-
-// unanswering has the game wait for every choice.
-type unanswering struct{}
-
-func (unanswering) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // checkSeen has the game's report told, if the game checks its choices, of the first option of the choice that is a card the player asked doesn't see (400.2).
 func (g *Game) checkSeen(c *choices.Choice) {

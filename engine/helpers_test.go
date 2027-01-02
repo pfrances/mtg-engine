@@ -241,7 +241,7 @@ type picker struct {
 	pick func(v engine.PlayerView, c choices.Choice) []int
 }
 
-func (p picker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p picker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if chosen = p.pick(v, c); chosen != nil {
 		return chosen, true
 	}

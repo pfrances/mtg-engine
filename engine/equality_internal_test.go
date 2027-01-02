@@ -83,10 +83,10 @@ func mustClone(t *testing.T, s state) *side {
 	return c
 }
 
-func (s *side) Choose(v PlayerView, c choices.Choice) (chosen []int, now bool) {
-	chosen, now = DefaultChooser{}.Choose(v, c)
+func (s *side) Choose(v PlayerView, c choices.Choice) (chosen []int, ok bool) {
+	chosen, ok = DefaultChooser{}.Choose(v, c)
 	s.choices = append(s.choices, fmt.Sprintf("%+v: %v", c, chosen))
-	return chosen, now
+	return chosen, ok
 }
 
 func (s *side) fingerprint() []string {

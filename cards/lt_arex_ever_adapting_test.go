@@ -66,7 +66,7 @@ type takingMost struct {
 	asked *[][2]int
 }
 
-func (p takingMost) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p takingMost) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
 		return p.DefaultChooser.Choose(v, c)
 	}

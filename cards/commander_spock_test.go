@@ -16,7 +16,7 @@ type decliner struct {
 	declined []model.Action
 }
 
-func (d decliner) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (d decliner) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if slices.Contains(d.declined, c.Purpose.Action) {
 		return nil, true
 	}

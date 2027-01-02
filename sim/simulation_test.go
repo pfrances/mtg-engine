@@ -16,7 +16,6 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
-	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
@@ -35,20 +34,13 @@ func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits
 
 	cfg := engine.Config{Format: model.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Checks: checks}
 	if waits {
-		cfg.Chooser = deferring{}
+		cfg.Chooser = engine.Declining{}
 	}
 	g, err := engine.NewGame(cfg, decks)
 	if err != nil {
 		tb.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
 	return g
-}
-
-// deferring has every choice waited for, as a simulator that answers them itself does: the game then does again the acts it kept (see [engine.Game.Answer]).
-type deferring struct{}
-
-func (deferring) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
-	return nil, false
 }
 
 // The kinds of what goes wrong in a simulated game, each the first word of its fault: the daily simulation's reporter (cmd/simulation-report) titles its issues with it.

@@ -267,7 +267,7 @@ func TestRule601_2e_APerformedCastThatIsIllegalChangesNothing(t *testing.T) {
 func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t), later{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
+	g := mustPerformStart(t, mustCatalog(t), engine.Declining{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 	for _, chosen := range [][]int{{1}, {0}} {
@@ -289,11 +289,11 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 func TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t), later{}, []string{"Hope Charm"}, []string{"Plains", "Grizzly Bears"}, nil)
+	g := mustPerformStart(t, mustCatalog(t), engine.Declining{}, []string{"Hope Charm"}, []string{"Plains", "Grizzly Bears"}, nil)
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 	chooser := &asked{}
 
-	if was := g.SetChooser(chooser); was != engine.Chooser(later{}) {
+	if was := g.SetChooser(chooser); was != engine.Chooser(engine.Declining{}) {
 		t.Errorf("SetChooser returned %v, want the chooser replaced", was)
 	}
 	if err := g.Answer([]int{1}); err != nil {
@@ -316,13 +316,13 @@ func TestAClonesChooserIsItsOwn(t *testing.T) {
 	t.Parallel()
 
 	g := mustPerformStart(t, mustCatalog(t), &asked{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
-	of := g.SetChooser(later{})
+	of := g.SetChooser(engine.Declining{})
 	clone := g.Clone()
 
-	if was := clone.SetChooser(of); was != engine.Chooser(later{}) {
+	if was := clone.SetChooser(of); was != engine.Chooser(engine.Declining{}) {
 		t.Errorf("the clone's chooser was %v, want the game's", was)
 	}
-	if was := g.SetChooser(of); was != engine.Chooser(later{}) {
+	if was := g.SetChooser(of); was != engine.Chooser(engine.Declining{}) {
 		t.Errorf("after the clone's was set, the game's chooser is %v, want its own", was)
 	}
 }
@@ -331,7 +331,7 @@ func TestAClonesChooserIsItsOwn(t *testing.T) {
 func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 	t.Parallel()
 
-	g := mustPerformStart(t, mustCatalog(t), later{}, []string{"Rout"}, slices.Concat(slices.Repeat([]string{"Plains"}, 4), slices.Repeat([]string{"Island"}, 3)), nil)
+	g := mustPerformStart(t, mustCatalog(t), engine.Declining{}, []string{"Rout"}, slices.Concat(slices.Repeat([]string{"Plains"}, 4), slices.Repeat([]string{"Island"}, 3)), nil)
 	cast := mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0], func(a engine.Action) bool { return len(a.Optional) == 1 })
 
 	mustPerform(t, g, cast)
@@ -749,7 +749,7 @@ type asked struct {
 	pick    func(v engine.PlayerView, c choices.Choice) []int
 }
 
-func (a *asked) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (a *asked) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	a.choices = append(a.choices, c)
 	if a.pick != nil {
 		if chosen = a.pick(v, c); chosen != nil {
@@ -804,11 +804,6 @@ func mustPerform(t *testing.T, g *engine.Game, a engine.Action) {
 		t.Fatalf("Perform(0, %+v) returned unexpected error: %v", a, err)
 	}
 }
-
-// later is a Chooser that makes no choice at once.
-type later struct{}
-
-func (later) Choose(engine.PlayerView, choices.Choice) ([]int, bool) { return nil, false }
 
 // manaListed describes the mana abilities player 0 is listed, in the order listed.
 func manaListed(g *engine.Game) []string {

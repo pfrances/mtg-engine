@@ -15,7 +15,7 @@ type colorPicker struct {
 	color model.Color
 }
 
-func (p colorPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (p colorPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	for i, o := range c.Options {
 		if o.Kind == choices.OptionKindColor && o.Color == p.color {
 			return []int{i}, true

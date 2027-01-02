@@ -40,7 +40,7 @@ func TestRule402_3_AViewDoesntNameTheCardDrawnInTheCausesOfATrigger(t *testing.T
 
 	s := discardStart("Careful Study", nil, []string{"Forest", "Forest"}, nil, nil)
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Niv-Mizzet, the Firemind"})
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, s)
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, s)
 	drawn := func(causes []model.Event) model.ObjectID {
 		if len(causes) == 1 {
 			if d, ok := causes[0].(model.Drawn); ok {

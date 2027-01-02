@@ -12,7 +12,7 @@ import (
 // lastCard is [engine.DefaultChooser], which casts the last of the cards it may cast rather than the first.
 type lastCard struct{ engine.DefaultChooser }
 
-func (l lastCard) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (l lastCard) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == choices.OptionKindObject {
 		return []int{len(c.Options) - 1}, true
 	}
@@ -26,7 +26,7 @@ type offering struct {
 	offered *[]string
 }
 
-func (o offering) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (o offering) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == choices.OptionKindObject && *o.offered == nil {
 		for _, option := range c.Options {
 			card, _ := v.Object(option.Object)

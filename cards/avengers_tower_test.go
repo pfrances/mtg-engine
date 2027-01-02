@@ -111,7 +111,7 @@ func TestAvengersTowerPutsAHeroOfTheTopThreeIntoHand(t *testing.T) {
 // orderingTheBottomFromTheSecond puts cards on the bottom of a library in the order offered, but the first one last, and makes every other choice as its decliner does.
 type orderingTheBottomFromTheSecond struct{ decliner }
 
-func (o orderingTheBottomFromTheSecond) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (o orderingTheBottomFromTheSecond) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	if c.Purpose.Action != model.ActionPutOnBottom {
 		return o.decliner.Choose(v, c)
 	}

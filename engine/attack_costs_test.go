@@ -234,7 +234,7 @@ func TestRule508_1i_TheDeclarationWaitsForTheManaAbilities(t *testing.T) {
 	t.Parallel()
 
 	battlefield := append([]engine.Permanent{{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda")}, forests(2)...)
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(model.StepPrecombatMain, battlefield...))
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, startAt(model.StepPrecombatMain, battlefield...))
 	mustReachDeclareAttackers(t, g)
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
@@ -352,7 +352,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			asked := 0
 			var cfg engine.Config
 			if waits {
-				cfg.Chooser = waiter{}
+				cfg.Chooser = engine.Declining{}
 			} else {
 				cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 					if c.Purpose.Action != model.ActionActivateMana {

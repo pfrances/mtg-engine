@@ -15,14 +15,23 @@ import (
 type Chooser interface {
 	// Choose returns the options chosen, by index among those of the choice.
 	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead, keeps it as its fault ([Game.Fault]) and tells of it if the game checks its choices ([Checks.Choices]).
-	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Question].
+	// When ok is false, the Chooser declines: the choice isn't made, and the game waits for it, see [Game.Question].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
 	// targets of which two are of one opponent where each is that of a different opponent ([choices.Choice.Opponents]),
 	// a shield's split that gives the damage of [choices.Choice.Among] less than LeastAmong,
 	// and creatures that crew whose total power is too low ([choices.Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
-	Choose(v PlayerView, c choices.Choice) (chosen []int, now bool)
+	Choose(v PlayerView, c choices.Choice) (chosen []int, ok bool)
 }
+
+// Declining is the [Chooser] that makes no choice: the game waits for each, except where it can't, in a game that keeps nothing to go on from ([Config.Unreplayable]) or that is over (104.1),
+// where the choice is made as [DefaultChooser] would.
+type Declining struct{}
+
+var _ Chooser = Declining{}
+
+// Choose declines.
+func (Declining) Choose(PlayerView, choices.Choice) (chosen []int, ok bool) { return nil, false }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
 type DefaultChooser struct{}
@@ -33,7 +42,7 @@ var _ Chooser = DefaultChooser{}
 // no card to put on the bottom or into the graveyard when scrying, surveilling or exploring, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
 // when searching or beginning the game with cards on the battlefield, as many cards as it may; when tapping creatures for a total power, the first of a positive one until they reach it; and otherwise the first options, one if it may, or else as few as it must.
-func (d DefaultChooser) Choose(v PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (d DefaultChooser) Choose(v PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
 		return d.proliferate(v, c), true

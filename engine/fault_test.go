@@ -13,7 +13,7 @@ import (
 // faultingPlayers answers illegally the choices of player 0, and leaves player 1's for later.
 type faultingPlayers struct{}
 
-func (faultingPlayers) Choose(_ engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+func (faultingPlayers) Choose(_ engine.PlayerView, c choices.Choice) (chosen []int, ok bool) {
 	return []int{-1}, c.Player == 0
 }
 

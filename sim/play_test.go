@@ -170,7 +170,7 @@ func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 	}
 	s := agentStart(model.StepEnd, owned(1, "Shrine of Greetings")...)
 	g := agentGameOf(t, catalog, s)
-	g.SetChooser(waitingChooser{})
+	g.SetChooser(engine.Declining{})
 
 	var stats sim.Stats
 	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn}, &stats); err != nil {
@@ -185,7 +185,7 @@ func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 // illegalChooser answers every choice with an option there is none of.
 type illegalChooser struct{}
 
-func (illegalChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
+func (illegalChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, ok bool) {
 	return []int{-1}, true
 }
 
@@ -214,11 +214,4 @@ func TestPlayReturnsAChoosersIllegalAnswer(t *testing.T) {
 			}
 		})
 	}
-}
-
-// waitingChooser makes no choice at once: the game waits for each.
-type waitingChooser struct{}
-
-func (waitingChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
-	return nil, false
 }

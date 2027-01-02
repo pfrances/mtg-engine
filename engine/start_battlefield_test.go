@@ -289,7 +289,7 @@ func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 	t.Parallel()
 
 	jin := engine.Permanent{Card: "Jin-Gitaxias, Core Augur", Owner: 0, EnteredUnder: 0}
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(model.StepEnd, jin, jin))
+	g := mustStartAt(t, engine.Config{Chooser: engine.Declining{}}, startAt(model.StepEnd, jin, jin))
 
 	c, ok := engine.Waiting(g)
 	if !ok || c.Player != 0 {

@@ -108,7 +108,7 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 	t.Parallel()
 
 	library := slices.Repeat([]string{"Island"}, 10)
-	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
+	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: Declining{}}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
@@ -128,11 +128,6 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 		t.Errorf("the game was kept again %d acts ago, want it kept every 100 acts as it was before the choice was answered", got)
 	}
 }
-
-// waitingChooser has the game wait for every choice.
-type waitingChooser struct{}
-
-func (waitingChooser) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // TestCloneSharesNoMemoryWithItsOriginal checks #104: a clone of a game shares no slice, map or pointer with it, field by field and into what they hold,
 // but the memory nothing changes in place, which both reach through the fields sharedByClones names, and what isn't the game's state (outsideTheGame);
@@ -521,7 +516,7 @@ type comparison struct {
 	shared []sharing
 }
 
-func (c *cloningChooser) Choose(v PlayerView, choice choices.Choice) (chosen []int, now bool) {
+func (c *cloningChooser) Choose(v PlayerView, choice choices.Choice) (chosen []int, ok bool) {
 	c.compare(v.g, fmt.Sprintf("choosing for %+v", choice.Purpose))
 	return DefaultChooser{}.Choose(v, choice)
 }
