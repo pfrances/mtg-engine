@@ -148,3 +148,29 @@ func TestRule614_10_SkipStepSkipsThatStepOfThosePlayers(t *testing.T) {
 		})
 	}
 }
+
+// TestRule614_1a_ExileInsteadOfGraveyardAppliesToAMoveIntoAGraveyard checks 614.1a and 113.6b.
+func TestRule614_1a_ExileInsteadOfGraveyardAppliesToAMoveIntoAGraveyard(t *testing.T) {
+	t.Parallel()
+
+	ability := model.ExileInsteadOfGraveyard()
+	r := mustReplacement(t, ability)
+	if ability.Zones != model.EveryZone {
+		t.Errorf("Zones = %v, want every zone", ability.Zones)
+	}
+	for _, tt := range []struct {
+		to      model.Zone
+		applies bool
+	}{
+		{to: model.ZoneGraveyard, applies: true},
+		{to: model.ZoneHand},
+		{to: model.ZoneExile},
+	} {
+		if got := r.Applies(board{}, model.ProposedZoneChange{Object: 1, From: model.ZoneStack, To: tt.to}); got != tt.applies {
+			t.Errorf("Applies() of a move to zone %v = %t, want %t", tt.to, got, tt.applies)
+		}
+	}
+	if got := r.Modify(asking{}, model.ProposedZoneChange{Object: 1, To: model.ZoneGraveyard}).To; got != model.ZoneExile {
+		t.Errorf("To = %v, want exile", got)
+	}
+}
