@@ -241,3 +241,37 @@ func TestRule113_6k_AnAbilityAboutThisCardFunctionsWhereTheEventPutsIt(t *testin
 		})
 	}
 }
+
+// TestRule603_2b_ABeginningOfAbilityTriggersForItsStepOfTheTurnsItNames checks 603.2b: "your end step" and "each opponent's end step" are told apart by whose turn
+// it is, and "the beginning of that combat" is that of the phase an effect added (500.8), none if it added none.
+func TestRule603_2b_ABeginningOfAbilityTriggersForItsStepOfTheTurnsItNames(t *testing.T) {
+	t.Parallel()
+
+	yours := model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(nothing))
+	theirs := model.Whenever(model.BeginningOf(model.AnOpponent(), model.StepEnd), model.Do(nothing))
+	that := model.Whenever(model.BeginningOfCombatPhase(2), model.Do(nothing))
+	none := model.Whenever(model.BeginningOfCombatPhase(0), model.Do(nothing))
+	view := board{players: []model.PlayerID{0, 1}}
+	for _, tt := range []struct {
+		name    string
+		ability model.TriggeredAbility
+		began   model.StepBegan
+		want    int
+	}{
+		{name: "your_end_step", ability: yours, began: model.StepBegan{Step: model.StepEnd, Active: 0}, want: 1},
+		{name: "not_your_turn", ability: yours, began: model.StepBegan{Step: model.StepEnd, Active: 1}},
+		{name: "not_the_step", ability: yours, began: model.StepBegan{Step: model.StepUpkeep, Active: 0}},
+		{name: "an_opponents_end_step", ability: theirs, began: model.StepBegan{Step: model.StepEnd, Active: 1}, want: 1},
+		{name: "that_combat", ability: that, began: model.StepBegan{Step: model.StepBeginningOfCombat, Added: 2}, want: 1},
+		{name: "another_combat", ability: that, began: model.StepBegan{Step: model.StepBeginningOfCombat, Added: 1}},
+		{name: "no_combat_was_added", ability: none, began: model.StepBegan{Step: model.StepBeginningOfCombat}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := len(tt.ability.Triggers(view, model.Batch{Events: []model.Event{tt.began}})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
