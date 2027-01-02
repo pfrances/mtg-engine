@@ -467,3 +467,44 @@ func TestRule603_2_AnEventWordingTriggersForWhatItNamesAndNothingElse(t *testing
 		})
 	}
 }
+
+// duringStep is a board in the step.
+type duringStep struct {
+	board
+
+	step model.Step
+}
+
+func (d duringStep) Step() model.Step { return d.step }
+
+// TestRule603_2_AConditionOnTheStepOrTheStateIsReadAsTheEventHappens checks 603.2: "during the declare attackers step" and "while you have more than 10 life" are
+// parts of the trigger event.
+func TestRule603_2_AConditionOnTheStepOrTheStateIsReadAsTheEventHappens(t *testing.T) {
+	t.Parallel()
+
+	enters := model.Enters(model.This())
+	during := model.Whenever(model.DuringStep(model.StepDeclareAttackers, enters), model.Do(nothing))
+	while := model.Whenever(model.While(func(v model.View) bool { return v.Life(v.You()) > 10 }, enters), model.Do(nothing))
+	for _, tt := range []struct {
+		name    string
+		ability model.TriggeredAbility
+		step    model.Step
+		life    int
+		want    int
+	}{
+		{name: "during_the_step", ability: during, step: model.StepDeclareAttackers, want: 1},
+		{name: "during_another_step", ability: during, step: model.StepDeclareBlockers},
+		{name: "while_the_state_holds", ability: while, life: 11, want: 1},
+		{name: "while_the_state_doesnt_hold", ability: while, life: 10},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			view := duringStep{life: map[model.PlayerID]int{0: tt.life}, step: tt.step}
+			entered := model.EnteredZone{Object: 1, To: model.ZoneBattlefield}
+			if got := len(tt.ability.Triggers(view, model.Batch{Events: []model.Event{entered}})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
