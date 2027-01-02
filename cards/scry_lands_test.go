@@ -27,7 +27,8 @@ func (bottomer) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 func TestScryLandEntersTappedAndScriesOne(t *testing.T) {
 	t.Parallel()
 
-	for _, land := range []string{"Temple of Enlightenment", "Temple of Mystery", "Temple of Plenty", "Temple of Malice"} {
+	for _, land := range []string{"Temple of Enlightenment", "Temple of Mystery", "Temple of Plenty", "Temple of Malice",
+		"Temple of Epiphany", "Temple of Malady", "Temple of Silence", "Temple of Triumph"} {
 		t.Run(land, func(t *testing.T) {
 			t.Parallel()
 

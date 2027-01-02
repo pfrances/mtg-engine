@@ -19,7 +19,27 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Abundant Countryside": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Academy Ruins": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Acidic Slime": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -110,6 +130,16 @@
 		"vintage": "legal"
 	},
 	"Akroma, Angel of Fury": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Alchemist's Refuge": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -233,6 +263,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ancient Ziggurat": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -509,6 +549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ash Barrens": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Assassin's Trophy": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -709,6 +759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bane of Progress": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Baron Strucker, HYDRA Overlord": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -869,6 +929,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Big Score": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Biomass Mutation": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Biotransference": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1005,6 +1085,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Blood Artist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -1449,6 +1539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cathartic Reunion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cavalry Master": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1715,6 +1815,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"City of Brass": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2129,6 +2239,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Corpsejack Menace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Corrupted Resolve": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2210,6 +2330,16 @@
 		"vintage": "legal"
 	},
 	"Craw Giant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Creakwood Liege": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -2315,6 +2445,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Curse of the Swine": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2939,6 +3079,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Drumbellower": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dryad Arbor": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3209,6 +3359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Eureka Moment": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Evacuation": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3429,6 +3589,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Faithless Looting": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Falcon and Redwing": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3589,6 +3759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fields of Strife": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Fiery Temper": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3690,6 +3870,16 @@
 		"vintage": "legal"
 	},
 	"Flame On!": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Flamekin Village": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3817,6 +4007,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Forum of Amity": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Foundry Inspector": {
@@ -4379,6 +4579,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Golgari Rot Farm": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Goreclaw, Terror of Qal Sisma": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4407,6 +4617,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Grand Coliseum": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Grand Crescendo": {
@@ -4559,6 +4779,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Gruul Turf": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Guardian Project": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4604,6 +4834,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Hardened Scales": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -4849,6 +5089,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hidden Hideout": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"High Market": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5054,6 +5304,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ignoble Hierarch": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -5819,6 +6079,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lessons from Life": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Lethal Scheme": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6115,6 +6385,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Lorehold Campus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7029,6 +7309,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Necroblossom Snarl": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Necrogen Rotpriest": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7250,6 +7540,16 @@
 		"vintage": "legal"
 	},
 	"Occult Epiphany": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ohran Frostfang": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -7529,6 +7829,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Paradox Gardens": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Parapet Thrasher": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7604,6 +7914,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Persist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -7809,6 +8129,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Prismari Campus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Professional Face-Breaker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7939,6 +8269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Quandrix Campus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Quantum Misalignment": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8029,6 +8369,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rakdos Carnarium": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Rakdos Signet": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8067,6 +8417,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Rapid Hybridization": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Razorlash Transmogrant": {
@@ -8255,6 +8615,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Resculpt": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -8579,6 +8949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sakura-Tribe Elder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sam Kirk, Xenoanthropologist": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8869,6 +9249,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Seize the Spoils": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Selfless Spirit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sephara, Sky's Blade": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9019,6 +9419,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shatter the Sky": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shattered Landscape": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9045,6 +9455,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Sheltered Thicket": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9215,6 +9635,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Silverquill Campus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9479,6 +9909,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spectacle Summit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Spectator Seating": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9509,6 +9949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spire Garden": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spire Golem": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9525,6 +9975,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Spirit Mantle": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -10279,6 +10739,26 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Temple of Epiphany": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Temple of Malady": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Temple of Malice": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10300,6 +10780,26 @@
 		"vintage": "legal"
 	},
 	"Temple of Plenty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Temple of Silence": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Temple of Triumph": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -10829,6 +11329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Titan's Grave": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Titania, Proud Pummeler": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -11049,6 +11559,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Turbulent Fen": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Turbulent Moor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Turbulent Shore": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -11059,7 +11589,37 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Turbulent Springs": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Turbulent Steppe": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Turbulent Wetlands": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Turbulent Wilderness": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -11315,6 +11875,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Undergrowth Stadium": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -11589,6 +12159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Vibrant Cityscape": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Vic Fontaine, One Night Only": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -11634,6 +12214,16 @@
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Viscera Seer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -11909,6 +12499,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Wickerbough Elder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Wight of Precinct Six": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -11990,6 +12590,16 @@
 		"vintage": "legal"
 	},
 	"Witch's Cottage": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Witherbloom Campus": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -12085,6 +12695,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Yahenni, Undying Partisan": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

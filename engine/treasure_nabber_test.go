@@ -175,25 +175,12 @@ func ensoulArtifact() *model.OracleCard {
 	})
 }
 
-// bloodArtist is Blood Artist: "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life".
-func bloodArtist() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Blood Artist", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Vampire"), Power: 0, Toughness: 1,
-		Abilities: []model.Ability{model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})),
-			model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
-				ctx.LoseLife(1, players...)
-				ctx.GainLife(1, ctx.You())
-			}))},
-	})
-}
-
 // TestRule106_12a_AManaAbilitysCostIsPaidBeforeItsPermanentIsTappedForMana checks 106.12a, 605.3b, 603.3b: an opponent's Treasure that Ensoul Artifact makes a creature dies as the cost of its mana ability is paid,
 // and is tapped for mana once the ability resolves, so Blood Artist triggers before Treasure Nabber. Their controller may order them as they like, and DefaultChooser keeps the order they triggered in.
 func TestRule106_12a_AManaAbilitysCostIsPaidBeforeItsPermanentIsTappedForMana(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 1, nil, ensoulArtifact(), bloodArtist())
+	g := newPlayerGame(t, 1, nil, ensoulArtifact())
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	engine.PutOntoBattlefield(g, 0, "Blood Artist")
 	treasure := engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken())

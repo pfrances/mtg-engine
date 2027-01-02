@@ -23,3 +23,11 @@ func templeOfMystery() *model.OracleCard { return scryLand("Temple of Mystery", 
 func templeOfPlenty() *model.OracleCard { return scryLand("Temple of Plenty", green, white) }
 
 func templeOfMalice() *model.OracleCard { return scryLand("Temple of Malice", black, red) }
+
+func templeOfEpiphany() *model.OracleCard { return scryLand("Temple of Epiphany", blue, red) }
+
+func templeOfMalady() *model.OracleCard { return scryLand("Temple of Malady", black, green) }
+
+func templeOfSilence() *model.OracleCard { return scryLand("Temple of Silence", white, black) }
+
+func templeOfTriumph() *model.OracleCard { return scryLand("Temple of Triumph", red, white) }

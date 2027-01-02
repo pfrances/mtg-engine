@@ -40,3 +40,15 @@ func turbulentCrater() *model.OracleCard { return turbulentLand("Turbulent Crate
 func turbulentShore() *model.OracleCard { return turbulentLand("Turbulent Shore", white, blue) }
 
 func turbulentWetlands() *model.OracleCard { return turbulentLand("Turbulent Wetlands", blue, black) }
+
+func turbulentFen() *model.OracleCard { return turbulentLand("Turbulent Fen", black, green) }
+
+func turbulentMoor() *model.OracleCard { return turbulentLand("Turbulent Moor", white, black) }
+
+func turbulentSprings() *model.OracleCard { return turbulentLand("Turbulent Springs", blue, red) }
+
+func turbulentSteppe() *model.OracleCard { return turbulentLand("Turbulent Steppe", red, white) }
+
+func turbulentWilderness() *model.OracleCard {
+	return turbulentLand("Turbulent Wilderness", green, blue)
+}

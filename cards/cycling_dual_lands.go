@@ -29,3 +29,5 @@ func coastalPeak() *model.OracleCard { return cyclingDualLand("Coastal Peak", bl
 func fetidPools() *model.OracleCard { return cyclingDualLand("Fetid Pools", blue, black) }
 
 func festeringThicket() *model.OracleCard { return cyclingDualLand("Festering Thicket", black, green) }
+
+func shelteredThicket() *model.OracleCard { return cyclingDualLand("Sheltered Thicket", red, green) }

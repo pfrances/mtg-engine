@@ -36,6 +36,11 @@ func TestTurbulentLandEntersTappedUnlessYourOpponentsControlEightOrMoreLands(t *
 		{name: "Turbulent Crater", first: model.ColorBlack, second: model.ColorRed},
 		{name: "Turbulent Shore", first: model.ColorWhite, second: model.ColorBlue},
 		{name: "Turbulent Wetlands", first: model.ColorBlue, second: model.ColorBlack},
+		{name: "Turbulent Fen", first: model.ColorBlack, second: model.ColorGreen},
+		{name: "Turbulent Moor", first: model.ColorWhite, second: model.ColorBlack},
+		{name: "Turbulent Springs", first: model.ColorBlue, second: model.ColorRed},
+		{name: "Turbulent Steppe", first: model.ColorRed, second: model.ColorWhite},
+		{name: "Turbulent Wilderness", first: model.ColorGreen, second: model.ColorBlue},
 	} {
 		for _, tc := range cases {
 			t.Run(land.name+"/"+tc.name, func(t *testing.T) {

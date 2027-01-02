@@ -8,11 +8,11 @@ import (
 	"mtg-engine/model"
 )
 
-// TestCoastalPeakAndFetidPoolsCycle checks "Cycling {2}" (702.29a).
-func TestCoastalPeakAndFetidPoolsCycle(t *testing.T) {
+// TestCyclingDualLandsCycle checks "Cycling {2}" (702.29a).
+func TestCyclingDualLandsCycle(t *testing.T) {
 	t.Parallel()
 
-	for _, land := range []string{"Coastal Peak", "Fetid Pools"} {
+	for _, land := range []string{"Coastal Peak", "Fetid Pools", "Sheltered Thicket"} {
 		g := mustGameAt(t, engine.Start{
 			Turn: 3, Step: model.StepPrecombatMain,
 			Players:     []engine.PlayerStart{{Life: 20, Hand: []string{land}, Library: engine.NewLibrary("Swamp")}, {Life: 20}},
