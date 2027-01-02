@@ -594,6 +594,7 @@ func All() []*model.OracleCard {
 		lostInSpace(),
 		lotusCobra(),
 		loveSongOfNightAndDay(),
+		loveOnTheBattlefield(),
 		loyalGuardian(),
 		loyalRetainers(),
 		loyalSentry(),

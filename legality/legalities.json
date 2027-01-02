@@ -5859,6 +5859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Love on the Battlefield": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Guardian": {
 		"commander": "legal",
 		"legacy": "legal",

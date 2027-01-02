@@ -41,3 +41,5 @@ func (g *asks) TriggerReflexive(source model.ObjectID, you model.PlayerID, refle
 func (g *asks) CeaseWaitingTriggers() { g.triggers.CeaseWaiting() }
 
 func (g *asks) EndThisTurnAbilities() { g.triggers.EndThisTurnAbilities() }
+
+func (g *asks) EndThisCombatAbilities() { g.triggers.EndThisCombatAbilities() }

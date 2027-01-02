@@ -441,6 +441,8 @@ type Ctx interface {
 	// CreateDelayedTriggerThisTurn creates the delayed triggered ability with the stated duration "this turn" (603.7b): it triggers each time its trigger condition is met
 	// after this resolution, until the cleanup step ends it (514.2).
 	CreateDelayedTriggerThisTurn(a TriggeredAbility)
+	// CreateDelayedTriggerThisCombat is [Ctx.CreateDelayedTriggerThisTurn] for the stated duration "this combat": until the combat phase ends (511.3).
+	CreateDelayedTriggerThisCombat(a TriggeredAbility)
 
 	// BecomeMonarch makes the player the monarch, so the player who was is no longer (726.3).
 	BecomeMonarch(p PlayerID)

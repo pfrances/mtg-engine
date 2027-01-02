@@ -188,7 +188,7 @@ func leftLooksBack(e model.LeftZone) bool {
 	}
 }
 
-// delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, or lasts this turn, with what it was as it was created:
+// delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, or has a stated duration, with what it was as it was created:
 // its source and its controller, the player who controlled what created it as it resolved (603.7d-e). It is not an ability of any object.
 type delayedTriggeredAbility struct {
 	source     model.ObjectID
@@ -198,9 +198,18 @@ type delayedTriggeredAbility struct {
 	turnedOverAtCreation int
 	// place is greater than that of each delayed triggered ability created before it.
 	place int
-	// thisTurn reports whether it has the stated duration "this turn", so that triggering doesn't end it (603.7b).
-	thisTurn bool
+	// lasts is its stated duration (603.7b).
+	lasts duration
 }
+
+// duration is how long a delayed triggered ability lasts: one with a stated duration isn't ended by triggering (603.7b).
+type duration int
+
+const (
+	durationUntilItTriggers duration = iota // it triggers once
+	durationThisTurn                        // until the cleanup step (514.2)
+	durationThisCombat                      // until the combat phase ends (511.3)
+)
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.
 func (d *delayedTriggeredAbility) pending() pendingTrigger {
@@ -216,8 +225,12 @@ func (d *delayedTriggeredAbility) fingerprint(w writer) {
 	w.Num(int(d.source))
 	w.Num(int(d.controller))
 	w.Num(d.turnedOverAtCreation)
-	if d.thisTurn {
+	switch d.lasts {
+	case durationThisTurn:
 		w.Text("thisTurn")
+	case durationThisCombat:
+		w.Text("thisCombat")
+	case durationUntilItTriggers:
 	}
 	w.TriggeredAbility(&d.ability)
 }

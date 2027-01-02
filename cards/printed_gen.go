@@ -594,6 +594,7 @@ func generatedNames() []string {
 		"Lost in Space",
 		"Lotus Cobra",
 		"Love Song of Night and Day",
+		"Love on the Battlefield",
 		"Loyal Guardian",
 		"Loyal Retainers",
 		"Loyal Sentry",
@@ -5689,6 +5690,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures."}, true
+	case "Love on the Battlefield":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Love on the Battlefield",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever you attack with exactly two creatures, those creatures gain first strike until end of turn, then draw a card. Whenever either of those creatures deals combat damage to a player this combat, put a +1/+1 counter on it."}, true
 	case "Loyal Guardian":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Guardian",
@@ -14199,6 +14206,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Read Ahead"},
+		}, true
+	case "Love on the Battlefield":
+		return printed{
+			Name: "Love on the Battlefield", Layout: "normal",
+			Faces:         []string{"Love on the Battlefield"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 		}, true
 	case "Loyal Guardian":
 		return printed{
