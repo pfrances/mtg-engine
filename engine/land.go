@@ -21,17 +21,11 @@ var ErrCantPlayLandNow = special.ErrCantPlayLandNow
 var ErrLandAlreadyPlayed = special.ErrLandAlreadyPlayed
 
 // PlayLand has the player play a land card, which the rules let them play from the zone it is in, as the card itself (305.1, 116.2a)
-// and returns the permanent it becomes. It is [Game.PlayLandAs] with the front face.
+// and returns the permanent it becomes. A card that is a land and another type is played as a land only (305.9).
+// It is [Game.Perform] of the play of the front face, without the [Action] that lists it; [Game.Perform] plays another face the player chooses (712.9).
 func (g *Game) PlayLand(p model.PlayerID, id model.ObjectID) (model.ObjectID, error) {
-	return g.PlayLandAs(p, id, model.FormNormal)
-}
-
-// PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), as the form it has it in ([model.FormNormal] for the front face): the card enters the battlefield with that face up.
-// A card that is a land and another type is played as a land only (305.9).
-// It is [Game.Perform] of the play of a land, without the [Action] that lists it.
-func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) (model.ObjectID, error) {
 	permanent := g.world.Objects.IDs() // the first object that the act makes
-	if err := g.act(playingLand{player: p, card: id, face: face}); err != nil {
+	if err := g.act(performing{player: p, kind: ActionKindPlayLand, object: id}); err != nil {
 		return 0, err
 	}
 	return permanent, nil

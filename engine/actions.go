@@ -35,7 +35,7 @@ const (
 // Action is one thing the player who has priority can do now.
 type Action struct {
 	// Proposal is, for ActionKindCast, how the card is cast: what to pass on in [CastChoices]. For ActionKindPlayLand only its Way.Form is set: the face to play as the land (712.9),
-	// which [Game.PlayLandAs] takes.
+	// which [Game.Perform] plays.
 	spellcast.Proposal
 
 	Kind    ActionKind

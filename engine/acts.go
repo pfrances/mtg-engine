@@ -8,7 +8,6 @@ import (
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/priority"
-	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
@@ -88,19 +87,6 @@ type tappingForMana struct {
 func (a tappingForMana) do(g *Game) error {
 	return g.duringAct(func() error {
 		return paying.TapForMana(&g.world, (*asks)(g), a.player, a.permanent, paying.ManaChoice(a.choice))
-	})
-}
-
-// playingLand is [Game.PlayLandAs].
-type playingLand struct {
-	player model.PlayerID
-	card   model.ObjectID
-	face   model.Form
-}
-
-func (a playingLand) do(g *Game) error {
-	return g.duringAct(func() error {
-		return special.PlayLand(&g.world, (*asks)(g), a.player, a.card, a.face)
 	})
 }
 

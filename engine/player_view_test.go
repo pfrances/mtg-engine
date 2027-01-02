@@ -590,7 +590,7 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 	)
 	leftOut := map[string]string{
 		"ActivateAbility": act, "Choose": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
-		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
+		"PassPriority": act, "Perform": act, "PlayLand": act, "TapForMana": act,
 		"Clone": hidden, "Fingerprint": hidden,
 		"SetChooser": driver, "IsOver": driver, "Winner": driver, "Fault": driver,
 		"ViewOf":   "makes the view",

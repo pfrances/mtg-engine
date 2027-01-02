@@ -12,7 +12,7 @@ import (
 type QuestionKind int
 
 // The kinds of question, each with the methods of [Game] that tell what can be done and do it.
-// With priority, [Game.PassPriority], [Game.CastSpell], [Game.ActivateAbility], [Game.TapForMana], [Game.PlayLand] and [Game.PlayLandAs] do what [Game.Perform] does, with the choices given at once rather than asked.
+// With priority, [Game.PassPriority], [Game.CastSpell], [Game.ActivateAbility], [Game.TapForMana] and [Game.PlayLand] do what [Game.Perform] does, with the choices given at once rather than asked.
 const (
 	QuestionKindPriority  QuestionKind = iota + 1 // act or pass (117.1): [Game.Actions], [Game.Perform], [Game.PassPriority]
 	QuestionKindAttackers                         // declare attackers (508.1): [Game.AttackOptions], [Game.DeclareAttackers]
