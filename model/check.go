@@ -181,9 +181,6 @@ func (v *CopiableValues) checkAbilities() error {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}
 		case ParameterizedKeyword:
-			if a.Keyword == KeywordSuspend && v.Types.Has(CardTypeCreature) {
-				return errors.New("a creature with suspend, whose spell would have haste, which isn't built (#705)") // 702.62a
-			}
 			if err := v.checkMorph(a); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}

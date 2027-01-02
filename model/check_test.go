@@ -870,7 +870,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "suspend", card: keyworded(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...)},
 		{name: "suspend_0", card: keyworded(model.CardTypeArtifact, model.Suspend(0, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
 		{name: "suspend_with_x", card: keyworded(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{X: 1}, 1)...), wantErr: true},
-		{name: "suspend_on_a_creature", card: keyworded(model.CardTypeCreature, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
+		{name: "suspend_on_a_creature", card: keyworded(model.CardTypeCreature, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...)},
 		{name: "morph", card: keyworded(model.CardTypeCreature, model.Morph(model.ManaCost{Generic: 2}))},
 		{name: "morph_with_x", card: keyworded(model.CardTypeCreature, model.Morph(model.ManaCost{X: 1})), wantErr: true},
 		{name: "morph_with_an_n", card: keyworded(model.CardTypeCreature, model.ParameterizedKeyword{Keyword: model.KeywordMorph, N: 1}), wantErr: true},

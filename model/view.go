@@ -9,6 +9,9 @@ type View interface {
 	// SourceBecame returns the object the source became, for an ability that triggered as its source left its zone, if it went to a public zone (400.7e): "another"
 	// leaves it out as it does the source (201.5). 0 otherwise.
 	SourceBecame() ObjectID
+	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
+	// ok is false while id is where it was, and if it went to a hand or a library, and as the layers apply.
+	Became(id ObjectID) (became ObjectID, ok bool)
 	// Object returns the object as it is, or as it last was if it has ceased to exist (608.2h).
 	Object(id ObjectID) Object
 	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
@@ -136,10 +139,6 @@ type Ctx interface {
 
 	// ParameterizedKeywords returns the static keyword abilities with a parameter the object has (702.1), each instance, for "the same is true for landwalk, protection".
 	ParameterizedKeywords(id ObjectID) []ParameterizedKeyword
-
-	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
-	// ok is false while id is where it was, and if it went to a hand or a library.
-	Became(id ObjectID) (became ObjectID, ok bool)
 
 	// The choices, which the player makes as the spell or ability resolves (608.2d), or, for a player who has left the game, another opponent that the controller
 	// of the spell or ability chooses (800.4g), so a choice asked of any player of the game has somebody to make it.

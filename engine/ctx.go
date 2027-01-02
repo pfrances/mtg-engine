@@ -121,6 +121,20 @@ func (v *view) You() model.PlayerID          { return v.you }
 func (v *view) Source() model.ObjectID       { return v.source }
 func (v *view) SourceBecame() model.ObjectID { return v.sourceBecame }
 func (v *view) X() int                       { return v.x }
+
+// Became returns the object id became as it left its zone, if in a public zone (400.7j).
+func (v *view) Became(id model.ObjectID) (model.ObjectID, bool) {
+	if v.over {
+		return 0, false
+	}
+	if v.table != nil && !v.tracking { // the layers aren't told as an object leaves a zone they don't read: what they compute can't read it
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads what an object became as the layers apply, where the game can't tell", v.source))
+		}
+		return 0, false
+	}
+	return v.g.foundAs(id)
+}
 func (v *view) SpellsCast(spells model.ObjectFilter) int {
 	if v.over {
 		return 0
@@ -517,14 +531,6 @@ func (r *resolution) ParameterizedKeywords(id model.ObjectID) []model.Parameteri
 	}
 	c := r.g.characteristics(id)
 	return c.ParameterizedKeywords()
-}
-
-// Became returns the object id became as it left its zone, if in a public zone (400.7j).
-func (r *resolution) Became(id model.ObjectID) (model.ObjectID, bool) {
-	if r.over {
-		return 0, false
-	}
-	return r.g.foundAs(id)
 }
 
 func (r *resolution) Choose(p model.PlayerID, purpose model.Purpose, among []model.ObjectID) (chosen model.ObjectID, ok bool) {
