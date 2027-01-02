@@ -2099,6 +2099,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Council of Reeds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Count on Luck": {
 		"commander": "legal",
 		"legacy": "legal",

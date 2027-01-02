@@ -511,7 +511,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about blocking that allows fewer than one blocker, which is a rule that it can't be blocked") // 509.1b
 		}
 		return checkPermanentScope(r.Scope)
-	case AdditionalTriggerOnEntering, AdditionalTriggerOnAttacking, CantBeSacrificed:
+	case AdditionalTriggerOnEntering, AdditionalTriggerOnAttacking, CantBeSacrificed, LegendRuleDoesntApply:
 		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife,
 		CantLoseGame, CantWinGame, PlayerKeywords, PlayerProtection, SpendMana, KeepUnspentMana, UnspentManaBecomesColorless, CantGetCounters, AdditionalLandPlays,

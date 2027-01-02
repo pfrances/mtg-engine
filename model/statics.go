@@ -248,6 +248,13 @@ type CantBeSacrificed struct{}
 
 func (CantBeSacrificed) isRulesMod() {} // 701.21a, 101.2, 613.11
 
+// LegendRuleDoesntApply is "The 'legend rule' doesn't apply to [the permanents of the Scope]" (704.5j, 101.1): Council of Reeds' "creatures you control".
+// The legend rule neither counts them nor puts them into a graveyard.
+// A static ability's Scope says which permanents, as the text indicates them (611.3a); nil is every permanent.
+type LegendRuleDoesntApply struct{}
+
+func (LegendRuleDoesntApply) isRulesMod() {} // 704.5j, 613.11
+
 // DamageCantBePrevented is "Damage can't be prevented" (615.12), Stomp's "Damage can't be prevented this turn": all damage, its Scope nil.
 // The prevention effects that apply to such damage are applied, and prevent none of it.
 // A rule about the damage of some sources only ("Combat damage that would be dealt by creatures you control can't be prevented") would have them as its Scope,

@@ -218,6 +218,7 @@ func All() []*model.OracleCard {
 		coppercoatVanguard(),
 		corruptedResolve(),
 		cosmicCrucible(),
+		councilOfReeds(),
 		countOnLuck(),
 		counterspell(),
 		courtOfGrace(),

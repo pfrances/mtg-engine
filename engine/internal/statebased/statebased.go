@@ -195,7 +195,8 @@ func playersChoices(w *world.State, g Asks) (commanders, legendRule []model.Obje
 }
 
 // sameNameLegends returns the groups of two or more legendary permanents with the same name that a player controls, in the order their first permanents entered the battlefield,
-// or nil if there is none. It reads the battlefield once and allocates nothing for a battlefield with no such group: state-based actions are checked at every priority (704.3).
+// none if there is none. It reads the battlefield once and allocates nothing for a battlefield with no such group: state-based actions are checked at every priority (704.3).
+// The rules in force, which keep some permanents out of their group ([legendRuleApplying]), are read only where there is a group.
 // An object with no name has the same name as no other object (201.2a).
 func sameNameLegends(w *world.State) []legends {
 	type legend struct {
@@ -233,7 +234,26 @@ func sameNameLegends(w *world.State) []legends {
 			groups = append(groups, legends{controller: seen[i].controller, ids: group})
 		}
 	}
-	return groups
+	if groups == nil {
+		return nil
+	}
+	return legendRuleApplying(w, groups)
+}
+
+// legendRuleApplying returns the groups without the permanents the legend rule doesn't apply to (101.1), and without the groups that leaves fewer than two of.
+func legendRuleApplying(w *world.State, groups []legends) []legends {
+	exempting := rules.InForce[model.LegendRuleDoesntApply](w)
+	if len(exempting) == 0 {
+		return groups
+	}
+	exempt := func(id model.ObjectID) bool {
+		obj := rules.Lazy(w, id)
+		return slices.ContainsFunc(exempting, func(r rules.Rule[model.LegendRuleDoesntApply]) bool { return obj.CoveredBy(r.View, r.Scope) })
+	}
+	for i := range groups {
+		groups[i].ids = slices.DeleteFunc(groups[i].ids, exempt)
+	}
+	return slices.DeleteFunc(groups, func(l legends) bool { return len(l.ids) < 2 })
 }
 
 // commandersToReturn returns each commander of player p put into their graveyard or into exile since the last check of state-based actions

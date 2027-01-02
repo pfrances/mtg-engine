@@ -208,6 +208,7 @@ Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
 Cosmic Crucible
+Council of Reeds
 Count on Luck
 Counterspell
 Court of Grace

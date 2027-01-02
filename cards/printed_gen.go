@@ -218,6 +218,7 @@ func generatedNames() []string {
 		"Coppercoat Vanguard",
 		"Corrupted Resolve",
 		"Cosmic Crucible",
+		"Council of Reeds",
 		"Count on Luck",
 		"Counterspell",
 		"Court of Grace",
@@ -2770,6 +2771,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "At the beginning of your first main phase, add four mana in any combination of colors.\nWhenever you cast a noncreature spell, you may copy it. You may choose new targets for the copy. Do this only once each turn. (A copy of a permanent spell becomes a token.)"}, true
+	case "Council of Reeds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Council of Reeds",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scientist", "Hero"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "The \"legend rule\" doesn't apply to creatures you control.\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of Council of Reeds."}, true
 	case "Count on Luck":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Count on Luck",
@@ -11531,6 +11542,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Cosmic Crucible"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
+	case "Council of Reeds":
+		return printed{
+			Name: "Council of Reeds", Layout: "normal",
+			Faces:         []string{"Council of Reeds"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Count on Luck":
 		return printed{
