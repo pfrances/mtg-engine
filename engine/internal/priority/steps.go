@@ -108,11 +108,12 @@ func beginTurn(w *world.State, g Asks) {
 	g.EndEffectsAt(continuous.TurnBegins(next)) // 611.2a
 }
 
-// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3),
-// or as the step ends because an effect has ended the combat phase (725.2d).
+// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and, as the end of combat step ends (511.3) or as the step ends because
+// an effect has ended the combat phase (725.2d), creatures leave combat and what lasts "this combat" ends.
 func endStep(w *world.State, g Asks, combatPhaseEnded bool) {
 	g.EmptyManaPools()
 	if combatPhaseEnded || w.Turn.Step() == model.StepEndOfCombat {
 		g.EndCombat()
+		g.EndThisCombatAbilities()
 	}
 }

@@ -59,6 +59,7 @@ type Asks interface {
 	combatPhaseEnding
 	turnBasedActions
 	EndEffectsAt(m continuous.Moment) // what lasts until then (500.4, 611.2a)
+	EndThisCombatAbilities()          // the delayed triggered abilities that last "this combat" (603.7b)
 }
 
 // Holder reports the player who has priority; ok is false when nobody does.

@@ -28,6 +28,7 @@ type TargetInstance struct {
 	amount          *count // what is divided among them; nil if nothing is
 	ifGiftPromised  bool   // [IfGiftPromised]
 	other           bool   // [Other]
+	atRandom        bool   // [AtRandom]
 }
 
 // OneTarget is one instance of the word "target" with one target, of the spec.
@@ -161,6 +162,16 @@ func Other[R any](t Targets[R]) Targets[R] {
 // Other reports whether its targets are other than those of the instances before it ([Other]).
 func (t TargetInstance) Other() bool { return t.other }
 
+// AtRandom is "[target something] chosen at random": as the ability is put on the stack, the game chooses the target among the legal ones with its random source,
+// so the same seed gives the same one, and no player chooses it (601.2c, 603.3d). Only the one target of a triggered ability may be said so.
+func AtRandom[R any](t Targets[R]) Targets[R] {
+	t.instance.atRandom = true
+	return t
+}
+
+// AtRandom reports whether its target is chosen at random ([AtRandom]).
+func (t TargetInstance) AtRandom() bool { return t.atRandom }
+
 func several[R any](least, most count, t Targets[R]) Targets[R] {
 	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
 		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects
@@ -192,6 +203,9 @@ func (t TargetInstance) check() error {
 	if t.other && (!t.least.isFixed(0) || t.ForEachOpponent) {
 		// Required "other" targets would need the earlier choices to leave some (601.2c), which the engine doesn't see to yet; no card says them of each opponent.
 		return errors.New("other targets that are required, or for each opponent (#720)")
+	}
+	if t.atRandom && (!t.least.isFixed(1) || !t.most.isFixed(1)) {
+		return errors.New("a number of targets chosen at random other than one (#743)") // no card says it, and the pick is of one
 	}
 	for _, s := range t.AnyOf {
 		if t.ForEachOpponent && (s.Kind != TargetKindCard && s.Kind != TargetKindPermanent || s.Kind != t.AnyOf[0].Kind) {

@@ -4009,6 +4009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Gift of Immortality": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Gift of Perfection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5849,6 +5859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Love on the Battlefield": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Guardian": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7355,6 +7375,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Power Pack": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -10520,6 +10550,16 @@
 		"vintage": "legal"
 	},
 	"Type-03 Borg Vessel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Typhoid Mary, Fractured": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

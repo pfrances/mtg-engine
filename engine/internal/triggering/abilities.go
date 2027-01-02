@@ -216,7 +216,12 @@ func (ta *Abilities) CreateDelayed(w *world.State, g Asks, source model.ObjectID
 
 // CreateDelayedThisTurn is [Abilities.CreateDelayed] for an ability with the stated duration "this turn" (603.7b): it triggers each time, until [Abilities.EndThisTurnAbilities].
 func (ta *Abilities) CreateDelayedThisTurn(w *world.State, g Asks, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
-	ta.createDelayed(w, g, delayedTriggeredAbility{source: source, controller: controller, ability: a, thisTurn: true})
+	ta.createDelayed(w, g, delayedTriggeredAbility{source: source, controller: controller, ability: a, lasts: durationThisTurn})
+}
+
+// CreateDelayedThisCombat is [Abilities.CreateDelayedThisTurn] for the stated duration "this combat", until [Abilities.EndThisCombatAbilities].
+func (ta *Abilities) CreateDelayedThisCombat(w *world.State, g Asks, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
+	ta.createDelayed(w, g, delayedTriggeredAbility{source: source, controller: controller, ability: a, lasts: durationThisCombat})
 }
 
 func (ta *Abilities) createDelayed(w *world.State, g Asks, d delayedTriggeredAbility) {
@@ -249,7 +254,12 @@ func (*Abilities) checkDelayed(w *world.State, g Asks, source model.ObjectID, a 
 
 // EndThisTurnAbilities ends the delayed triggered abilities that last this turn (514.2).
 func (ta *Abilities) EndThisTurnAbilities() {
-	ta.delayed = slices.DeleteFunc(ta.delayed, func(d delayedTriggeredAbility) bool { return d.thisTurn })
+	ta.delayed = slices.DeleteFunc(ta.delayed, func(d delayedTriggeredAbility) bool { return d.lasts == durationThisTurn })
+}
+
+// EndThisCombatAbilities ends the delayed triggered abilities that last this combat, as the combat phase ends (511.3).
+func (ta *Abilities) EndThisCombatAbilities() {
+	ta.delayed = slices.DeleteFunc(ta.delayed, func(d delayedTriggeredAbility) bool { return d.lasts == durationThisCombat })
 }
 
 // checkTriggering tells, if the game checks cards (engine's Checks.Cards), why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
@@ -389,7 +399,7 @@ func (ta *Abilities) triggersOn(w *world.State, g Asks, t pendingTrigger, a mode
 	return found
 }
 
-// triggerDelayed returns the delayed triggered abilities the batch triggers, each at its first triggering only, which it then forgets, but for one that lasts this turn (603.7b).
+// triggerDelayed returns the delayed triggered abilities the batch triggers, each at its first triggering only, which it then forgets, but for one with a stated duration (603.7b).
 func (ta *Abilities) triggerDelayed(w *world.State, g Asks, b *batch) []foundTrigger {
 	var found []foundTrigger
 	remaining := ta.delayed[:0]
@@ -400,7 +410,7 @@ func (ta *Abilities) triggerDelayed(w *world.State, g Asks, b *batch) []foundTri
 		}
 		triggered := ta.triggersOn(w, g, d.pending(), d.ability, model.Batch{Events: b.events})
 		switch {
-		case d.thisTurn: // 603.7b
+		case d.lasts != durationUntilItTriggers: // 603.7b
 			found = append(found, triggered...)
 			remaining = append(remaining, d)
 		case len(triggered) == 0:

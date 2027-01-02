@@ -6,6 +6,7 @@ package targeting
 import (
 	"cmp"
 	"errors"
+	"math/rand/v2"
 	"slices"
 
 	"mtg-engine/engine/choices"
@@ -48,6 +49,7 @@ type Asks interface {
 	SightOf(id model.ObjectID) Sight                      // as the source and controller of a spell or ability on the stack see it
 	TargetingIn(c layers.Characteristics) objects.OnStack // what a spell with the characteristics targets as it is cast
 	Choose(c choices.Choice) []choices.Option             // the driver
+	Random() *rand.Rand                                   // the game's only random source
 }
 
 // Announce returns the modes of the spell the player casts or the ability they activate, as it keeps them, or why they, the targets chosen or the division aren't legal (601.2b-d),
@@ -214,16 +216,18 @@ func playerCanBeTargetedBy(w *world.State, p model.PlayerID, source model.Object
 	return !k.Has(model.KeywordShroud) && (p == you || !k.Has(model.KeywordHexproof))
 }
 
-// AnnounceAsPut has player p choose, as they put the ability on the stack, its modes, their targets and the divisions among them (603.3c-d, 601.2c-d), and gives it those;
-// false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack. Of an ability that chooses a mode not chosen this turn,
+// AnnounceAsPut has player p choose, as they put the ability on the stack, its modes, their targets and the divisions among them (603.3c-d, 601.2c-d), and gives it those.
+// The game chooses instead, with its seeded source, the targets the announcement says are chosen at random and its one mode if that is ([model.Announcement.ModesAtRandom]).
+// It returns false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack. Of an ability that chooses a mode not chosen this turn,
 // those its ability already had chosen can't be, and those chosen now are noted, whether or not it goes on to resolve (700.2b).
 func AnnounceAsPut(w *world.State, g Asks, id model.ObjectID, a model.Announcement, p model.PlayerID) bool {
-	o := optionsFor(w, a, g.SightOf(id), id)
+	v := g.SightOf(id)
+	o := optionsFor(w, a, v, id)
 	if a.NotChosenThisTurn {
 		ability, turn := w.Objects.SourceAbility(id), w.Turn.Number()
 		o.Modes = slices.DeleteFunc(o.Modes, func(m choices.ModeOption) bool { return w.Objects.ModeChosenIn(ability, m.Mode, turn) })
 	}
-	modes, targets, division, ok := ChooseAnnounced(g, id, o, p)
+	modes, targets, division, ok := chooseAnnounced(g, id, o, p, a, a.ModesAtRandom(v.Cards()))
 	if !ok || len(modes) == 0 {
 		return false // 700.2b: of a spell or an activated ability no mode may be chosen, of a triggered one it removes it
 	}
@@ -308,6 +312,12 @@ func legalTargets(w *world.State, instance model.TargetInstance, v Sight, spell 
 // ChooseAnnounced has the player choose, among the options, the modes and targets of the spell or ability they put on the stack, then announce the divisions
 // among the targets (601.2b-d, 603.3c-d), the division being nil if nothing is divided; ok is false if fewer modes can be chosen than required.
 func ChooseAnnounced(g Asks, id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
+	return chooseAnnounced(g, id, o, p, model.Announcement{}, false)
+}
+
+// chooseAnnounced is [ChooseAnnounced] for a triggered ability of the announcement, some of whose choices the game may make at random:
+// the targets the announcement says, and the one mode if oneModeAtRandom.
+func chooseAnnounced(g Asks, id model.ObjectID, o choices.Options, p model.PlayerID, a model.Announcement, oneModeAtRandom bool) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	if !choosing.Announceable(o) {
 		return nil, nil, nil, false
 	}
@@ -319,6 +329,8 @@ func ChooseAnnounced(g Asks, id model.ObjectID, o choices.Options, p model.Playe
 	switch {
 	case len(o.Modes) == 0:
 		chosen = nil // none can be chosen, and none is required
+	case oneModeAtRandom:
+		chosen = []choices.Option{{Number: g.Random().IntN(len(o.Modes))}}
 	case len(o.Modes) > 1 || o.Least != 1 || most != 1:
 		c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
 		for i, m := range o.Modes {
@@ -332,9 +344,13 @@ func ChooseAnnounced(g Asks, id model.ObjectID, o choices.Options, p model.Playe
 	for _, m := range chosen {
 		mode := o.Modes[m.Number]
 		modes = append(modes, mode.Mode)
-		for _, t := range mode.Targets {
+		for i, t := range mode.Targets {
 			t.Candidates = t.Open(targets)
-			targets = append(targets, chooseTargets(g, id, t, mode.Text, p))
+			if mode.Mode < len(a.Modes) && a.Modes[mode.Mode].Targets[i].AtRandom() {
+				targets = append(targets, []model.Target{t.Candidates[g.Random().IntN(len(t.Candidates))]})
+			} else {
+				targets = append(targets, chooseTargets(g, id, t, mode.Text, p))
+			}
 			instances, texts = append(instances, t), append(texts, mode.Text)
 		}
 	}

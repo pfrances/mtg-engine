@@ -112,7 +112,7 @@ func take(w *world.State, g eventbatch.Closing, id, to model.ObjectID) {
 }
 
 // AsItEnters settles what the object about to enter the battlefield enters attached to, which for an Aura is what it will enchant (303.4b): what the move says,
-// as the target of an Aura spell resolving, or else what the player putting it there chooses among what it could enchant on the battlefield as it was before the event,
+// as the target of an Aura spell resolving or an instruction's "attached to", even one of nothing (303.4i), or else what the player putting it there chooses among what it could enchant on the battlefield as it was before the event,
 // without targeting it (303.4f): not a permanent entering with it, which the rulings of Open the Vaults (2020-08-07) say. It reports whether it enters: an Aura with nothing
 // it can enchant stays where it is, or, from the stack, is put into its owner's graveyard instead, which left then says (303.4g, 303.4i). Any other move enters,
 // unattached if it can't be attached to what the move says (301.5e, 303.4h).
@@ -130,7 +130,7 @@ func AsItEnters(w *world.State, g Asks, m *objects.ZoneChange) (left model.LeftZ
 		}
 		return model.LeftZone{}, true
 	}
-	if m.AttachTo == 0 {
+	if m.AttachTo == 0 && !m.AttachSaid {
 		var can []model.ObjectID
 		for _, to := range replacement.BeforeEvent(w).Battlefield { // 303.4f: as it was before the event (614.4), so not what enters with it; canBeAttachedIn leaves out what has left
 			if canBeAttachedIn(w, g, m.ID, m.Enters, m.Enters.Controller, to) {

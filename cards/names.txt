@@ -399,6 +399,7 @@ Ghoulcaller Gisa
 Giada, Font of Hope
 Giant Space Amoeba
 Giant Spider
+Gift of Immortality
 Gift of Perfection
 Gigantosaurus
 Gigastorm Titan
@@ -583,6 +584,7 @@ Lord of the Undead
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
+Love on the Battlefield
 Loyal Guardian
 Loyal Retainers
 Loyal Sentry
@@ -734,6 +736,7 @@ Ponder
 Pongify
 Porcelain Legionnaire
 Port Town
+Power Pack
 Praetor's Counsel
 Prairie Stream
 Preordain
@@ -1051,6 +1054,7 @@ Twilight Mire
 Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
+Typhoid Mary, Fractured
 Typhoid Rats
 Tyrant's Familiar
 U.S.S. Defiant, Mirror Migrant

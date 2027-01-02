@@ -409,6 +409,7 @@ func generatedNames() []string {
 		"Giada, Font of Hope",
 		"Giant Space Amoeba",
 		"Giant Spider",
+		"Gift of Immortality",
 		"Gift of Perfection",
 		"Gigantosaurus",
 		"Gigastorm Titan",
@@ -593,6 +594,7 @@ func generatedNames() []string {
 		"Lost in Space",
 		"Lotus Cobra",
 		"Love Song of Night and Day",
+		"Love on the Battlefield",
 		"Loyal Guardian",
 		"Loyal Retainers",
 		"Loyal Sentry",
@@ -744,6 +746,7 @@ func generatedNames() []string {
 		"Pongify",
 		"Porcelain Legionnaire",
 		"Port Town",
+		"Power Pack",
 		"Praetor's Counsel",
 		"Prairie Stream",
 		"Preordain",
@@ -1061,6 +1064,7 @@ func generatedNames() []string {
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
+		"Typhoid Mary, Fractured",
 		"Typhoid Rats",
 		"Tyrant's Familiar",
 		"U.S.S. Defiant, Mirror Migrant",
@@ -4169,6 +4173,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 4,
 		}, Oracle: "Reach (This creature can block creatures with flying.)"}, true
+	case "Gift of Immortality":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Gift of Immortality",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant creature\nWhen enchanted creature dies, return that card to the battlefield under its owner's control. Return this card to the battlefield attached to that creature at the beginning of the next end step."}, true
 	case "Gift of Perfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Gift of Perfection",
@@ -5679,6 +5690,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures."}, true
+	case "Love on the Battlefield":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Love on the Battlefield",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever you attack with exactly two creatures, those creatures gain first strike until end of turn, then draw a card. Whenever either of those creatures deals combat damage to a player this combat, put a +1/+1 counter on it."}, true
 	case "Loyal Guardian":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Guardian",
@@ -6837,6 +6854,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Port Town",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}."}, true
+	case "Power Pack":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Power Pack",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorRed: 1, model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Hero"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Flying, vigilance, trample, haste\nWhenever Power Pack deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. If that spell would be put into your graveyard, exile it instead."}, true
 	case "Praetor's Counsel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Praetor's Counsel",
@@ -9222,6 +9249,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Spacecraft"),
 		}, Oracle: "Artifact spells you cast cost {1} less to cast.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying\nWhenever you cast a spell, create a 1/1 colorless Borg artifact creature token."}, true
+	case "Typhoid Mary, Fractured":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Typhoid Mary, Fractured",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Mutant", "Villain"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever Typhoid Mary attacks, choose one at random. If you discarded a card this turn, you choose one instead.\n• Mary — Create a Treasure token.\n• Typhoid Mary — Draw a card.\n• Bloody Mary — Each opponent loses 2 life and you gain 2 life."}, true
 	case "Typhoid Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Typhoid Rats",
@@ -12820,6 +12857,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach"},
 		}, true
+	case "Gift of Immortality":
+		return printed{
+			Name: "Gift of Immortality", Layout: "normal",
+			Faces:         []string{"Gift of Immortality"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Enchant"},
+		}, true
 	case "Gift of Perfection":
 		return printed{
 			Name: "Gift of Perfection", Layout: "normal",
@@ -14162,6 +14207,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Read Ahead"},
 		}, true
+	case "Love on the Battlefield":
+		return printed{
+			Name: "Love on the Battlefield", Layout: "normal",
+			Faces:         []string{"Love on the Battlefield"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+		}, true
 	case "Loyal Guardian":
 		return printed{
 			Name: "Loyal Guardian", Layout: "normal",
@@ -15241,6 +15293,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Port Town", Layout: "normal",
 			Faces:         []string{"Port Town"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Power Pack":
+		return printed{
+			Name: "Power Pack", Layout: "normal",
+			Faces:         []string{"Power Pack"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed, model.ColorGreen),
+			Keywords:      []string{"Flying", "Vigilance", "Haste", "Trample"},
 		}, true
 	case "Praetor's Counsel":
 		return printed{
@@ -17517,6 +17577,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Station"},
 			PTBox:         &model.PT{Power: 5, Toughness: 5},
+		}, true
+	case "Typhoid Mary, Fractured":
+		return printed{
+			Name: "Typhoid Mary, Fractured", Layout: "normal",
+			Faces:         []string{"Typhoid Mary, Fractured"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Mary", "Typhoid Mary", "Bloody Mary", "Treasure"},
 		}, true
 	case "Typhoid Rats":
 		return printed{

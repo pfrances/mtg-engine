@@ -285,6 +285,9 @@ func (w *writer) announcement(a model.Announcement) {
 	w.flag(a.Modal)
 	w.flag(a.MoreThanOnce)
 	w.flag(a.NotChosenThisTurn)
+	if a.ModesAtRandom(&w.v) {
+		w.text("modes at random")
+	}
 	least, most := a.Number(&w.v)
 	w.num(least)
 	w.num(most)
@@ -299,6 +302,9 @@ func (w *writer) announcement(a model.Announcement) {
 			w.flag(t.ForEachOpponent)
 			if t.Other() {
 				w.text("other")
+			}
+			if t.AtRandom() {
+				w.text("at random")
 			}
 			if t.NeedsGift() {
 				w.text("needs gift")

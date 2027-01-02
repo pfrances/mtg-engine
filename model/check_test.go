@@ -125,6 +125,9 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "up_to_minus_one_target", card: sorcery(named, model.On(model.UpTo(-1, model.TargetOpponent()), onPlayers)), wantErr: true},
 		{name: "up_to_no_target", card: sorcery(named, model.On(model.UpTo(0, model.TargetOpponent()), onPlayers))},
 		{name: "x_targets", card: sorcery(named, model.On(model.Exactly(model.View.X, model.TargetOpponent()), onPlayers))},
+		{name: "target_at_random_of_a_spell", card: sorcery(named, model.On(model.AtRandom(model.TargetOpponent()), onPlayers)), wantErr: true},
+		{name: "target_at_random_of_a_triggered_ability", card: creature(model.Whenever(model.Enters(model.This()), model.On(model.AtRandom(model.TargetOpponent()), onPlayers)))},
+		{name: "two_targets_at_random", card: creature(model.Whenever(model.Enters(model.This()), model.On(model.AtRandom(model.UpTo(2, model.TargetOpponent())), onPlayers))), wantErr: true},
 		{
 			name: "up_to_that_many_targets",
 			card: creature(model.WheneverThat(model.DealCombatDamage(model.A(model.ObjectFilter{}), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
@@ -138,6 +141,10 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "choose_one", card: sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell)))},
 		{name: "choose_three_of_two", card: sorcery(named, model.Choose(3, 3, model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell))), wantErr: true},
 		{name: "choose_two_to_one", card: sorcery(named, model.Choose(2, 1, model.NewMode("Do nothing.", spell))), wantErr: true},
+		{name: "mode_at_random_of_a_spell", card: sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell)).AtRandomUnless(func(model.View) bool { return false })), wantErr: true},
+		{name: "mode_at_random_of_a_triggered_ability", card: creature(model.Whenever(model.Enters(model.This()), model.ChooseOne(model.NewMode("Do nothing.", spell)).AtRandomUnless(func(model.View) bool { return false })))},
+		{name: "two_modes_at_random", card: creature(model.Whenever(model.Enters(model.This()), model.Choose(1, 2, model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell)).AtRandomUnless(func(model.View) bool { return false }))), wantErr: true},
+		{name: "mode_at_random_of_an_effect_without_modes", card: creature(model.Whenever(model.Enters(model.This()), model.Do(nothing).AtRandomUnless(func(model.View) bool { return false }))), wantErr: true},
 		{name: "choose_none", card: sorcery(named, model.ChooseOne()), wantErr: true},
 		{name: "mode_without_text", card: sorcery(named, model.ChooseOne(model.NewMode("", spell))), wantErr: true},
 		{name: "zero_mode", card: sorcery(named, model.ChooseOne(model.Mode{})), wantErr: true},
