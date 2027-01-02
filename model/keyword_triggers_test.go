@@ -34,3 +34,36 @@ func TestRule702_105a_DethroneSeesThePlayerWithTheMostLife(t *testing.T) {
 		})
 	}
 }
+
+// TestRule506_5_ExaltedTriggersForACreatureOfYoursAttackingAlone checks 702.83a and 506.5: a creature attacks alone if no other creature is declared as an attacker.
+func TestRule506_5_ExaltedTriggersForACreatureOfYoursAttackingAlone(t *testing.T) {
+	t.Parallel()
+
+	creature := model.NewTypeSet(model.CardTypeCreature)
+	view := board{objects: map[model.ObjectID]model.Object{
+		2: {Types: creature, Controller: 0},
+		3: {Types: creature, Controller: 0},
+		4: {Types: creature, Controller: 1},
+	}}
+	for _, tt := range []struct {
+		name      string
+		attackers []model.ObjectID
+		want      int
+	}{
+		{name: "alone", attackers: []model.ObjectID{2}, want: 1},
+		{name: "with_another", attackers: []model.ObjectID{2, 3}},
+		{name: "an_opponents_creature", attackers: []model.ObjectID{4}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var events []model.Event
+			for _, id := range tt.attackers {
+				events = append(events, model.AttackerDeclared{Attacker: id, Attacked: model.RecipientPlayer(1)})
+			}
+			if got := len(model.Exalted().Triggers(view, model.Batch{Events: events})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
