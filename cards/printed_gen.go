@@ -464,6 +464,7 @@ func generatedNames() []string {
 		"Hedron Archive",
 		"Hellkite Charger",
 		"Helm of the Host",
+		"Helmut Zemo, Mastermind",
 		"Herald of Eternal Dawn",
 		"Herald of War",
 		"Herald's Horn",
@@ -4600,6 +4601,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Equipment"),
 		}, Oracle: "At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary. That token gains haste.\nEquip {5}"}, true
+	case "Helmut Zemo, Mastermind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Helmut Zemo, Mastermind",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble", "Villain"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Whenever Helmut Zemo attacks, you may cast target instant or sorcery card with mana value less than or equal to his power from your graveyard. If that spell would be put into your graveyard, exile it instead. If you cast a spell this way, put a +1/+1 counter on Helmut Zemo."}, true
 	case "Herald of Eternal Dawn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Herald of Eternal Dawn",
@@ -13196,6 +13207,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Helm of the Host"},
 			ManaValue: 4,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Helmut Zemo, Mastermind":
+		return printed{
+			Name: "Helmut Zemo, Mastermind", Layout: "normal",
+			Faces:         []string{"Helmut Zemo, Mastermind"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Herald of Eternal Dawn":
 		return printed{

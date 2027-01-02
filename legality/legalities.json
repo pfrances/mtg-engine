@@ -4559,6 +4559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Helmut Zemo, Mastermind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Herald of Eternal Dawn": {
 		"commander": "legal",
 		"legacy": "legal",

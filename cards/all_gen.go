@@ -464,6 +464,7 @@ func All() []*model.OracleCard {
 		hedronArchive(),
 		hellkiteCharger(),
 		helmOfTheHost(),
+		helmutZemoMastermind(),
 		heraldOfEternalDawn(),
 		heraldOfWar(),
 		heraldsHorn(),
