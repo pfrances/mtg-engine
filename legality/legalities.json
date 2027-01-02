@@ -4699,6 +4699,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Heroic Sacrifice": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hill Giant": {
 		"commander": "legal",
 		"legacy": "legal",

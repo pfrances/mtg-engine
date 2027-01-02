@@ -90,6 +90,8 @@ type Process[E model.Proposed] struct {
 	// Entering returns the permanent the event is about as it would exist on the battlefield (614.12), which the effects read it as, as it isn't there yet;
 	// nil for an event about no such permanent.
 	Entering func(e E) *layers.Row
+	// redirects is what the effects are collected from again once one has changed what the event affects ([Process.Redirectable]); nil for an event none can.
+	redirects eventReading
 	// Prevented are the prevention effects with an additional effect (615.5) that have applied to the event, in the order they did.
 	Prevented []Prevented[E]
 	// entersUnder is the player who would control the affected object, a permanent that isn't on the battlefield yet, if isEntering ([Process.EntersUnder]).
@@ -316,6 +318,7 @@ func (r *Process[E]) modify(w replacingReading, g Asks, i, most int) {
 		}
 	}
 	if r.Effects[i].Replacement.Kind != model.ReplacementKindCopy {
+		r.redirected(before) // only an effect that is no copy effect changes what the event affects
 		return
 	}
 	if own, ok := r.Recollect(r.Event); ok {

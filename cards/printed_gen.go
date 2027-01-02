@@ -478,6 +478,7 @@ func generatedNames() []string {
 		"Hero's Blade",
 		"Heroic Intervention",
 		"Heroic Return",
+		"Heroic Sacrifice",
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
@@ -4730,6 +4731,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "This spell costs {2} less to cast if a creature is attacking you.\nReturn target creature card from your graveyard to the battlefield. If a Hero enters this way, it enters with two additional +1/+1 counters on it."}, true
+	case "Heroic Sacrifice":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heroic Sacrifice",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead (if it's still on the battlefield). When that creature dies this turn, put its counters on up to one target creature you control and draw a card."}, true
 	case "Hill Giant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hill Giant",
@@ -13496,6 +13503,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Heroic Return", Layout: "normal",
 			Faces:         []string{"Heroic Return"},
 			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Heroic Sacrifice":
+		return printed{
+			Name: "Heroic Sacrifice", Layout: "normal",
+			Faces:         []string{"Heroic Sacrifice"},
+			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Hill Giant":

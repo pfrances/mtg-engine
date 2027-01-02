@@ -206,6 +206,7 @@ func cantBePrevented(w *world.State) bool {
 func replacingDamage(w *world.State, d model.ProposedDamage, unpreventable bool) replacement.Process[model.ProposedDamage] {
 	r := replacement.NewProcess(d, replacement.For(w, d))
 	r.Happens = isDealt
+	r.Redirectable(w)
 	if unpreventable {
 		r.Prevent = preventsNothing
 	} else {

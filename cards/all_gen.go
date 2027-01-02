@@ -478,6 +478,7 @@ func All() []*model.OracleCard {
 		herosBlade(),
 		heroicIntervention(),
 		heroicReturn(),
+		heroicSacrifice(),
 		hillGiant(),
 		hinterlandHarbor(),
 		historyOfBenalia(),
