@@ -52,3 +52,29 @@ func TestRule614_1c_EntersTappedUnlessCountsForThePlayerItEntersUnder(t *testing
 		})
 	}
 }
+
+// TestRule614_1c_EntersWithCountersAddsToThoseItAlreadyEntersWith checks 614.1c and 702.33d: the counters are added to the move's, as many as the card says.
+func TestRule614_1c_EntersWithCountersAddsToThoseItAlreadyEntersWith(t *testing.T) {
+	t.Parallel()
+
+	const kind = model.CounterKindPlusOnePlusOne
+	view := asking{objects: map[model.ObjectID]model.Object{1: {OptionalPaid: model.OptionalPaid{Kicked: 2}}}, x: 4}
+	for _, tt := range []struct {
+		name    string
+		ability model.Static
+		want    int
+	}{
+		{name: "a_number", ability: model.EntersWithCounters("text", kind, 3), want: 4},
+		{name: "x", ability: model.EntersWithXCounters("text", kind), want: 5},
+		{name: "one_for_each_kick", ability: model.EntersWithKickerCounters("text", kind), want: 3},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			move := model.ProposedZoneChange{Object: 1, To: model.ZoneBattlefield, Counters: model.Counters{}.With(kind, 1)}
+			if got := mustReplacement(t, tt.ability).Modify(view, move).Counters.Of(kind); got != tt.want {
+				t.Errorf("counters = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}

@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"fmt"
 	"slices"
 
 	"mtg-engine/model"
@@ -59,3 +60,39 @@ func (b board) Permanents(f model.ObjectFilter) []model.ObjectID {
 	}
 	return ids
 }
+
+// asking is the board as a replacement effect modifies an event: the player it asks to pay life or reveal a card does if pays is set, chooses the next of chosen,
+// and each question is recorded.
+type asking struct {
+	board
+
+	x      int
+	pays   bool
+	chosen []model.ObjectID
+	asked  *[]string
+}
+
+func (r asking) X() int { return r.x }
+
+func (r asking) MayPayLife(p model.PlayerID, n int) bool {
+	*r.asked = append(*r.asked, fmt.Sprintf("player %d may pay %d life", p, n))
+	return r.pays
+}
+
+func (r asking) MayReveal(p model.PlayerID, _ model.ObjectFilter) bool {
+	*r.asked = append(*r.asked, fmt.Sprintf("player %d may reveal", p))
+	return r.pays
+}
+func (r asking) MayChooseObject(p model.PlayerID, _ model.Purpose, among model.Matching) (model.ObjectID, bool) {
+	*r.asked = append(*r.asked, fmt.Sprintf("player %d may choose among zones %v", p, among.Zones))
+	if len(r.chosen) == 0 {
+		return 0, false
+	}
+	return r.chosen[0], true
+}
+
+// No card text tested asks for the choices below.
+
+func (asking) ChooseCreatureType(model.PlayerID) string                  { return "" }
+func (asking) ChooseColor(model.PlayerID) model.Color                    { return 0 }
+func (asking) ChooseOption(model.PlayerID, model.Purpose, ...string) int { return 0 }
