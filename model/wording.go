@@ -499,7 +499,7 @@ func PutsCounters(who Players, kind CounterKind, on Objects) TriggerCondition[Li
 		return k, e, ok
 	}, who, on)
 	if kind == 0 {
-		c = c.failing(errors.New("counters put of no kind"))
+		c = c.failing(errors.New("counters put of no kind (#721)"))
 	}
 	return c
 }

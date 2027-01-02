@@ -10,7 +10,7 @@ func Replicate(cost ManaCost) TriggeredAbility {
 	a := keywordTrigger(KeywordReplicate, Whenever(Cast(You(), This()), copyingTheSpell(0)))
 	a.replicate = cost
 	if !repeatableCost(cost) {
-		return a.failing(errors.New("a replicate cost that has X or a hybrid symbol, or asks no mana"))
+		return a.failing(errors.New("a replicate cost that has X or a hybrid symbol, or asks no mana (#719)"))
 	}
 	return a
 }

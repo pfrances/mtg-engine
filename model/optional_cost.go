@@ -18,15 +18,18 @@ func (v *CopiableValues) checkOptionalCosts() error {
 			continue
 		}
 		repeatable++
-		if o.AsThoughFlash || !repeatableCost(o.Extra) {
-			return errors.New("a cost paid any number of times that allows something, has X or a hybrid symbol, or asks no mana")
+		if o.AsThoughFlash {
+			return errors.New("a cost paid any number of times that allows something")
+		}
+		if !repeatableCost(o.Extra) {
+			return errors.New("a cost paid any number of times that has X or a hybrid symbol, or asks no mana (#719)")
 		}
 	}
 	if gifts > 1 {
-		return errors.New("two gifts, which the record of what was promised can't tell apart")
+		return errors.New("two gifts, which the record of what was promised can't tell apart (#719)")
 	}
 	if repeatable > 1 {
-		return errors.New("two costs paid any number of times, which the record of what was paid can't tell apart") // 702.157b
+		return errors.New("two costs paid any number of times, which the record of what was paid can't tell apart (#719)") // 702.157b
 	}
 	return nil
 }

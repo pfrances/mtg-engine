@@ -66,8 +66,11 @@ func (k ParameterizedKeyword) check() error {
 // checkCosted returns why suspend or morph isn't one the engine plays, if it isn't: suspend with an N above 0 (702.62a), morph with none (702.37a),
 // and a cost without X: "Suspend X—[cost]" (702.62a) and a morph cost with X (702.37f) aren't built.
 func (k ParameterizedKeyword) checkCosted() error {
-	if k.N < 0 || (k.N > 0) != (k.Keyword == KeywordSuspend) || k.From != 0 || k.Quality != nil || k.Cost.X != 0 {
-		return errors.New("a suspend or morph whose N, cost or quality the engine doesn't play")
+	if k.Cost.X != 0 {
+		return errors.New("a suspend or morph with X in its cost (#718)")
+	}
+	if k.N < 0 || (k.N > 0) != (k.Keyword == KeywordSuspend) || k.From != 0 || k.Quality != nil {
+		return errors.New("a suspend or morph whose N or quality the engine doesn't play")
 	}
 	return nil
 }
