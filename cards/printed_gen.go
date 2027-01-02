@@ -904,6 +904,7 @@ func generatedNames() []string {
 		"Sophina, Spearsage Deserter",
 		"Soul-Guide Lantern",
 		"Soulless One",
+		"Spark Double",
 		"Spatial Contortion",
 		"Speaker of the Heavens",
 		"Spectacle Mage",
@@ -8047,6 +8048,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Zombie", "Avatar"),
 		}, Oracle: "Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards."}, true
+	case "Spark Double":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Spark Double",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Illusion"),
+		}, Oracle: "You may have this creature enter as a copy of a creature or planeswalker you control, except it enters with an additional +1/+1 counter on it if it's a creature, it enters with an additional loyalty counter on it if it's a planeswalker, and it isn't legendary."}, true
 	case "Spatial Contortion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Spatial Contortion",
@@ -16433,6 +16441,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Soulless One"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Spark Double":
+		return printed{
+			Name: "Spark Double", Layout: "normal",
+			Faces:         []string{"Spark Double"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Spatial Contortion":
 		return printed{

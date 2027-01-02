@@ -8959,6 +8959,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spark Double": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spatial Contortion": {
 		"commander": "legal",
 		"legacy": "legal",

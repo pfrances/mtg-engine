@@ -361,6 +361,18 @@ type settledZoneChange struct {
 	lasting  *cardtext.Face // the copiable values left to it once the copy it enters with until a point ends (611.2a), nil for none
 }
 
+// withThoseOfCopying returns c with the counters an exception of the copy effect has the permanent enter with besides (707.9e), given its card types as it would
+// exist on the battlefield in the state st.
+func withThoseOfCopying(w *world.State, id model.ObjectID, st layers.ObjectState, as *model.EntersAsCopy, c model.Counters) model.Counters {
+	if as.Counters == nil {
+		return c
+	}
+	for kind, n := range as.Counters(w.CharacteristicsIn(id, st).Types).All() {
+		c = c.With(kind, c.Of(kind)+n)
+	}
+	return c
+}
+
 // settle settles the zone change as the replacement effects have modified it: what an Aura entering enchants (303.4f-g), what a permanent entering as a copy
 // acquires (707.5) and the counters it enters with, through their own replacement effects (614.12, 122.6).
 func settle(w *world.State, g Asks, pm proposedZoneChange) settledZoneChange {
@@ -381,6 +393,7 @@ func settle(w *world.State, g Asks, pm proposedZoneChange) settledZoneChange {
 		m.Enters.Chosen = p.Chosen
 		if p.AsCopy != nil {
 			m.Enters.CopiedFace = replacement.CopiedFace(w, p.AsCopy)
+			p.Counters = withThoseOfCopying(w, id, m.Enters, p.AsCopy, p.Counters)
 			if p.AsCopy.Lasting != nil {
 				lasting = replacement.CopiedFace(w, p.AsCopy.Lasting)
 			}

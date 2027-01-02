@@ -904,6 +904,7 @@ func All() []*model.OracleCard {
 		sophinaSpearsageDeserter(),
 		soulGuideLantern(),
 		soullessOne(),
+		sparkDouble(),
 		spatialContortion(),
 		speakerOfTheHeavens(),
 		spectacleMage(),
