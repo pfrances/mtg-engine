@@ -306,8 +306,8 @@ func TestCardsWriteNoPrintedData(t *testing.T) {
 // abilityWord is an ability word and its dash (207.2c), which begins a paragraph and has no rules meaning.
 var abilityWord = regexp.MustCompile(`^[A-Z][^—.,]{0,40} — `)
 
-// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.23a, 702.25a, 702.35a, 702.45a, 702.62a, 702.75a, 702.85a, 702.91a, 702.92a, 702.105a, 702.116a, 702.121a, 702.124j, 702.130a, 702.157a, 702.174b, 702.176a).
-var triggeredKeywords = []string{"Ward", "Cascade", "Partner with", "Bushido", "Flanking", "Rampage", "Afflict", "Melee", "Madness", "Hideaway", "Squad", "Battle cry", "Suspend", "Living weapon", "Myriad", "Dethrone", "Gift", "Impending"} //nolint:gochecknoglobals // a read-only table of the test
+// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.23a, 702.25a, 702.35a, 702.45a, 702.62a, 702.75a, 702.83a, 702.85a, 702.91a, 702.92a, 702.105a, 702.116a, 702.121a, 702.124j, 702.130a, 702.157a, 702.174b, 702.176a).
+var triggeredKeywords = []string{"Ward", "Cascade", "Partner with", "Bushido", "Flanking", "Rampage", "Afflict", "Melee", "Madness", "Hideaway", "Squad", "Battle cry", "Suspend", "Living weapon", "Myriad", "Dethrone", "Gift", "Impending", "Exalted"} //nolint:gochecknoglobals // a read-only table of the test
 
 // chapterSymbols are the chapter symbols and their dash (715.2a, 715.2c), which begin the paragraph of a chapter ability.
 var chapterSymbols = regexp.MustCompile(`^([IVX]+(?:, [IVX]+)*) — `)

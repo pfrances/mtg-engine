@@ -2,6 +2,7 @@ Abomination, World Ravager
 Abrade
 Abundant Countryside
 Academy Ruins
+Acidic Slime
 Act of Treason
 Adaptive Omnitool
 Adept Watershaper
@@ -73,6 +74,7 @@ Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
+Bane of Progress
 Baron Strucker, HYDRA Overlord
 Barren Moor
 Basilisk Collar
@@ -105,6 +107,7 @@ Blade of Selves
 Blasphemous Act
 Blighted Agent
 Bloated Contaminator
+Blood Artist
 Blood Tyrant
 Blood-Sport Champion
 Bloodbraid Elf
@@ -219,6 +222,7 @@ Contaminant Grafter
 Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
+Corpsejack Menace
 Corrupted Resolve
 Cosmic Crucible
 Council of Reeds
@@ -228,6 +232,7 @@ Court of Grace
 Coveted Jewel
 Crashing Tide
 Craw Giant
+Creakwood Liege
 Crucible of Fire
 Crumbling Necropolis
 Cryptbreaker
@@ -301,6 +306,7 @@ Dreadhorde Invasion
 Dress Down
 Drown in Ichor
 Drowned Catacomb
+Drumbellower
 Dryad Arbor
 Duelist's Heritage
 Dungrove Elder
@@ -476,6 +482,7 @@ Guinan, Ancient Advisor
 H.E.R.B.I.E., Lovable Robot
 Hammer of Nazahn
 Hardened Berserker
+Hardened Scales
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
@@ -522,6 +529,7 @@ Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
 Ichor Wellspring
+Ignoble Hierarch
 Ilysian Caryatid
 Imperial Hullbreachers
 Impulse
@@ -745,6 +753,7 @@ Nykthos Paragon
 Nyxborn Rollicker
 Ob Nixilis, the Ascended
 Occult Epiphany
+Ohran Frostfang
 Okoye, Mighty and Adored
 Omnath, Locus of the Void
 Omniscience
@@ -884,6 +893,7 @@ Rune of Flight
 S.S. Botany Bay
 Sacred Peaks
 Sai, Master Thopterist
+Sakura-Tribe Elder
 Sam Kirk, Xenoanthropologist
 Sandsteppe Citadel
 Sarkhan, Dragon Ascendant
@@ -914,6 +924,7 @@ Seifer, Balamb Rival
 Seismic Assault
 Seize the Day
 Seize the Spoils
+Selfless Spirit
 Sephara, Sky's Blade
 Seraph Sanctuary
 Seraph of the Sword
@@ -985,6 +996,7 @@ Spinerock Knoll
 Spire Garden
 Spire Golem
 Spire of Industry
+Spirit Mantle
 Spit Flame
 Spot, Felis catus
 Sram, Senior Edificer
@@ -1208,6 +1220,7 @@ Villainous Hideout
 Vindicate
 Vineglimmer Snarl
 Viridescent Bog
+Viscera Seer
 Vision, Synthezoid Avenger
 Void Winnower
 Voidwing Hybrid
@@ -1235,6 +1248,7 @@ Whirlwind of Thought
 Whisperer of the Wilds
 Whispersilk Cloak
 White Sun's Twilight
+Wickerbough Elder
 Wight of Precinct Six
 Willie Lumpkin, Postman
 Windborn Muse
@@ -1254,6 +1268,7 @@ Worf, Defiant Commander
 Worf, Son of Mogh
 World at War
 Wrath of God
+Yahenni, Undying Partisan
 Yavimaya Coast
 Yeva, Nature's Herald
 Youthful Knight

@@ -39,6 +39,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Acidic Slime": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Act of Treason": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -749,6 +759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bane of Progress": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Baron Strucker, HYDRA Overlord": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1065,6 +1085,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Blood Artist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2209,6 +2239,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Corpsejack Menace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Corrupted Resolve": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2290,6 +2330,16 @@
 		"vintage": "legal"
 	},
 	"Craw Giant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Creakwood Liege": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -3025,6 +3075,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Drumbellower": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4779,6 +4839,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hardened Scales": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Harmless Offering": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5234,6 +5304,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ignoble Hierarch": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -7469,6 +7549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ohran Frostfang": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Okoye, Mighty and Adored": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8859,6 +8949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sakura-Tribe Elder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sam Kirk, Xenoanthropologist": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9157,6 +9257,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Selfless Spirit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Sephara, Sky's Blade": {
@@ -9865,6 +9975,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Spirit Mantle": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -12099,6 +12219,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Viscera Seer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vision, Synthezoid Avenger": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -12369,6 +12499,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Wickerbough Elder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Wight of Precinct Six": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -12555,6 +12695,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Yahenni, Undying Partisan": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

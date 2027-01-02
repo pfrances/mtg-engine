@@ -48,13 +48,8 @@ func mowuLoyalCompanion() *model.OracleCard {
 func conclaveMentor() *model.OracleCard {
 	return creatureCard(face("Conclave Mentor", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedCounters]{
-				Text: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.",
-				Applies: func(v model.View, e model.ProposedCounters) bool {
-					return e.Object != 0 && e.Counters.Of(model.CounterKindPlusOnePlusOne) > 0 && creatureYouControl().Matches(v, v.Object(e.Object))
-				},
-				Modify: plusOneMore,
-			}}}}},
+			plusOneCountersOnYourCreatures(
+				"If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.", plusOneMore),
 			model.WheneverThat(model.Dies(model.This()), model.DoThat(func(ctx model.Ctx, died model.List[model.LeftZone]) {
 				if left, ok := died.First(); ok {
 					ctx.GainLife(ctx.Object(left.Object).Power, ctx.You()) // its power as it last existed (608.2h)
