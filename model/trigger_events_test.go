@@ -303,3 +303,37 @@ func TestRule603_2_BecomingUntappedDuringYourUntapStepAsksTheStepAndTheTurn(t *t
 		})
 	}
 }
+
+// TestRule603_2_AnAbilityAboutTheNthTimeInATurnCountsOnlyThatOne checks 603.2: the rank an event gives is part of the trigger event.
+func TestRule603_2_AnAbilityAboutTheNthTimeInATurnCountsOnlyThatOne(t *testing.T) {
+	t.Parallel()
+
+	view := board{players: []model.PlayerID{0, 1}}
+	secondDraw := model.Whenever(model.DrawsNthCard(model.You(), 2), model.Do(nothing))
+	firstGain := model.Whenever(model.GainsLifeForTheFirstTime(model.You()), model.Do(nothing))
+	firstAttack := model.Whenever(model.AttacksForTheFirstTime(model.This()), model.Do(nothing))
+	firstTap := model.Whenever(model.BecomesTappedForTheFirstTime(model.This()), model.Do(nothing))
+	for _, tt := range []struct {
+		name    string
+		ability model.TriggeredAbility
+		event   model.Event
+		want    int
+	}{
+		{name: "the_second_card_drawn", ability: secondDraw, event: model.Drawn{Player: 0, Nth: 2}, want: 1},
+		{name: "the_first_card_drawn", ability: secondDraw, event: model.Drawn{Player: 0, Nth: 1}},
+		{name: "the_first_life_gain", ability: firstGain, event: model.GainedLife{Player: 0, Amount: 3, Nth: 1}, want: 1},
+		{name: "a_second_life_gain", ability: firstGain, event: model.GainedLife{Player: 0, Amount: 3, Nth: 2}},
+		{name: "the_first_attack", ability: firstAttack, event: model.AttackerDeclared{Attacker: 1, Attacked: model.RecipientPlayer(1), Nth: 1}, want: 1},
+		{name: "a_second_attack", ability: firstAttack, event: model.AttackerDeclared{Attacker: 1, Attacked: model.RecipientPlayer(1), Nth: 2}},
+		{name: "the_first_tap", ability: firstTap, event: model.Tapped{Object: 1, First: true}, want: 1},
+		{name: "a_second_tap", ability: firstTap, event: model.Tapped{Object: 1}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := len(tt.ability.Triggers(view, model.Batch{Events: []model.Event{tt.event}})); got != tt.want {
+				t.Errorf("triggered %d times, want %d", got, tt.want)
+			}
+		})
+	}
+}
