@@ -60,7 +60,7 @@ func TestTribbleTokenCantBlock(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	blocker := g.Permanents(1)[len(g.Permanents(1))-1]
 	if err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {

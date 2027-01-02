@@ -40,12 +40,12 @@ func TestTimeWarpGivesItsTargetAnExtraTurnAfterThisOne(t *testing.T) {
 			if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(tc.target)}}}); err != nil {
 				t.Fatalf("CastSpell(0, Time Warp) returned unexpected error: %v", err)
 			}
-			passRound(g)
+			passRound(t, g)
 
 			var got []model.PlayerID
 			for _, turn := range []int{4, 5} {
 				for g.Turn() < turn {
-					passRound(g)
+					passRound(t, g)
 				}
 				got = append(got, g.ActivePlayer())
 			}

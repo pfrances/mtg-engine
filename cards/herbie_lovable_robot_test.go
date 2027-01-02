@@ -51,7 +51,7 @@ func TestHerbieSurveilsAtNoOpponentsCombat(t *testing.T) {
 	s := mainPhase([]string{"Opt"}, permanentsNamed(herbie, "Island")...)
 	s.Active = 1
 	g := mustGameChoosingAt(t, surveilingAway{}, s)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastFromHandAndResolve(t, g)
 
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
@@ -69,7 +69,7 @@ func TestHerbieIgnoresAnOpponentsNoncreatureSpell(t *testing.T) {
 	s := mainPhase(nil, with(theirs("Island"), herbie)...)
 	s.Players[1].Hand = []string{"Opt"}
 	g := mustGameChoosingAt(t, surveilingAway{}, s)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustOpponentCastAndResolve(t, g)
 
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)

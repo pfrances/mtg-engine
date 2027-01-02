@@ -125,8 +125,7 @@ func TestRule800_4a_FrostBreathsCreatureReturnsToItsOwnerWhenItsControllerLeaves
 	if !controls(g, 0, giant) {
 		t.Fatalf("Permanents(0) = %q, want Hill Giant under player 0 after Control Magic", permanentNames(g, 0))
 	}
-	engine.SetLife(g, 0, 0)
-	engine.PerformStateBasedActions(g)
+	mustLoseAsTheyPass(t, g, 0)
 	if !controls(g, 1, giant) {
 		t.Fatalf("Permanents(1) = %q, want Hill Giant back under player 1 once player 0 has left the game", permanentNames(g, 1))
 	}

@@ -56,7 +56,7 @@ func TestRule615_1_EerieInterferencePreventsTheDamageCreaturesWouldDealToItsCast
 	castEerieInterference(t, g, 0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: giant, Attacker: bears})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
@@ -85,7 +85,7 @@ func TestRule611_2c_EerieInterferenceCoversTheCreaturesItsCasterControlsAsDamage
 	castEerieInterference(t, g, 0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 0, model.Block{Blocker: giant, Attacker: bears})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 

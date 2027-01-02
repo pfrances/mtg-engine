@@ -30,7 +30,7 @@ func mustPassToOpponentsCombatAfterOpt(t *testing.T, permanents ...engine.Perman
 	s.Active = 1
 	s.Players[0].Library = engine.NewLibrary("Hill Giant", "Island") // Opt draws the Island; a discover would find the Giant
 	g := mustGameAt(t, s)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCast(t, g, "Opt")
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)

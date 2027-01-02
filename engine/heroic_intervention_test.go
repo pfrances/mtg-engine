@@ -22,7 +22,7 @@ func TestRule611_2c_HeroicInterventionGivesTheKeywordsToThePermanentsYouControlW
 
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorColorless)
 	mustCastWithManaInPool(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
-	passAll(g) // Heroic Intervention resolves
+	passAll(t, g) // Heroic Intervention resolves
 	later := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
 	if !engine.HasKeyword(g, bears, model.KeywordHexproof) || !engine.HasKeyword(g, bears, model.KeywordIndestructible) {
@@ -34,7 +34,7 @@ func TestRule611_2c_HeroicInterventionGivesTheKeywordsToThePermanentsYouControlW
 		}
 	}
 
-	passAll(g) // Heartless Act resolves
+	passAll(t, g) // Heartless Act resolves
 	if got, want := permanentNames(g, 0), []string{"Grizzly Bears", "Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) names = %q, want %q: Heartless Act destroyed nothing", got, want)
 	}
@@ -48,7 +48,7 @@ func TestRule611_2c_HeroicInterventionGivesTheKeywordsToPermanentsThatAreNotCrea
 	g := mustNewGameInMainPhase(t)
 	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
 	mustCastWithManaInPool(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if !engine.HasKeyword(g, lantern, model.KeywordHexproof) || !engine.HasKeyword(g, lantern, model.KeywordIndestructible) {
 		t.Errorf("Chromatic Lantern lacks hexproof or indestructible once Heroic Intervention resolved, want both")

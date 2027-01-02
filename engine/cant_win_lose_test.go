@@ -16,7 +16,7 @@ func TestRule101_2_APlayerWhoCantLoseTheGameStaysAtZeroLife(t *testing.T) {
 	engine.SetLife(g, 1, 0)
 	engine.SetLife(g, 2, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if !g.HasLost(2) {
 		t.Errorf("HasLost(2) at 0 life without Platinum Angel = false, want true")
@@ -25,7 +25,7 @@ func TestRule101_2_APlayerWhoCantLoseTheGameStaysAtZeroLife(t *testing.T) {
 		t.Fatalf("HasLost(1) at 0 life with Platinum Angel = true, want false")
 	}
 	engine.PutCounters(g, angel, model.CounterKindMinusOneMinusOne, 4)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if !g.HasLost(1) {
 		t.Errorf("HasLost(1) at 0 life once Platinum Angel died = false, want true")
 	}
@@ -117,6 +117,6 @@ func angelAgainstConvergence(t *testing.T, life ...int) *engine.Game {
 			{Card: "Platinum Angel", Owner: 1, EnteredUnder: 1},
 		},
 	})
-	passRound(g)
+	passRound(t, g)
 	return g
 }

@@ -28,7 +28,7 @@ func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 		if got := g.ActivePlayer(); got != 0 {
 			t.Fatalf("ActivePlayer() during %v = %d, want 0", s, got)
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if got := g.ActivePlayer(); got != 1 {
@@ -51,7 +51,7 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 		if got, ok := engine.PriorityPlayer(g); !ok || got != p {
 			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	if got := g.Step(); got != model.StepDraw {
@@ -70,13 +70,13 @@ func TestRule500_2_AStepDoesntEndAsTheStackBecomesEmpty(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 
-	passAll(g) // Opt resolves
+	passAll(t, g) // Opt resolves
 
 	for p := range model.PlayerID(4) {
 		if got := g.Step(); got != model.StepPrecombatMain {
 			t.Fatalf("Step() before player %d passed = %v, want %v", p, got, model.StepPrecombatMain)
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Errorf("Step() after all passed with the stack empty = %v, want %v", got, model.StepBeginningOfCombat)
@@ -115,10 +115,10 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 			t.Helper()
 
 			// The active player has priority again with three passes made: player 1 acts, then everyone else passes.
-			g.PassPriority() // player 0
+			mustPass(t, g, 0) // player 0
 			mustTapForMana(t, g, 1, engine.PutOntoBattlefield(g, 1, "Forest"))
 			for range 3 {
-				g.PassPriority() // players 1, 2 and 3
+				mustPass(t, g, waitedOn(g)) // players 1, 2 and 3
 			}
 			_, err := g.PlayLand(0, inHand(t, g, 0, "Island"))
 			return err
@@ -130,7 +130,7 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			for range tc.actor {
-				g.PassPriority()
+				mustPass(t, g, waitedOn(g))
 			}
 
 			if err := tc.act(t, g); err != nil {
@@ -142,7 +142,7 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 			}
 			stack := len(g.Stack())
 			for range 3 {
-				g.PassPriority()
+				mustPass(t, g, waitedOn(g))
 			}
 			if got := len(g.Stack()); got != stack {
 				t.Errorf("len(Stack()) after three passes = %d, want %d: the fourth player hasn't passed since the action", got, stack)
@@ -163,7 +163,7 @@ func TestRule117_5_StateBasedActionsThenWaitingTriggersBeforePriority(t *testing
 	g := mustNewGameInMainPhase(t)
 	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	ishaisID := engine.PutOntoBattlefield(g, 3, ishai)
-	g.PassPriority() // player 0
+	mustPass(t, g, 0) // player 0
 	engine.PutInHand(g, 1, "Opt")
 	engine.AddMana(g, 1, model.ColorBlue)
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1) // no check until a player would receive priority
@@ -217,11 +217,11 @@ func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *tes
 	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	mustPassUntil(t, g, 1, model.StepEnd)
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1) // after the last check before cleanup
 
-	g.PassPriority() // the end step ends, and the cleanup step begins
+	mustPass(t, g, 3) // the end step ends, and the cleanup step begins
 
 	if got := g.Step(); got != model.StepCleanup {
 		t.Fatalf("Step() = %v, want %v", got, model.StepCleanup)
@@ -236,7 +236,7 @@ func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *tes
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
 	}
 
-	passAll(g) // the ability resolves
+	passAll(t, g) // the ability resolves
 
 	if got := g.Life(0); got != 41 {
 		t.Errorf("Life(0) = %d, want 41", got)
@@ -245,7 +245,7 @@ func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *tes
 		t.Fatalf("Step() after the ability resolved = %v, want %v", got, model.StepCleanup)
 	}
 
-	passAll(g) // another cleanup step, then the next turn
+	passAll(t, g) // another cleanup step, then the next turn
 
 	if got, want := g.Turn(), 2; got != want {
 		t.Errorf("Turn() = %d, want %d", got, want)
@@ -270,7 +270,7 @@ func TestRule117_1_OnlyThePlayerWithPriorityIsOfferedActions(t *testing.T) {
 		t.Errorf("Actions(1) while player 0 has priority = %+v, want none", got)
 	}
 
-	g.PassPriority() // player 1 has priority in player 0's main phase
+	mustPass(t, g, 0) // player 1 has priority in player 0's main phase
 
 	if got := g.Actions(0); got != nil {
 		t.Errorf("Actions(0) once player 0 has passed = %+v, want none", got)

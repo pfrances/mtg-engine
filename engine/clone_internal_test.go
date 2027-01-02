@@ -72,7 +72,13 @@ func TestGameKeptKeepsNoJournal(t *testing.T) {
 
 	g := mustFingerprintedGame(t)
 	for range 2 * actsKept { // kept again at least once, from a game that kept one already
-		g.PassPriority()
+		if q, _ := g.Question(); q.Kind == QuestionKindAttackers {
+			if err := g.DeclareAttackers(q.Player, nil); err != nil {
+				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", q.Player, err)
+			}
+		} else {
+			mustPass(t, g, q.Player)
+		}
 		g.Clone() // which lends the game kept, so that keeping again keeps another
 	}
 
@@ -91,12 +97,12 @@ func TestCloneKeepsItselfAsOftenAsItsOriginal(t *testing.T) {
 
 	g := mustFingerprintedGame(t)
 	KeepEvery(g, 100)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	clone := g.Clone()
 	kept := clone.driver.journal.kept
 
-	clone.PassPriority()
-	clone.PassPriority()
+	mustPass(t, clone, 1)
+	mustPass(t, clone, 0)
 
 	if got := clone.driver.journal.kept; got != kept {
 		t.Errorf("the clone keeps %p after two acts, want %p, the game it was made with, as it keeps itself every 100 acts", got, kept)
@@ -121,7 +127,7 @@ func TestAGameKeepsItselfAsBeforeOnceAChoiceIsMade(t *testing.T) {
 	}
 
 	for range actsKept {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	if got := len(g.driver.journal.acts); got <= actsKept {
@@ -149,14 +155,14 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	removing.world.Turn.AddExtraTurn(0) // one extra turn is taken next, and one still waits then
 	removing.world.Turn.AddExtraTurn(0)
 	for turn := removing.Turn(); removing.Turn() == turn; {
-		removing.PassPriority()
+		mustPass(t, removing, waitedOn(removing))
 	}
 	chooser.compare(removing, "a turn with an attack is over")
 	smashing := mustCloningGame(t, chooser)
 	mustDivideDamage(t, smashing)
 	chooser.compare(smashing, "a spell that divides its damage is on the stack")
 	for len(smashing.Stack()) > 0 {
-		smashing.PassPriority()
+		mustPass(t, smashing, waitedOn(smashing))
 	}
 	chooser.compare(smashing, "a permanent has been dealt damage this turn")
 	emblem := mustCloningGame(t, chooser)
@@ -282,9 +288,9 @@ func mustHaveAParagonTrigger(t *testing.T, g *Game) {
 	if _, err := g.PlayLand(0, PutInHand(g, 0, "Radiant Fountain")[0]); err != nil {
 		t.Fatalf("PlayLand(Radiant Fountain) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
+	mustPass(t, g, 2)
 }
 
 // mustGetAnEmblem has player 0 activate the −7 of Liliana, the Last Hope, and lets it resolve.
@@ -297,7 +303,7 @@ func mustGetAnEmblem(t *testing.T, g *Game) {
 		t.Fatalf("ActivateAbility(0, Liliana, −7) returned unexpected error: %v", err)
 	}
 	for len(g.Stack()) > 0 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 }
 
@@ -309,13 +315,13 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 	first, second := PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
 	blocks := []model.Block{{Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: first}, {Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: second}}
 	for g.world.Turn.Step() != model.StepDeclareAttackers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: first, Defender: 1}, {Attacker: second, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	for g.world.Turn.Step() != model.StepDeclareBlockers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	for p, ok := DeclaringPlayer(g); ok; p, ok = DeclaringPlayer(g) {
 		declared := blocks
@@ -327,7 +333,7 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 		}
 	}
 	for g.world.Turn.Step() != model.StepPostcombatMain {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 }
 
@@ -337,7 +343,7 @@ func mustRemoveAnAttacker(t *testing.T, g *Game) {
 
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	for g.world.Turn.Step() != model.StepDeclareAttackers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
@@ -361,7 +367,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		}
 		compare(name + " on the stack")
 		for len(g.world.Objects.Stack()) > 0 {
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 		compare(name + " resolved")
 	}
@@ -392,7 +398,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	PutCounters(g, knight, model.CounterKindFlying, 1) // which Brokers Confluence proliferates twice
 
 	for g.world.Turn.Step() != model.StepDeclareAttackers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	compare("declaring attackers")
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1, Planeswalker: walker}, {Attacker: taken, Defender: 1}}); err != nil {
@@ -400,7 +406,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	}
 	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
 	for g.world.Turn.Step() != model.StepDeclareBlockers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	for p, ok := DeclaringPlayer(g); ok; p, ok = DeclaringPlayer(g) {
 		var blocks []model.Block
@@ -413,7 +419,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	}
 	cast("Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]model.Target{{{Object: blocker}}}}, model.ColorWhite, model.ColorBlue, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 	for g.world.Turn.Step() != model.StepPostcombatMain {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 		compare(g.world.Turn.Step().String())
 	}
 	cast("Swords to Plowshares", CastChoices{Targets: [][]model.Target{{{Object: controlled}}}}, model.ColorWhite)
@@ -436,7 +442,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
 	for g.world.Turn.Step() != model.StepPrecombatMain {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	return g
 }

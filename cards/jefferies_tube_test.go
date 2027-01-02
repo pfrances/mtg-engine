@@ -55,12 +55,12 @@ func TestJefferiesTubeMakesACreatureUnblockable(t *testing.T) {
 	g := mustGameAt(t, s)
 
 	mustActivateTube(t, g, 1, mustPermanentNamed(t, g, 0, "Grizzly Bears").ID)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
-	passRound(g) // declare attackers
+	passRound(t, g) // declare attackers
 	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Hill Giant").ID, Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID}})
 	if err == nil {
 		t.Error("DeclareBlockers() returned no error, want one")

@@ -20,7 +20,7 @@ func TestOmnathLocusOfTheVoidMakesUnspentManaColorlessInsteadOfLost(t *testing.T
 	if err := g.TapForMana(0, g.Permanents(0)[1], engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Mountain) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.TapForMana(1, g.Permanents(1)[0], engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(1, Mountain) returned unexpected error: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestOmnathLocusOfTheVoidMakesManaKeptUntilEndOfTurnColorlessAtCleanup(t *te
 		t.Fatalf("player 0's pool on the next turn = %v, want %v", got, want)
 	}
 
-	g.PassPriority()
+	mustPass(t, g, 1)
 	omnath := model.TargetObject(g.Permanents(0)[1])
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{omnath}}}); err != nil {
 		t.Fatalf("CastSpell(0, Terminate) returned unexpected error: %v", err)

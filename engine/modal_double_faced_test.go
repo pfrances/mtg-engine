@@ -48,8 +48,8 @@ func mustNewModalDoubleFacedGame(t *testing.T, own ...*model.OracleCard) *engine
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, cfg, decks)
-	passAll(g) // upkeep
-	passAll(g) // draw
+	passAll(t, g) // upkeep
+	passAll(t, g) // draw
 	return g
 }
 

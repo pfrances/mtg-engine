@@ -59,7 +59,7 @@ func mustArachnogenesisAgainstAnAttack(t *testing.T) (g *engine.Game, attackers 
 	attackers = g.Permanents(1)
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
 	mustDeclareAttackersOf(t, g, 1, model.Attack{Attacker: attackers[0], Defender: 0}, model.Attack{Attacker: attackers[1], Defender: 0, Planeswalker: liliana})
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastAndResolve(t, g, "Arachnogenesis")
 	return g, attackers
 }

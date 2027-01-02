@@ -26,7 +26,7 @@ func cascadeFrom(t *testing.T, chooser engine.Chooser, set func(*engine.Game), l
 		set(g)
 	}
 	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
-	passAll(g) // the cascade trigger is put on the stack above Bloodbraid Elf as player 0 receives priority, and everyone passes it
+	passAll(t, g) // the cascade trigger is put on the stack above Bloodbraid Elf as player 0 receives priority, and everyone passes it
 	return g
 }
 
@@ -118,7 +118,7 @@ func TestRule107_3b_CastWithoutPayingItsManaCostXIsZero(t *testing.T) {
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Walking Ballista"}) {
 		t.Fatalf("Stack() = %q, want Walking Ballista above Bloodbraid Elf", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Walking Ballista"}) {
 		t.Errorf("Graveyard(0) = %q, want Walking Ballista, which entered with no counters", got)
 	}
@@ -164,7 +164,7 @@ func TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 1, lightUp)
 	mustPassToPlayer(t, g, 1)
 	mustCastWith(t, g, 1, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
-	passAll(g) // the cascade trigger resolves
+	passAll(t, g) // the cascade trigger resolves
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
 		t.Fatalf("Stack() = %q, want Light Up the Stage above Bloodbraid Elf", got)
 	}
@@ -430,8 +430,8 @@ func discoverFrom(t *testing.T, chooser engine.Chooser, library ...string) *engi
 	g := mustNewGameInMainPhaseWith(t, chooser)
 	engine.PutOnTopOfLibrary(g, 0, library...)
 	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
-	passAll(g) // the creature spell resolves
-	passAll(g) // the discover trigger goes on the stack and resolves
+	passAll(t, g) // the creature spell resolves
+	passAll(t, g) // the discover trigger goes on the stack and resolves
 	return g
 }
 
@@ -473,8 +473,8 @@ func TestRule701_57b_DiscoverWithoutANonlandCardStillFinishes(t *testing.T) {
 	engine.EmptyLibrary(g, 0)
 	engine.PutOnTopOfLibrary(g, 0, "Island", "Forest")
 	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	if got := bottomOfLibrary(g, 2); !slices.Equal(got, []string{"Forest", "Island"}) {
 		t.Errorf("the library = %q, want the two lands", got)
 	}
@@ -504,11 +504,11 @@ func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
 			}})
 			engine.PutOnTopOfLibrary(g, 0, "Rout")
 			mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
-			passAll(g)
+			passAll(t, g)
 			for range test.mana {
 				engine.AddMana(g, 0, model.ColorColorless)
 			}
-			passAll(g)
+			passAll(t, g)
 			if asked != test.wantAsked {
 				t.Errorf("asked %d choices to cast Rout, want %d", asked, test.wantAsked)
 			}
@@ -539,9 +539,9 @@ func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
 	g := mustNewGameInMainPhaseWith(t, declining)
 	engine.PutOnTopOfLibrary(g, 0, "Rout")
 	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
-	passAll(g)
+	passAll(t, g)
 	addManaToPlayer0(g, model.ColorColorless, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 	if got := names(g, g.Stack()); asked != 2 || !slices.Equal(got, []string{"Rout"}) {
 		t.Fatalf("Stack() = %q after %d choices to cast Rout, want Rout after 2", got, asked)
 	}
@@ -560,7 +560,7 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 	creature := engine.PutOntoBattlefield(g, 1, bears)
 	engine.PutOntoBattlefield(g, 2, bears)
 	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 	var purposes []model.Action
 	for {
 		c, ok := engine.Waiting(g)
@@ -600,7 +600,7 @@ func TestRule603_3_TriggerOfASpellCastDuringAResolutionWaitsForItsEnd(t *testing
 		if slices.Contains(names(g, g.Stack()), lightUp) {
 			break
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 	stack := names(g, g.Stack())
 	if n := len(stack); n < 2 || !slices.Equal(stack[n-2:], []string{lightUp, "Inexorable Tide"}) {
@@ -648,8 +648,8 @@ func TestRule601_2g_OptionalCostIsPaidWithManaAbilities(t *testing.T) {
 	forests := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Forest"), engine.PutOntoBattlefield(g, 0, "Forest")}
 	engine.PutOnTopOfLibrary(g, 0, "Rout")
 	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
 		t.Fatalf("Stack() = %q, want Rout", got)
 	}

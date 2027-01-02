@@ -33,7 +33,7 @@ func cascadeInto(t *testing.T, g *engine.Game, card string) {
 
 	engine.PutOnTopOfLibrary(g, 0, card)
 	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 }
 
 // taxedByThalia puts Thalia, Guardian of Thraben, onto the battlefield under player 1's control: a noncreature spell cast without paying its mana cost then costs {1} (118.9d).
@@ -109,8 +109,8 @@ func TestRule608_2d_AnOptionalCostOfASpellCastAsAnotherResolvesIsOfferedForTreas
 	engine.PutOnTopOfLibrary(g, 0, "Rout")
 	mustCastWith(t, g, 0, "Trumpeting Carnosaur", engine.CastChoices{},
 		model.ColorRed, model.ColorRed, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
-	passAll(g) // Trumpeting Carnosaur resolves
-	passAll(g) // its discover trigger resolves
+	passAll(t, g) // Trumpeting Carnosaur resolves
+	passAll(t, g) // its discover trigger resolves
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
 		t.Fatalf("Stack() = %q, want Rout", got)

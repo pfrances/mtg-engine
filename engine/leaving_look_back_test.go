@@ -17,7 +17,7 @@ func TestRule603_10a_APermanentThatStaysIsControlledAsBeforeAPlayerLeft(t *testi
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after the controller of Extractor Demon left = %q, want none", got)
@@ -36,7 +36,7 @@ func TestRule603_3a_APermanentThatStayedIsControlledAsItIsOnceTheLeaverIsGone(t 
 
 	mustConcede(t, g, 1)
 	engine.MarkDamage(g, bears, 2)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	wantOneAbilityOfPlayer0(t, g, demon)
 }
@@ -51,7 +51,7 @@ func TestRule603_10a_AnAbilityAPermanentOfTheLeaverRemovedIsntThereAsTheirPerman
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after Humility's owner left = %q, want none", got)
@@ -67,7 +67,7 @@ func TestRule603_6c_APermanentThatStaysSeesAPermanentLeaveWithItsOwner(t *testin
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	wantOneAbilityOfPlayer0(t, g, demon)
 }
@@ -85,7 +85,7 @@ func TestRule800_4a_WhatIsExiledAsAPlayerLeavesIsSeenOnceTheirEffectsHaveEnded(t
 	engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	wantOneAbilityOfPlayer0(t, g, demon)
 }
@@ -100,7 +100,7 @@ func TestRule800_4a_APermanentTheLeaverOnlyControlledIsSeenToBeExiledOnce(t *tes
 	engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	wantOneAbilityOfPlayer0(t, g, demon)
 }
@@ -116,7 +116,7 @@ func TestRule704_8_APermanentThatStaysSeesWhatDiesAsAPlayerLosesAsItWasBefore(t 
 	engine.MarkDamage(g, bears, 2)
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after the controller of Extractor Demon lost = %q, want none", got)
@@ -134,7 +134,7 @@ func TestRule704_8_APermanentDestroyedAsAPlayerLosesSeesTheirPermanentsLeaveOnce
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	wantOneAbilityOfPlayer0(t, g, demon)
 }
@@ -149,7 +149,7 @@ func TestRule800_4a_APermanentDestroyedAsAPlayerLosesDoesntSeeWhatIsExiledLater(
 	engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after Extractor Demon was destroyed = %q, want none", got)
@@ -167,7 +167,7 @@ func TestRule800_4a_APermanentThatLeftWithItsOwnerDoesntSeeWhatIsExiledLater(t *
 	engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	stack := g.Stack()
 	if len(stack) != 2 || g.Source(stack[0]) != demon || g.Source(stack[1]) != demon {

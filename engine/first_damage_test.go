@@ -21,7 +21,7 @@ func TestRule603_2c_TheDamageEventSaysWhetherItIsTheFirstAPlayerIsDealtThisTurn(
 
 	for range 2 {
 		castStrike(t, g)
-		passRound(g)
+		passRound(t, g)
 	}
 
 	var first []bool

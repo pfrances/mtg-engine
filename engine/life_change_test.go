@@ -107,7 +107,7 @@ func TestRule119_8_ExsanguinateGainsTheLifeItsOpponentsLost(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			engine.PutOntoBattlefield(g, tc.emperion, "Platinum Emperion")
 			mustCastWith(t, g, 0, "Exsanguinate", engine.CastChoices{X: 3}, model.ColorBlack, model.ColorBlack, model.ColorColorless, model.ColorColorless, model.ColorColorless)
-			passAll(g)
+			passAll(t, g)
 
 			var got []int
 			for p := range model.PlayerID(4) {
@@ -150,7 +150,7 @@ func TestRule119_8_FleshgorgersWardCantBePaidByThePlayerWhoControlsPlatinumEmper
 	fleshgorger := engine.PutOntoBattlefield(g, 0, "Phyrexian Fleshgorger")
 	engine.SetLife(g, 1, 20) // as if they had lost it before Platinum Emperion came
 	engine.PutOntoBattlefield(g, 1, "Platinum Emperion")
-	g.PassPriority() // player 1 receives priority
+	mustPass(t, g, 0) // player 1 receives priority
 	mustSwordsAt(t, g, 1, fleshgorger)
 	resolveStack(t, g)
 

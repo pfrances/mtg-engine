@@ -15,8 +15,8 @@ func TestRule603_9_APlayerConcedingTriggersWhatTriggersOnAPlayerLosing(t *testin
 	tyrant := engine.PutOntoBattlefield(g, 0, "Blood Tyrant")
 
 	mustConcede(t, g, 2)
-	g.PassPriority() // player 0 passes, and the ability goes on the stack before player 1 receives priority
-	passRound(g)
+	mustPass(t, g, 0) // player 0 passes, and the ability goes on the stack before player 1 receives priority
+	passRound(t, g)
 
 	if o, _ := g.Object(tyrant); o.Counters.Of(model.CounterKindPlusOnePlusOne) != 5 {
 		t.Errorf("+1/+1 counters on Blood Tyrant = %d, want 5", o.Counters.Of(model.CounterKindPlusOnePlusOne))
@@ -32,13 +32,13 @@ func TestRule603_9_EachPlayerWhoLosesAsStateBasedActionsTriggersIt(t *testing.T)
 	engine.SetLife(g, 2, 0)
 	engine.SetLife(g, 3, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if got := names(g, g.Stack()); len(got) != 2 {
 		t.Errorf("Stack() after two players lost = %q, want two abilities of Blood Tyrant", got)
 	}
 
-	passRound(g)
-	passRound(g)
+	passRound(t, g)
+	passRound(t, g)
 
 	if o, _ := g.Object(tyrant); o.Counters.Of(model.CounterKindPlusOnePlusOne) != 10 {
 		t.Errorf("+1/+1 counters on Blood Tyrant = %d, want 10", o.Counters.Of(model.CounterKindPlusOnePlusOne))
@@ -53,7 +53,7 @@ func TestRule603_9_APlayerLosingToAnEffectTriggersIt(t *testing.T) {
 	tyrant := engine.PutOntoBattlefield(g, 0, "Blood Tyrant")
 
 	mustOpenDoor(t, g, 2)
-	passRound(g)
+	passRound(t, g)
 
 	if o, _ := g.Object(tyrant); o.Counters.Of(model.CounterKindPlusOnePlusOne) != 5 {
 		t.Errorf("+1/+1 counters on Blood Tyrant = %d, want 5", o.Counters.Of(model.CounterKindPlusOnePlusOne))
@@ -69,7 +69,7 @@ func TestRule603_10f_APlayerLosingTriggersWhatLeavesWithThem(t *testing.T) {
 	tyrant := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Blood Tyrant")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	stack := g.Stack()
 	if len(stack) != 1 || g.Source(stack[0]) != tyrant {
@@ -101,7 +101,7 @@ func TestRule603_10f_APermanentThatStaysIsControlledAsBeforeThePlayerLeft(t *tes
 	underControlMagic(t, g, "Blood Tyrant", 1)
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after the controller of Blood Tyrant lost = %q, want none", got)
@@ -116,7 +116,7 @@ func TestRule603_10f_APlayerLosingAsStateBasedActionsIsLookedBackOn(t *testing.T
 	underControlMagic(t, g, "Blood Tyrant", 1)
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after the controller of Blood Tyrant lost = %q, want none", got)
@@ -133,7 +133,7 @@ func TestRule603_10f_AnAbilityAPermanentOfTheLeaverRemovedDoesntTrigger(t *testi
 	engine.PutOntoBattlefield(g, 1, "Humility")
 
 	mustConcede(t, g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after Humility's owner lost = %q, want none", got)
@@ -150,7 +150,7 @@ func TestRule704_8_APermanentDestroyedAsAPlayerLosesSeesThemLose(t *testing.T) {
 	engine.MarkDamage(g, tyrant, 5)
 	engine.SetLife(g, 2, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	stack := g.Stack()
 	if len(stack) != 1 || g.Source(stack[0]) != tyrant {
@@ -170,7 +170,7 @@ func TestRule603_10f_AnOpponentLosingIsSeenWhileTheyAreStillInTheGame(t *testing
 	spoils := g.Permanents(0)[0]
 
 	mustConcede(t, g, 2)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	stack := g.Stack()
 	if len(stack) != 1 || g.Source(stack[0]) != spoils {

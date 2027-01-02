@@ -75,11 +75,11 @@ func TestNYamiClassMotherShipPutsAnAuraWithNothingToEnchantIntoYourHand(t *testi
 		if len(g.Stack()) > 0 {
 			break
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	mustCast(t, g, "Lightning Bolt", model.TargetObject(giant))
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	mustCast(t, g, "Bedevil", model.TargetObject(ship))
 
 	mustResolveStack(t, g)

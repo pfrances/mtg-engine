@@ -218,7 +218,7 @@ func TestRule611_2b_AForAsLongAsConditionIsReadForThePlayerOfTheEffect(t *testin
 		return len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()})) > 0
 	})
 	engine.Create(g, bears, 1, mine, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
-	passAll(g)
+	passAll(t, g)
 
 	wantPower(t, g, bears, 3, 3, "player 1's Grizzly Bears once the game has settled")
 }
@@ -254,7 +254,7 @@ func TestRule800_4a_AnEffectThatGivesControlOfNothingOutlastsItsPlayer(t *testin
 	mustLose(t, g, 1)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 2})
-	passAll(g)
+	passAll(t, g)
 
 	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, true, want nobody: creatures still can't block", p)

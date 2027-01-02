@@ -47,7 +47,7 @@ func TestRule500_5_UnspentManaARuleKeepsStaysAsStepsAndTurnsEnd(t *testing.T) {
 				}
 			}
 
-			g.PassPriority()
+			mustPass(t, g, 0)
 			if err := g.TapForMana(1, engine.PutOntoBattlefield(g, 1, "Mountain"), engine.ManaChoice{}); err != nil {
 				t.Fatalf("TapForMana(1, Mountain) returned unexpected error: %v", err)
 			}

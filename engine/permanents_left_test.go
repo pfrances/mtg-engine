@@ -62,8 +62,8 @@ func TestRule608_2i_PermanentsThatLeftAreCountedAsEachLastExistedOnTheBattlefiel
 
 	// Whirler Rogue creates 2 Thopter tokens.
 	mustCastWith(t, g, 0, "Whirler Rogue", engine.CastChoices{})
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	var thopter model.ObjectID
 	for _, id := range g.Permanents(0) {
 		if g.Name(id) == "Thopter Token" {
@@ -83,7 +83,7 @@ func TestRule608_2i_PermanentsThatLeftAreCountedAsEachLastExistedOnTheBattlefiel
 	}); err != nil {
 		t.Fatalf("CastSpell(0, Embrace Oblivion) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	engine.PerformStateBasedActions(g) // token ceases to exist in graveyard (704.5d); must NOT be counted again (111.7)
 
 	// Bounce the other Thopter token and exile Leave Watcher.
@@ -95,29 +95,29 @@ func TestRule608_2i_PermanentsThatLeftAreCountedAsEachLastExistedOnTheBattlefiel
 		}
 	}
 	mustCastWith(t, g, 0, "Bounce One", engine.CastChoices{Targets: oneEach(model.TargetObject(thopter2))})
-	passAll(g)
+	passAll(t, g)
 	engine.PerformStateBasedActions(g)
 
 	watcher := permanentNamed(g, 0, "Leave Watcher")
 	mustCastWith(t, g, 0, "Exile One", engine.CastChoices{Targets: oneEach(model.TargetObject(watcher))})
-	passAll(g) // Exile One resolves, Leave Watcher triggers and goes on stack
-	passAll(g) // Leave Watcher trigger resolves
+	passAll(t, g) // Exile One resolves, Leave Watcher triggers and goes on stack
+	passAll(t, g) // Leave Watcher trigger resolves
 	if !triggered {
 		t.Errorf("Leave Watcher's leaves trigger did not already count Leave Watcher in PermanentsLeft")
 	}
 
 	// Turn the stolen Grizzly Bears into a 1/1 blue Frog, then Rout (simultaneous wipe with Glorious Anthem on Hill Giant).
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(stolen))})
-	passAll(g)
+	passAll(t, g)
 	mustCastWith(t, g, 0, "Rout", engine.CastChoices{})
-	passAll(g) // leaves: Whirler Rogue (under 0), Hill Giant (4/4 under 0, Glorious Anthem), stolen Frog (blue Frog under 1)
+	passAll(t, g) // leaves: Whirler Rogue (under 0), Hill Giant (4/4 under 0, Glorious Anthem), stolen Frog (blue Frog under 1)
 
 	// Clone isolation: exiling Glorious Anthem in a clone does not affect the original.
 	clone := g.Clone()
 	engine.ExilePermanent(clone, permanentNamed(clone, 0, "Glorious Anthem"))
 
 	mustCastWith(t, g, 0, "Leave Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	// Left so far in g:
 	// - bears (green Bear, under 0, sacrificed)
 	// - thopter (token, under 0, destroyed)
@@ -134,7 +134,7 @@ func TestRule608_2i_PermanentsThatLeftAreCountedAsEachLastExistedOnTheBattlefiel
 
 	// Clone should see 9 (including the exiled Glorious Anthem).
 	mustCastWith(t, clone, 0, "Leave Probe", engine.CastChoices{})
-	passAll(clone)
+	passAll(t, clone)
 	if total != 9 {
 		t.Errorf("PermanentsLeft in clone after exiling Glorious Anthem = %d, want 9", total)
 	}
@@ -142,7 +142,7 @@ func TestRule608_2i_PermanentsThatLeftAreCountedAsEachLastExistedOnTheBattlefiel
 	// Next turn resets the record.
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	mustCastWith(t, g, 1, "Leave Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if total != 0 {
 		t.Errorf("PermanentsLeft on the next turn = %d, want 0", total)
 	}
@@ -176,12 +176,12 @@ func TestRule702_26d_PhasingOutIsNotLeavingTheBattlefieldAndNorIsAPhasedOutPerma
 		Modes:   []int{1, 1, 1},
 		Targets: [][]model.Target{{model.TargetObject(bears)}, {model.TargetObject(bears)}, {model.TargetObject(bears)}},
 	})
-	passAll(g)
+	passAll(t, g)
 	if onBattlefield(g, 1, "Grizzly Bears") {
 		t.Fatalf("Grizzly Bears is still phased in after Brokers Confluence")
 	}
 	mustCastWith(t, g, 0, "Leave Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if left != 0 {
 		t.Errorf("PermanentsLeft after phasing out = %d, want 0", left)
 	}
@@ -189,7 +189,7 @@ func TestRule702_26d_PhasingOutIsNotLeavingTheBattlefieldAndNorIsAPhasedOutPerma
 	// Player 1 loses: Hill Giant (phased in) leaves the battlefield; Grizzly Bears (phased out) does not (702.26k).
 	mustLose(t, g, 1)
 	mustCastWith(t, g, 0, "Leave Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if left != 1 {
 		t.Errorf("PermanentsLeft after player 1 left with 1 phased-in and 1 phased-out permanent = %d, want 1", left)
 	}
@@ -232,7 +232,7 @@ func TestRule611_3a_AStaticAbilityReadingPermanentsLeftAppliesAtOnce(t *testing.
 
 	bears := permanentNamed(g, 0, "Grizzly Bears")
 	mustCastWith(t, g, 0, "Exile One", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
-	passAll(g)
+	passAll(t, g)
 	if o, _ := g.Object(b); o.Power != 3 {
 		t.Errorf("Leave Booster power after Grizzly Bears left = %d, want 3", o.Power)
 	}

@@ -640,7 +640,7 @@ func TestRule903_3_AFaceDownCommanderIsToldAsOneToWhoMayLookAtItAlone(t *testing
 	}})
 	card = g.Graveyard(0)[0]
 	mustCastWith(t, g, 0, "Test Manifesting", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	manifested := g.Permanents(0)[0]
 
 	for p, told := range map[model.PlayerID]bool{0: true, 1: false} {
@@ -715,7 +715,7 @@ func castKnowing(t *testing.T, g *engine.Game, i int) {
 	t.Helper()
 
 	mustCastWith(t, g, 0, knowingSpell(i), engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 }
 
 // wantSeen reports an error unless each player's view reads the cards as want says, by the player: their names, "" for one they don't see.

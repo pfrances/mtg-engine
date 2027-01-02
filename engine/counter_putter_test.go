@@ -16,8 +16,8 @@ func mustContagionEngineWeakensPlayer1(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustCastWithManaInPool(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
-	passAll(g) // Contagion Engine resolves, and its ability triggers
-	passAll(g) // the ability resolves
+	passAll(t, g) // Contagion Engine resolves, and its ability triggers
+	passAll(t, g) // the ability resolves
 }
 
 // mustVraskasFallPoisonsOpponents has player 0 cast Vraska's Fall, which gives each opponent a poison counter, and resolves it.
@@ -25,7 +25,7 @@ func mustVraskasFallPoisonsOpponents(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
-	passAll(g)
+	passAll(t, g)
 }
 
 // TestRule614_1a_VorinclexDoublesTheCountersItsControllerPutsOnAnOpponentsPermanent checks 614.1a, 122.6a: the player who puts the counters is the controller of the ability
@@ -179,7 +179,7 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfAnOpponentsInfect(t *te
 	elf := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: elf, Attacker: giant})
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
@@ -203,7 +203,7 @@ func TestRule122_6a_EachControllerPutsTheirOwnCountersAllAtOnce(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, vorinclex)
 
 	mustCastWithManaInPool(t, g, 0, "Test Oath")
-	passAll(g)
+	passAll(t, g)
 
 	if got := []int{g.Counters(mine, model.CounterKindPlusOnePlusOne), g.Counters(theirs, model.CounterKindPlusOnePlusOne)}; !slices.Equal(got, []int{0, 2}) {
 		t.Errorf("Counters(Hill Giant, +1/+1), Counters(Grizzly Bears, +1/+1) = %d, want [0 2]", got)

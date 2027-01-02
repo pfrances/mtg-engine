@@ -31,7 +31,7 @@ func TestSilverSurferHasTheTargetCreatureAttackThatPlayerUntilTheEndOfYourNextTu
 			}
 			continue
 		}
-		passRound(g)
+		passRound(t, g)
 	}
 
 	mustReachDeclareAttackersOfTurn(t, g, 6) // player 2's
@@ -71,7 +71,7 @@ func mustReachDeclareAttackersOfTurn(t *testing.T, g *engine.Game, turn int) {
 				t.Fatalf("DeclareBlockers(%d, nothing) returned unexpected error: %v", q.Player, err)
 			}
 		default:
-			passRound(g)
+			passRound(t, g)
 		}
 	}
 	t.Fatalf("Turn(), Step() = %d, %v after 200 moves, want the declare attackers step of turn %d", g.Turn(), g.Step(), turn)

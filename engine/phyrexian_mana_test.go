@@ -798,7 +798,7 @@ func TestRule601_2b_ChoicesOfEarlierActsSurviveARefusedChoice(t *testing.T) {
 	engine.SetLife(g, 0, 5)
 
 	castLegionnaireWithLife(t, g, first)
-	passAll(g) // it resolves
+	passAll(t, g) // it resolves
 	castDismemberRefusedForLife(t, g, dismember, bears)
 	castLegionnaireWithLife(t, g, second)
 

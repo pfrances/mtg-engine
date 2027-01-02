@@ -171,7 +171,7 @@ func TestLieutenantNyotaUhuraCastsTheHalfOfASplitCardThatCanBeCast(t *testing.T)
 	if err := activateUhura(t, g, 1); err != nil {
 		t.Fatalf("ActivateAbility(Uhura) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(uhura)}}}); err != nil {
 		t.Fatalf("CastSpell(Path to Exile) returned unexpected error: %v", err)
 	}

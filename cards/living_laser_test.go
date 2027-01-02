@@ -67,7 +67,7 @@ func TestLivingLaserCountsNeitherAnOpponentsDiscardsNorThoseOfAnotherTurn(t *tes
 	}
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 5, model.StepPrecombatMain)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.ActivateAbility(1, g.Hand(1)[0], 2, engine.CastChoices{}); err != nil { // cycling, on player 0's turn
 		t.Fatalf("ActivateAbility(1, Barren Moor) returned unexpected error: %v", err)
 	}

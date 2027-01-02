@@ -75,7 +75,7 @@ func TestUndeadButlerThatLeftTheGraveyardReturnsNothing(t *testing.T) {
 	reaper := mustPermanentNamed(t, g, 0, "Cemetery Reaper").ID
 
 	mustCast(t, g, "Go for the Throat", model.TargetObject(mustPermanentNamed(t, g, 0, "Undead Butler").ID))
-	passRound(g) // the Butler dies, and its ability waits on the stack
+	passRound(t, g) // the Butler dies, and its ability waits on the stack
 	if err := g.ActivateAbility(0, reaper, 1, targetingObject(mustCardIn(t, g, 0, "Undead Butler"))); err != nil {
 		t.Fatalf("ActivateAbility(Cemetery Reaper) returned unexpected error: %v", err)
 	}

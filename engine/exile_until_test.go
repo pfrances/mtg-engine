@@ -25,13 +25,13 @@ func TestRule610_3_ACardExiledFromAGraveyardReturnsToIt(t *testing.T) {
 	id := engine.PutCardOntoBattlefield(g, 0, vault)
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	mustActivate(t, g, id)
-	passAll(g)
+	passAll(t, g)
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Grizzly Bears"}) {
 		t.Fatalf("Exile() = %q, want the Grizzly Bears", got)
 	}
 
 	mustCastWith(t, g, 0, "Test Demolish", engine.CastChoices{Targets: oneEach(model.TargetObject(id))})
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Grizzly Bears") {
 		t.Errorf("Graveyard(0) = %q, want the Grizzly Bears back", got)
@@ -60,12 +60,12 @@ func TestRule610_3_WhatReturnsHasEnteredBeforeTheNextInstruction(t *testing.T) {
 	engine.PutInGraveyard(g, 0, "Soul Warden")
 	engine.PutInHand(g, 0, "Hostage Taker")
 	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, model.ColorBlue, model.ColorBlack, model.ColorColorless, model.ColorColorless)
-	passAll(g) // Hostage Taker resolves
-	passAll(g) // its ability exiles Grizzly Bears
+	passAll(t, g) // Hostage Taker resolves
+	passAll(t, g) // its ability exiles Grizzly Bears
 	taker := mustPermanentNamed(t, g, "Hostage Taker")
 
 	mustCastWith(t, g, 0, "Test Swap", engine.CastChoices{Targets: oneEach(model.TargetObject(taker))})
-	passAll(g)
+	passAll(t, g)
 
 	mustPermanentNamed(t, g, "Grizzly Bears")
 	mustPermanentNamed(t, g, "Soul Warden")
@@ -111,7 +111,7 @@ func TestRule610_3_AnExileUntilAnOpponentBecomesTheMonarchReturnsTheObjectAsOneD
 
 	g, exile := monarchJailerStart(t)
 	exile()
-	passRound(g)
+	passRound(t, g)
 	wantExile(t, g, "Grizzly Bears")
 
 	mustCrown(t, g, 1)
@@ -130,7 +130,7 @@ func TestRule610_3b_NothingIsExiledOnceAnOpponentHasBecomeTheMonarch(t *testing.
 	exile()
 	mustCrown(t, g, 1)
 	mustCrown(t, g, 0)
-	passAll(g)
+	passAll(t, g)
 
 	wantExile(t, g)
 }
@@ -142,7 +142,7 @@ func TestRule610_3b_AnOpponentWhoWasTheMonarchAlreadyDoesntCount(t *testing.T) {
 	g, exile := monarchJailerStart(t)
 	mustCrown(t, g, 1)
 	exile()
-	passRound(g)
+	passRound(t, g)
 
 	wantMonarch(t, g, 1)
 	wantExile(t, g, "Grizzly Bears")
@@ -170,9 +170,9 @@ func palaceJailerStart(t *testing.T, before, after func(model.Ctx)) (g *engine.G
 		if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Summoner"), 0, engine.CastChoices{}); err != nil {
 			t.Fatalf("ActivateAbility(0, Test Summoner) returned unexpected error: %v", err)
 		}
-		passAll(g)
-		passAll(g)
-		passAll(g)
+		passAll(t, g)
+		passAll(t, g)
+		passAll(t, g)
 	}
 }
 
@@ -224,7 +224,7 @@ func TestRule610_3b_AnOpponentWhoTakesTheCrownOfALeavingMonarchWhileTheAbilityWa
 		t.Fatalf("ActivateAbility(1, Test Summoner) returned unexpected error: %v", err)
 	}
 	for range 3 {
-		passRound(g)
+		passRound(t, g)
 	}
 
 	wantExile(t, g)
@@ -254,8 +254,8 @@ func TestRule610_3b_AnOpponentCrownedJustBeforeTheTriggerEventDoesntCount(t *tes
 	if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Jailer"), 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Jailer) returned unexpected error: %v", err)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 
 	wantExile(t, g, "Grizzly Bears")
 }

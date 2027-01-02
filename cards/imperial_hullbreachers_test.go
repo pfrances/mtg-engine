@@ -72,9 +72,9 @@ func TestImperialHullbreachers_SquadWithoutSource(t *testing.T) {
 	if err := g.CastSpell(0, card, engine.CastChoices{Times: []int{2}}); err != nil {
 		t.Fatalf("CastSpell(Imperial Hullbreachers, 2 times) returned unexpected error: %v", err)
 	}
-	passRound(g) // resolves the creature spell, leaving its trigger on the stack
+	passRound(t, g) // resolves the creature spell, leaving its trigger on the stack
 	source := hullbreachers(g)[0]
-	g.PassPriority()
+	mustPass(t, g, 0)
 	swords := g.Hand(1)[0]
 	if err := g.CastSpell(1, swords, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(source)}}}); err != nil {
 		t.Fatalf("CastSpell(Swords to Plowshares) returned unexpected error: %v", err)

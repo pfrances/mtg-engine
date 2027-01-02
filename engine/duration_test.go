@@ -175,7 +175,7 @@ func TestRule800_4m_LilianaTheLastHopesEffectOfAPlayerWhoLeftEndsWhenTheirTurnWo
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	engine.SetLife(g, 0, 0)
-	g.PassPriority() // player 0 loses and leaves
+	mustPass(t, g, 1) // player 0 loses and leaves
 
 	if !g.HasLost(0) {
 		t.Fatal("HasLost(0) = false, want true")

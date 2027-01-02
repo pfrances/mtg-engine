@@ -89,9 +89,9 @@ func TestGarnaDealsDamageForACreatureRemovedFromCombatBeforeItDied(t *testing.T)
 	rats := g.Permanents(0)[0]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: rats, Defender: 1})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustOpponentCastAt(t, g, rats, 2)
-	g.PassPriority() // the attacking player passes, so that player 1 has priority again
+	mustPass(t, g, 0) // the attacking player passes, so that player 1 has priority again
 	mustOpponentCastAt(t, g, rats)
 
 	if got := mustPlayer(t, g, 0).Life; got != 19 {

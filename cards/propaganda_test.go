@@ -21,8 +21,8 @@ func attackController(t *testing.T, card string, forests int) error {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Forest"})
 	}
 	g := mustGameAt(t, s)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	return g.DeclareAttackers(0, []model.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}})
 }
 

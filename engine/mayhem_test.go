@@ -185,7 +185,7 @@ func TestRule702_187b_ACardDiscardedInTheCleanupStepWasDiscardedThisTurn(t *test
 	resolveStack(t, g)
 	engine.PutOntoBattlefield(g, 1, tobias)
 	mustPassUntil(t, g, 3, model.StepEnd)
-	passAll(g)
+	passAll(t, g)
 	if p, ok := engine.PriorityPlayer(g); g.Step() != model.StepCleanup || !ok || p != 0 {
 		t.Fatalf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, model.StepCleanup)
 	}

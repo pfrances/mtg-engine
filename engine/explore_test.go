@@ -125,7 +125,7 @@ func TestRule701_44c_APermanentThatLeftTheBattlefieldStillExplores(t *testing.T)
 			engine.PutOnTopOfLibrary(g, 1, "Grizzly Bears")
 			walker := mustCastBranchwalker(t, g)
 			mustStealWithActOfAggression(t, g, walker)
-			passAll(g) // Act of Aggression resolves
+			passAll(t, g) // Act of Aggression resolves
 			leave(g, walker)
 
 			mustResolveStack(t, g)
@@ -211,7 +211,7 @@ func mustCastBranchwalker(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	mustCastWith(t, g, 0, branchwalker, engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 	return g.Permanents(0)[0]
 }
 
@@ -219,7 +219,7 @@ func mustCastBranchwalker(t *testing.T, g *engine.Game) model.ObjectID {
 func mustStealWithActOfAggression(t *testing.T, g *engine.Game, id model.ObjectID) {
 	t.Helper()
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Act of Aggression", engine.CastChoices{Targets: oneEach(model.TargetObject(id))},
 		model.ColorRed, model.ColorRed, model.ColorRed, model.ColorRed, model.ColorRed)
 }

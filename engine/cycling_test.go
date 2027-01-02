@@ -35,7 +35,7 @@ func TestRule602_2_OnlyTheOwnerOfACardInAHandActivatesItsAbility(t *testing.T) {
 	if a, ok := offered(g, 0, card)[0]; !ok || !a.Payable || a.Cost.Mana != (model.ManaCost{Generic: 3}) {
 		t.Errorf("Actions(0) offers %+v, %t for the Hystrodon's cycling, want it payable for {3}", a, ok)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if got := offered(g, 1, card); len(got) != 0 {
 		t.Errorf("Actions(1) offers %v of player 0's card, want nothing", got)
 	}
@@ -105,7 +105,7 @@ func TestRule702_29a_CyclingDiscardsTheCardAsACostAndDrawsACard(t *testing.T) {
 	s := cyclingStart(deliverance)
 	s.Active = 1
 	g := mustStartAt(t, engine.Config{}, s)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	card := inHand(t, g, 0, deliverance)
 
 	const cycling = 1 // after its spell ability

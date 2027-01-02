@@ -39,13 +39,13 @@ func TestRule702_16b_ASpellTargetingAPlayerWhoGainsProtectionDoesNothing(t *test
 	if err := g.CastSpell(1, rot, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0))}); err != nil {
 		t.Fatalf("CastSpell(1, Mind Rot) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	addThreeMana(g, 0, model.ColorWhite)
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Teferi's Protection) returned unexpected error: %v", err)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 
 	if got := len(g.Hand(0)); got != 2 {
 		t.Errorf("len(Hand(0)) after Mind Rot = %d, want 2", got)
@@ -64,7 +64,7 @@ func TestRule702_16e_DamageToAPlayerWithProtectionFromEverythingIsPrevented(t *t
 		Battlefield: []engine.Permanent{{Card: tobias, Owner: 2, EnteredUnder: 2}, {Card: "Grizzly Bears", Owner: 2, EnteredUnder: 2}},
 	})
 	commander, bears := g.Permanents(2)[0], g.Permanents(2)[1]
-	g.PassPriority()
+	mustPass(t, g, 2)
 	mustResolveTeferisProtection(t, g, 0)
 	mustPassUntil(t, g, 3, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: commander, Defender: 0}, model.Attack{Attacker: bears, Defender: 1})
@@ -89,8 +89,8 @@ func TestRule702_16e_ProtectionOfAPlayerPreventsNoDamageToPermanents(t *testing.
 		Battlefield: []engine.Permanent{{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}, {Card: "Grizzly Bears", Owner: 2, EnteredUnder: 2}},
 	})
 	attacker, blocker := g.Permanents(1)[0], g.Permanents(2)[0]
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 1)
+	mustPass(t, g, 2)
 	mustResolveTeferisProtection(t, g, 0)
 	mustPassUntil(t, g, 3, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 2})
@@ -121,5 +121,5 @@ func mustResolveTeferisProtection(t *testing.T, g *engine.Game, p model.PlayerID
 	if err := g.CastSpell(p, id, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(%d, Teferi's Protection) returned unexpected error: %v", p, err)
 	}
-	passAll(g)
+	passAll(t, g)
 }

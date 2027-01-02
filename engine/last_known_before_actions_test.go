@@ -155,7 +155,7 @@ func TestRule800_4a_WhatPlayersWhoLoseAtOnceOwnLeavesWithThemBeforeAnyIsExiled(t
 			engine.SetLife(g, 1, 0)
 			engine.SetLife(g, 2, 0)
 			before := g.Life(0)
-			g.PassPriority()
+			mustPass(t, g, 0)
 			mustResolveStack(t, g)
 
 			if got := g.Life(0); got != before {
@@ -191,7 +191,7 @@ func TestRule704_8_AnEquipmentUnattachedAsItsHostLeavesSeesItLeave(t *testing.T)
 			noLongerACreature(g, host)
 			test.leave(g)
 			before := g.Life(0)
-			g.PassPriority()
+			mustPass(t, g, 0)
 			mustResolveStack(t, g)
 
 			if got := g.Life(0); got != before+1 {

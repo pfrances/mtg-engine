@@ -89,7 +89,7 @@ func TestRule603_2_JinGitaxiasDrawsSevenAtTheBeginningOfItsControllersEndStep(t 
 	engine.PutOnTopOfLibrary(g, activePlayer, "Plains", "Island", "Swamp", "Mountain", "Forest", "Plains", "Island")
 	engine.PutOntoBattlefield(g, activePlayer, "Jin-Gitaxias, Core Augur")
 	mustPassUntil(t, g, 2, model.StepEnd)
-	passAll(g) // the trigger resolves
+	passAll(t, g) // the trigger resolves
 
 	if got := len(g.Hand(activePlayer)); got != 10 {
 		t.Fatalf("Hand(1) holds %d cards in the end step, want 10", got)
@@ -213,7 +213,7 @@ func mustResolvePraetorsCounsel(t *testing.T, g *engine.Game) {
 
 	mustCastWith(t, g, activePlayer, "Praetor's Counsel", engine.CastChoices{}, model.ColorGreen, model.ColorGreen, model.ColorGreen,
 		model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 	if len(g.Stack()) != 0 {
 		t.Fatalf("Stack() = %v after every player passed, want Praetor's Counsel resolved", g.Stack())
 	}

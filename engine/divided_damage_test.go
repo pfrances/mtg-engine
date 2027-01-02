@@ -36,7 +36,7 @@ func TestRule601_2d_EachTargetReceivesItsShareOfTheDivision(t *testing.T) {
 			if err := castSmashing(g, tc.x, theirs, tc.division); err != nil {
 				t.Fatalf("CastSpell returned unexpected error: %v", err)
 			}
-			passAll(g)
+			passAll(t, g)
 
 			if got := g.Damage(theirs[0]); got != tc.damage {
 				t.Errorf("Damage(Ancient Brontodon) = %d, want %d", got, tc.damage)
@@ -68,8 +68,8 @@ func TestRule608_2b_TheShareOfAnIllegalTargetGoesToNoOther(t *testing.T) {
 			mustCastHeld(t, g, shatterskull, engine.CastChoices{X: 3, Targets: [][]model.Target{objectTargets(theirs)}, Division: [][]int{{1, 2}}})
 			mustTapForMana(t, g, 0, g.Permanents(0)[5])
 			mustCastHeld(t, g, swords, engine.CastChoices{Targets: [][]model.Target{objectTargets(theirs[exiled : exiled+1])}})
-			passAll(g)
-			passAll(g)
+			passAll(t, g)
+			passAll(t, g)
 
 			if got, want := g.Damage(theirs[1-exiled]), 2-exiled; got != want {
 				t.Errorf("Damage(the other) = %d, want %d", got, want)
@@ -214,7 +214,7 @@ func TestRule601_2d_APerformedCastAnnouncesTheDivision(t *testing.T) {
 			card := g.Hand(0)[0]
 
 			mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, card, func(a engine.Action) bool { return a.Way.Form == model.FormNormal }))
-			passAll(g)
+			passAll(t, g)
 
 			c := chooser.about(model.ActionDivide)
 			want := []choices.Option{{Kind: choices.OptionKindObject, Object: theirs[0]}, {Kind: choices.OptionKindObject, Object: theirs[1]}}
@@ -257,7 +257,7 @@ func TestRule601_2d_ADivisionThatCanBeMadeOnlyOneWayIsAskedOfNoOne(t *testing.T)
 			theirs := g.Permanents(1)
 
 			mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0], func(a engine.Action) bool { return a.Way.Form == model.FormNormal }))
-			passAll(g)
+			passAll(t, g)
 
 			if c := chooser.about(model.ActionDivide); c.Least != 0 {
 				t.Errorf("Choice of the division = %+v, want none", c)
@@ -286,8 +286,8 @@ func TestRule603_3d_ATriggeredAbilityHasItsDivisionAnnouncedAsItIsPutOnTheStack(
 	theirs := g.Permanents(1)
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 
 	if got := [2]int{g.Damage(theirs[0]), g.Damage(theirs[1])}; got != [2]int{3, 1} {
 		t.Errorf("damage = %v, want [3 1]", got)
@@ -343,7 +343,7 @@ func TestRule602_2b_AnActivatedAbilityHasItsDivisionAnnounced(t *testing.T) {
 			theirs := g.Permanents(1)
 
 			activate(t, g, g.Permanents(0)[0], theirs)
-			passAll(g)
+			passAll(t, g)
 
 			if got := [2]int{g.Damage(theirs[0]), g.Damage(theirs[1])}; got != [2]int{6, 2} {
 				t.Errorf("damage = %v, want [6 2]", got)
@@ -407,7 +407,7 @@ func TestRule601_2d_ADivisionIsOfTheInstanceThatDivides(t *testing.T) {
 	theirs := g.Permanents(1)
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
-	passAll(g)
+	passAll(t, g)
 
 	if got := [2]int{g.Damage(theirs[0]), g.Damage(theirs[1])}; got != [2]int{3, 1} {
 		t.Errorf("damage = %v, want [3 1]", got)

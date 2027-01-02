@@ -69,7 +69,7 @@ func TestFirstFamilyCountsNoSpellOfAnOpponent(t *testing.T) {
 		t.Fatalf("CastSpell(1, Lightning Bolt) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	g.PassPriority()
+	mustPass(t, g, 1)
 
 	mustCastAndResolve(t, g, "First Family")
 

@@ -46,7 +46,7 @@ func TestTeferisReproachLastsUntilThatPlayersNextTurn(t *testing.T) {
 
 		g := mustTeferisReproachGame(t, 0)
 		mustPassRoundsUntil(t, g, 1)
-		g.PassPriority() // player 1 passes, and player 0 has priority
+		mustPass(t, g, 1) // player 1 passes, and player 0 has priority
 		if err := boltsPlayer1(g); err != nil {
 			t.Errorf("CastSpell(0, Lightning Bolt at player 1) in player 1's turn returned unexpected error: %v", err)
 		}
@@ -60,7 +60,7 @@ func TestTeferisReproachLastsUntilThatPlayersNextTurn(t *testing.T) {
 			t.Errorf("CastSpell(0, Lightning Bolt at player 1) in player 0's turn returned no error, want them protected until their own next turn")
 		}
 		mustPassRoundsUntil(t, g, 1)
-		g.PassPriority()
+		mustPass(t, g, 1)
 		if err := boltsPlayer1(g); err != nil {
 			t.Errorf("CastSpell(0, Lightning Bolt at player 1) in player 1's next turn returned unexpected error: %v", err)
 		}
@@ -85,7 +85,7 @@ func mustTeferisReproachGame(t *testing.T, active model.PlayerID) *engine.Game {
 	}
 	g := mustGameAt(t, s)
 	if active != 0 {
-		g.PassPriority()
+		mustPass(t, g, 1)
 	}
 	mustCast(t, g, "Teferi's Reproach", model.TargetPlayer(1))
 	mustResolveStack(t, g)

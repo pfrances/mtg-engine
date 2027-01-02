@@ -40,10 +40,10 @@ func TestRule701_6a_DestinySpinnerKeepsCreatureAndEnchantmentSpellsOfItsControll
 			}
 			engine.PutOnTopOfLibrary(g, 0, "Plains") // what Opt has its caster draw
 			spell := mustCastWith(t, g, 0, tc.spell, engine.CastChoices{}, tc.mana...)
-			g.PassPriority() // player 1 receives priority
+			mustPass(t, g, 0) // player 1 receives priority
 			mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}, U, U)
 
-			passAll(g) // Counterspell resolves
+			passAll(t, g) // Counterspell resolves
 
 			if got := slices.Contains(g.Stack(), spell); got == tc.countered {
 				t.Errorf("Stack() holds %s = %t after Counterspell resolved, want %t", tc.spell, got, !tc.countered)
@@ -116,7 +116,7 @@ func TestRule701_6a_ARuleAboutSpellsDoesntKeepAnAbilityFromBeingCountered(t *tes
 		Mod:   model.CantBeCountered{},
 	}}})
 	engine.SetLife(g, 1, 5)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, model.ColorBlue)
 	resolveStack(t, g)
 

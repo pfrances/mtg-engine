@@ -20,7 +20,7 @@ func manifest(t *testing.T, g *engine.Game, card string) model.ObjectID {
 	engine.PutOnTopOfLibrary(g, 0, card)
 	before := g.Permanents(0)
 	mustCastWith(t, g, 0, "Test Manifest", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	for _, id := range g.Permanents(0) {
 		if !slices.Contains(before, id) {
 			return id
@@ -54,7 +54,7 @@ func TestRule701_40a_ManifestingFromAnEmptyLibraryDoesNothing(t *testing.T) {
 	engine.EmptyLibrary(g, 0)
 
 	mustCastWith(t, g, 0, "Test Manifest", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Permanents(0); len(got) != 0 {
 		t.Errorf("Permanents(0) = %v, want none", got)

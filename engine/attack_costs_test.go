@@ -155,7 +155,7 @@ func TestRule508_1h_ACostIsItsControllersToAsk(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Windborn Muse")))
 	castActOfTreason(t, g, 0, 2)
-	passAll(g)
+	passAll(t, g)
 	mustReachDeclareAttackers(t, g)
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1}, model.Attack{Attacker: 2, Defender: 1})
@@ -315,7 +315,7 @@ func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 		t.Errorf("Stack() = %v, want no ability of Hellrider", got)
 	}
 	for g.Step() == model.StepDeclareAttackers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if got := g.Step(); got != model.StepEndOfCombat {
 		t.Errorf("Step() after the declare attackers step = %v, want %v", got, model.StepEndOfCombat)

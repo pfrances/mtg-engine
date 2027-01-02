@@ -185,8 +185,8 @@ func TestRule702_51c_AnArtifactTappedToImproviseDidNotConvokeTheSpell(t *testing
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{rats}}}); err != nil {
 		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", lethalScheme, err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	if o, _ := g.Object(statuary); !o.Tapped {
 		t.Error("Inspiring Statuary is untapped, want it tapped: it improvised the spell")

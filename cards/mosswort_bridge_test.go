@@ -86,7 +86,7 @@ func TestMosswortBridgePlaysAHiddenLand(t *testing.T) {
 			t.Helper()
 
 			mustPassTo(t, g, 6, model.StepPrecombatMain)
-			g.PassPriority()
+			mustPass(t, g, 1)
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -31,7 +31,7 @@ func TestRule114_5_GrandAbolisherDoesntReachAnEmblemsAbility(t *testing.T) {
 
 	g, emblem := mustGetKarnLivingLegacyEmblem(t, engine.Permanent{Card: "Sol Ring"}, engine.Permanent{Card: "Grand Abolisher", Owner: 1})
 	mustPassTo(t, g, 4, model.StepEnd)
-	g.PassPriority() // player 0 has priority in player 1's end step
+	mustPass(t, g, 1) // player 0 has priority in player 1's end step
 
 	mustActivateKarnsEmblem(t, g, emblem, g.Permanents(0)[0])
 }

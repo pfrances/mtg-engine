@@ -15,7 +15,8 @@ import (
 // Activation also returns it for any object the player neither controls nor, it having no controller, owns: a card in another player's hand (602.2).
 var ErrNoSuchPermanent = errors.New("no such permanent or card of the player's")
 
-// ErrNoPriority is returned when a player without priority casts a spell (117.1), activates an ability (117.1b) or activates a mana ability (605.3a): engine.ErrNoPriority.
+// ErrNoPriority is returned when a player without priority acts (117.1): casts a spell, activates an ability, a mana ability included (605.3a), takes a special action (116.2)
+// or passes (117.3d): engine.ErrNoPriority.
 var ErrNoPriority = errors.New("player doesn't have priority")
 
 // ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2): engine.ErrCantActivate.

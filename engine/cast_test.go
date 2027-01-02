@@ -41,16 +41,16 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 3, "Opt")
 	engine.AddMana(g, 3, model.ColorBlue) // floating, so player 3 takes no action before casting
-	g.PassPriority()                      // player 0
-	g.PassPriority()                      // player 1
-	g.PassPriority()                      // player 2
+	mustPass(t, g, 0)                     // player 0
+	mustPass(t, g, 1)                     // player 1
+	mustPass(t, g, 2)                     // player 2
 
 	if err := g.CastSpell(3, inHand(t, g, 3, "Opt"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(3, Opt) returned unexpected error: %v", err)
 	}
-	g.PassPriority() // player 3
-	g.PassPriority() // player 0
-	g.PassPriority() // player 1
+	mustPass(t, g, 3) // player 3
+	mustPass(t, g, 0) // player 0
+	mustPass(t, g, 1) // player 1
 
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() = %v, want %v", got, model.StepPrecombatMain)
@@ -171,15 +171,16 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 	}{
 		{name: "sorcery_in_upkeep", card: "Ponder", player: 0, setup: func(*testing.T, *engine.Game) {}},
 		{name: "artifact_in_upkeep", card: "Sol Ring", player: 0, setup: func(*testing.T, *engine.Game) {}},
-		{name: "sorcery_on_another_players_turn", card: "Ponder", player: 1, setup: func(_ *testing.T, g *engine.Game) {
-			passAll(g)
-			passAll(g)
-			g.PassPriority() // player 1 has priority in player 0's main phase
+		{name: "sorcery_on_another_players_turn", card: "Ponder", player: 1, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(t, g)
+			passAll(t, g)
+			mustPass(t, g, 0) // player 1 has priority in player 0's main phase
 		}},
 		{name: "artifact_with_a_spell_on_the_stack", card: "Sol Ring", player: 0, setup: func(t *testing.T, g *engine.Game) {
 			t.Helper()
-			passAll(g)
-			passAll(g)
+			passAll(t, g)
+			passAll(t, g)
 			mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 		}},
 	}
@@ -212,7 +213,7 @@ func TestRule117_1_SpellsNeedPriority(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Opt")
 	engine.AddMana(g, 0, model.ColorBlue)
-	g.PassPriority() // player 1 has priority
+	mustPass(t, g, 0) // player 1 has priority
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Opt"), engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("CastSpell(0, Opt) without priority error = %v, want %v", err, engine.ErrNoPriority)
@@ -232,13 +233,14 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "in_upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
-		{name: "on_another_players_turn", player: 1, setup: func(_ *testing.T, g *engine.Game) {
-			g.PassPriority() // player 1 has priority in player 0's upkeep
+		{name: "on_another_players_turn", player: 1, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			mustPass(t, g, 0) // player 1 has priority in player 0's upkeep
 		}},
 		{name: "with_a_spell_on_the_stack", player: 0, setup: func(t *testing.T, g *engine.Game) {
 			t.Helper()
-			passAll(g)
-			passAll(g)
+			passAll(t, g)
+			passAll(t, g)
 			mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
 		}},
 	}

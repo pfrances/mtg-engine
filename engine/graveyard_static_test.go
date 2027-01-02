@@ -93,8 +93,8 @@ func TestRule113_6_AGraveyardCardsBattlefieldTriggerStaysSilent(t *testing.T) {
 		},
 	})
 	g := newStockedGameFrom(t, engine.Config{Catalog: mustCatalog(t, card)})
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	engine.PutInGraveyard(g, 0, "Test Incarnation")
 	engine.PutOntoBattlefield(g, 0, "Forest")
 	engine.PutOntoBattlefield(g, 0, "Forest")

@@ -114,7 +114,7 @@ func TestRule605_1a_ManaAbilitiesActivatedToPayTriggerAbilities(t *testing.T) {
 			if err := test.pay(t, g); err != nil {
 				t.Fatalf("paying with Sol Ring returned unexpected error: %v", err)
 			}
-			passAll(g)
+			passAll(t, g)
 
 			if !controls(g, 0, ring) {
 				t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Sol Ring player 0's: tapping it to pay triggered Treasure Nabber", permanentNames(g, 0), permanentNames(g, 1))

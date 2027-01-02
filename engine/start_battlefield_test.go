@@ -19,7 +19,7 @@ func TestRule503_1a_AStartAtTheUpkeepTriggersItsAbilities(t *testing.T) {
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want Phyrexian Arena's trigger", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got, want := g.Life(0), 19; got != want {
 		t.Errorf("Life(0) = %d, want %d", got, want)
 	}
@@ -344,7 +344,7 @@ func TestRule511_3_AStartAtTheEndOfCombatGoesOnToTheSecondMainPhase(t *testing.T
 
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepEndOfCombat, engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Damage: 1}))
 
-	passAll(g)
+	passAll(t, g)
 	if got := g.Step(); got != model.StepPostcombatMain {
 		t.Errorf("Step() = %v, want %v", got, model.StepPostcombatMain)
 	}

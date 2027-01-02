@@ -17,7 +17,7 @@ func TestYevaLetsYouCastGreenCreatureSpellsAsThoughTheyHadFlash(t *testing.T) {
 			Players:     []engine.PlayerStart{{Life: 20, Hand: []string{card}}, {Life: 20, Library: engine.NewLibrary("Island")}},
 			Battlefield: permanentsNamed("Yeva, Nature's Herald", "Forest", "Forest", "Plains", "Plains"),
 		})
-		g.PassPriority()
+		mustPass(t, g, 1)
 
 		if got := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}) == nil; got != want {
 			t.Errorf("player 0 casts %s on an opponent's upkeep: %v, want %v", card, got, want)
@@ -34,7 +34,7 @@ func TestYevaGivesAnOpponentNoFlash(t *testing.T) {
 		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Hand: []string{"Grizzly Bears"}}},
 		Battlefield: append(permanentsNamed("Yeva, Nature's Herald"), opponents("Forest", "Forest")...),
 	})
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err == nil {
 		t.Error("CastSpell(1, Grizzly Bears) on player 0's upkeep returned no error")

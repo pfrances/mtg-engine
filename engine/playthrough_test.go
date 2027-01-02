@@ -112,7 +112,9 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 }
 
 // actArbitrarily has the player the game waits for do something arbitrary, the same thing in the same game with the same randomness.
-func actArbitrarily(g *engine.Game, r *rand.Rand) {
+func actArbitrarily(tb testing.TB, g *engine.Game, r *rand.Rand) {
+	tb.Helper()
+
 	if p, ok := engine.DeclaringPlayer(g); ok {
 		var attacks []model.Attack
 		for _, id := range g.Permanents(p) {
@@ -144,7 +146,7 @@ func actArbitrarily(g *engine.Game, r *rand.Rand) {
 		_ = g.TapForMana(p, permanents[r.IntN(len(permanents))], engine.ManaChoice{})
 		return
 	}
-	g.PassPriority()
+	mustPass(tb, g, waitedOn(g))
 }
 
 // TestGamesComeToTheSameHoweverTheirChoicesAreMade checks that games in which players do the same come to the same, whole, whether choices are made at once, replayable or not, or waited for,
@@ -175,11 +177,11 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 			for i := range uint64(60) {
 				random := func() *rand.Rand { return rand.New(rand.NewPCG(seed, i)) }
 				clones, watching = nil, true
-				actArbitrarily(atOnce, random())
+				actArbitrarily(t, atOnce, random())
 				watching = false
 				want := atOnce.Fingerprint()
 				for name, g := range others {
-					actArbitrarily(g, random())
+					actArbitrarily(t, g, random())
 					others[name] = playedOut(t, g, name == "in clones")
 					if got := others[name].Fingerprint(); got != want {
 						t.Fatalf("act %d, %s: the game came to\n%s, want\n%s", i, name, got, want)

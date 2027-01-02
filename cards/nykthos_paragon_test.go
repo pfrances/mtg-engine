@@ -100,7 +100,7 @@ func TestNykthosParagonAsksANewController(t *testing.T) {
 	start.Players[1].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")
 	asked := 0
 	g := mustGameChoosingAt(t, paragonChooser{asked: &asked}, start)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(1, Faithful Mending) returned unexpected error: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestNykthosParagonStillRemembersTheActionOnceItHasLeft(t *testing.T) {
 		if len(g.Stack()) == 2 {
 			break
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Modes: []int{0}, Targets: [][]model.Target{{model.TargetObject(paragon)}}}); err != nil {

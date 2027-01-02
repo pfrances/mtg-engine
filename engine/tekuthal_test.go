@@ -27,9 +27,9 @@ func TestRule701_34a_TekuthalMakesItsControllerProliferateTwice(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepEnd)
 	hand := len(g.Hand(0))
 
-	passAll(g) // Atraxa's ability proliferates, twice
-	passAll(g) // Ezuri's first ability
-	passAll(g) // its second
+	passAll(t, g) // Atraxa's ability proliferates, twice
+	passAll(t, g) // Ezuri's first ability
+	passAll(t, g) // its second
 
 	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 3 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 3", got)
@@ -68,7 +68,7 @@ func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *tes
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 2, model.StepEnd)
 
-	passAll(g) // Atraxa's ability proliferates, four times
+	passAll(t, g) // Atraxa's ability proliferates, four times
 
 	if len(asked) != 1 || asked[0].Player != 1 || len(asked[0].Options) != 2 {
 		t.Fatalf("replacement choices = %+v, want one between two, made by player 1", asked)

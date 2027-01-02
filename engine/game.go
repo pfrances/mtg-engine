@@ -41,7 +41,8 @@ var ErrLeftGame = errors.New("player has left the game")
 // ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
 var ErrUnknownPlayer = errors.New("no such player")
 
-// ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
+// ErrNoPriority is returned when a player without priority acts (117.1): casts a spell, activates an ability, a mana ability included (605.3a), takes a special action (116.2)
+// or passes (117.3d).
 var ErrNoPriority = rules.ErrNoPriority
 
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control, and by [Game.ActivateAbility] for any object they neither control nor,
@@ -260,11 +261,12 @@ func (g *Game) IsOver() bool { return g.outcome.Over() }
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
 
-// PassPriority passes priority to the next player in turn order (117.3d). It is [Game.Perform] of the pass, for whoever has priority.
-// It does nothing when no player has priority: once the game is over, and while the game waits on a declaration or a choice (see [Game.Question]).
+// PassPriority has player p, who has priority, pass it to the next player in turn order (117.3d); it is [Game.Perform] of the pass.
+// It returns [ErrNoPriority] if p doesn't have priority, as no player does while the game waits on a declaration (see [Game.Question]),
+// [ErrWaiting] while it waits on a choice, and [ErrUnknownPlayer], [ErrGameOver] or [ErrLeftGame] as any act does.
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
-func (g *Game) PassPriority() {
-	_ = g.act(passing{}) // it fails only while the game waits for a choice
+func (g *Game) PassPriority(p model.PlayerID) error {
+	return g.act(passing{player: p})
 }
 
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).

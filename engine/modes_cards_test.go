@@ -36,7 +36,7 @@ func TestHeartlessAct(t *testing.T) {
 		t.Errorf("CastSpell(destroying the creature with counters) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{1}, Targets: target})
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("+1/+1 counters = %d, want 2", got)
@@ -73,11 +73,11 @@ func TestBrokersConfluence(t *testing.T) {
 	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 2, 2}, Targets: oneEach(model.TargetObject(stack[1]), model.TargetObject(stack[2]))}, mana...)
 	confluence := g.Stack()[3]
 	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, 2}, Targets: oneEach(model.TargetObject(stack[2]))}, mana...)
-	passAll(g)
+	passAll(t, g)
 	if got, want := g.Stack(), []model.ObjectID{stack[0], stack[1], confluence}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %v, want %v: the ability is countered", got, want)
 	}
-	passAll(g) // one of its targets is gone
+	passAll(t, g) // one of its targets is gone
 
 	if got, want := g.Stack(), stack[:1]; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %v, want %v", got, want)
@@ -125,8 +125,8 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	if want := []choices.Option{{Kind: choices.OptionKindObject, Object: first}, {Kind: choices.OptionKindObject, Object: second}}; !slices.Equal(candidates[1], want) {
 		t.Errorf("targets offered = %v, want %v", candidates[1], want)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	if !g.IsGoaded(first) || g.IsGoaded(second) {
 		t.Errorf("IsGoaded() = %t, %t, want true, false", g.IsGoaded(first), g.IsGoaded(second))
 	}
@@ -155,7 +155,7 @@ func TestRule701_15a_AGoadOfAPlayerWhoLeftEndsWhenTheirTurnWouldHaveBegun(t *tes
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	engine.SetLife(g, 0, 0)
-	g.PassPriority() // player 0 loses and leaves
+	mustPass(t, g, 1) // player 0 loses and leaves
 
 	if !g.HasLost(0) {
 		t.Fatal("HasLost(0) = false, want true")
@@ -182,19 +182,19 @@ func TestHullbreakerHorror(t *testing.T) {
 		return chosen
 	}})
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWithManaInPool(t, g, 1, "Hullbreaker Horror", slices.Repeat([]model.Color{model.ColorBlue}, 7)...) // flash
 	horror := g.Stack()[1]
 	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(horror))}, model.ColorBlue, model.ColorBlue)
 	mustCastWith(t, g, 1, "Reject Imperfection", engine.CastChoices{Targets: oneEach(model.TargetObject(horror))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
+	passAll(t, g)
 	if got := permanentNames(g, 1); !slices.Equal(got, []string{"Hullbreaker Horror"}) {
 		t.Fatalf("Permanents(1) = %q, want the Horror, which can't be countered", got)
 	}
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	pick = [][]int{{}}
 	mustCastWithManaInPool(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	if got := len(g.Stack()); got != 2 {
@@ -202,7 +202,7 @@ func TestHullbreakerHorror(t *testing.T) {
 	}
 	pick = [][]int{{0}} // the spell player 0 controls, the only one
 	mustCastWithManaInPool(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Steady Progress", "Steady Progress"}) {
 		t.Errorf("Stack() = %q, want the Bears returned", got)
@@ -226,7 +226,7 @@ func TestDiabolicEdict(t *testing.T) {
 	engine.PutOntoBattlefield(g, 2, "Sol Ring")
 	mustCastWith(t, g, 0, "Diabolic Edict", engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}, model.ColorBlack, model.ColorBlack)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := permanentNames(g, 2), []string{"Grizzly Bears", "Sol Ring"}; !slices.Equal(got, want) || chooser != 2 {
 		t.Errorf("Permanents(2) = %q, chosen by player %d, want %q, player 2", got, chooser, want)
@@ -250,7 +250,7 @@ func TestRejectImperfection(t *testing.T) {
 			mustCastWith(t, g, 0, "Blaze", engine.CastChoices{X: test.x}, slices.Repeat([]model.Color{model.ColorRed}, test.x)...)
 			mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Stack()[0]))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 
-			passAll(g)
+			passAll(t, g)
 
 			if got := g.PoisonCounters(1); got != test.poison || len(g.Stack()) != 0 {
 				t.Errorf("PoisonCounters(1) = %d, len(Stack()) = %d, want %d, 0", got, len(g.Stack()), test.poison)
@@ -268,10 +268,10 @@ func TestSinkIntoStupor(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Island")
 	theirs := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mySpell := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	theirSpell := mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	options := g.CastOptions(0, engine.PutInHand(g, 0, "Sink into Stupor")[0], engine.CastChoices{})
@@ -281,7 +281,7 @@ func TestSinkIntoStupor(t *testing.T) {
 	}
 	for _, id := range []model.ObjectID{theirs, theirSpell} {
 		mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(model.TargetObject(id))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-		passAll(g)
+		passAll(t, g)
 	}
 	if got := names(g, g.Hand(1)); !slices.Contains(got, "Hill Giant") || !slices.Contains(got, "Steady Progress") {
 		t.Errorf("Hand(1) = %q, want it to hold Hill Giant and Steady Progress", got)

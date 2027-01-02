@@ -35,7 +35,7 @@ func TestBreenaTheDemagogue(t *testing.T) {
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: only for player 2, who has more life than player 3", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Hand(0)) - hand; got != 1 {
 		t.Errorf("cards drawn by player 0 = %d, want 1", got)
 	}
@@ -62,7 +62,7 @@ func TestBreenaTheDemagogueChecksHerConditionAgain(t *testing.T) {
 	}
 
 	engine.SetLife(g, 2, 39)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Power(breena); got != 1 {
 		t.Errorf("Power(Breena) = %d, want 1", got)
@@ -84,7 +84,7 @@ func TestContaminantGrafterProliferates(t *testing.T) {
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.PoisonCounters(1); got != 2 {
 		t.Errorf("PoisonCounters(1) = %d, want 2: toxic, then proliferate", got)
 	}
@@ -119,7 +119,7 @@ func TestContaminantGrafterPutsALand(t *testing.T) {
 			hand := len(g.Hand(0))
 			mustPassUntil(t, g, 1, model.StepEnd)
 			for len(g.Stack()) > 0 {
-				passAll(g)
+				passAll(t, g)
 			}
 
 			if got := len(g.Hand(0)) - hand + test.lands; got != test.drawn {
@@ -155,7 +155,7 @@ func TestMetastaticEvangelProliferates(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			engine.PutOntoBattlefield(g, 0, "Metastatic Evangel")
 			test.enter(g)
-			g.PassPriority()
+			mustPass(t, g, 0)
 
 			if got := len(g.Stack()); got != test.want {
 				t.Errorf("len(Stack()) = %d, want %d", got, test.want)
@@ -185,14 +185,14 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Pointer")
 
 	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	if got, want := names(g, g.Stack()), []string{"Pointer"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q, targeting the Rotpriest", got, want)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorBlue)
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Counterspell"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
@@ -217,7 +217,7 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 	engine.PutOntoBattlefield(g, 2, "Watcher")
 	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 4 {
 		t.Errorf("len(Stack()) = %d, want 4: each Watcher sees both die", got)
@@ -246,8 +246,8 @@ func TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage(t *testing.T) {
 	if got := len(g.Stack()); got != 2 {
 		t.Fatalf("len(Stack()) = %d, want 2: one for each player dealt damage", got)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	if got := len(g.Hand(0)); got != hand+2 {
 		t.Errorf("len(Hand(0)) = %d, want %d", got, hand+2)
 	}
@@ -272,7 +272,7 @@ func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
 	}
 
 	mustCast(t, g, 0, "Rout")
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 5 {
 		t.Errorf("len(Stack()) = %d, want 5: Vengeful Townsfolk once, Zulaport Cutthroat once for each of the four creatures", got)

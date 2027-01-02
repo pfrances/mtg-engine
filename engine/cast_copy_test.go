@@ -25,8 +25,8 @@ func shikoEnters(t *testing.T, chooser engine.Chooser, graveyard ...string) *eng
 		engine.PutInGraveyard(g, 0, name)
 	}
 	mustCastWith(t, g, 0, shiko, engine.CastChoices{}, model.ColorBlue, model.ColorRed, model.ColorWhite, model.ColorColorless, model.ColorColorless)
-	passAll(g) // Shiko resolves, and its trigger is put on the stack
-	passAll(g) // the trigger resolves
+	passAll(t, g) // Shiko resolves, and its trigger is put on the stack
+	passAll(t, g) // the trigger resolves
 	return g
 }
 
@@ -54,7 +54,7 @@ func TestRule608_3f_ACopyOfAPermanentSpellBecomesATokenAsItResolves(t *testing.T
 	t.Parallel()
 
 	g := shikoEnters(t, nil, bears)
-	passAll(g) // the copy of Grizzly Bears resolves
+	passAll(t, g) // the copy of Grizzly Bears resolves
 
 	var tokens []model.ObjectID
 	for _, id := range g.Permanents(0) {
@@ -76,7 +76,7 @@ func TestRule704_5e_ACopyOfAnInstantSpellCeasesToExistOnceItHasResolved(t *testi
 	t.Parallel()
 
 	g := shikoEnters(t, nil, heartlessAct)
-	passAll(g) // the copy of Heartless Act resolves
+	passAll(t, g) // the copy of Heartless Act resolves
 
 	if got := names(g, g.Graveyard(0)); len(got) != 0 {
 		t.Errorf("Graveyard(0) = %q, want it empty: the copy has ceased to exist", got)

@@ -21,7 +21,7 @@ func mustTakeTheCrown(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	if q, _ := g.Question(); q.Player != 1 {
-		g.PassPriority()
+		mustPass(t, g, 0)
 	}
 	throne := mustPermanentNamed(t, g, 1, "Throne of the High City").ID
 	if err := g.ActivateAbility(1, throne, 1, engine.CastChoices{}); err != nil {
@@ -82,8 +82,8 @@ func TestPalaceJailerExilesNothingOnceAnOpponentHasBecomeTheMonarch(t *testing.T
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Palace Jailer) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority() // the spell resolves, and the abilities of Palace Jailer wait on the stack
+	mustPass(t, g, 0)
+	mustPass(t, g, 1) // the spell resolves, and the abilities of Palace Jailer wait on the stack
 	mustPermanentNamed(t, g, 0, "Palace Jailer")
 	bears := mustPermanentNamed(t, g, 1, "Grizzly Bears").ID
 	mustTakeTheCrown(t, g)
@@ -105,12 +105,12 @@ func TestPalaceJailerExilesNothingThoughItsControllerTookTheCrownBack(t *testing
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Palace Jailer) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority() // the spell resolves, and the abilities of Palace Jailer wait on the stack
+	mustPass(t, g, 0)
+	mustPass(t, g, 1) // the spell resolves, and the abilities of Palace Jailer wait on the stack
 	waiting := len(g.Stack())
 	mustTakeTheCrown(t, g)
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 1)
+	mustPass(t, g, 0)
 	wantMonarch(t, g, 1)
 	if got := len(g.Stack()); got != waiting {
 		t.Fatalf("len(Stack()) = %d, want %d, the abilities of Palace Jailer", got, waiting)
@@ -154,18 +154,18 @@ func TestPalaceJailerKeepsTheCreatureExiledAsTheMonarchStaysTheMonarch(t *testin
 		t.Fatalf("CastSpell(0, Palace Jailer) returned unexpected error: %v", err)
 	}
 	for range 4 { // the spell resolves, then the exile, the second of the two abilities
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	wantMonarch(t, g, 1)
 	wantExiled(t, g, "Grizzly Bears")
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	herb := mustPermanentNamed(t, g, 1, "Heart-Shaped Herb").ID
 	if err := g.ActivateAbility(1, herb, 1, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(Heart-Shaped Herb) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 1)
+	mustPass(t, g, 0)
 
 	mustPermanentNamed(t, g, 1, "Hill Giant")
 	wantMonarch(t, g, 1)

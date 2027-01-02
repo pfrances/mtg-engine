@@ -185,7 +185,7 @@ func TestRule400_7_AGoadedCreatureThatHasLeftIsNotGoaded(t *testing.T) {
 	}
 
 	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, model.ColorWhite, model.ColorWhite, model.ColorWhite, model.ColorWhite, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 
 	if myr := g.Permanents(1)[0]; !g.IsGoaded(myr) {
 		t.Errorf("IsGoaded(%s) = false after Rout, want true", g.Name(myr))
@@ -327,7 +327,7 @@ func TestRule613_11_ACardThatReadsWhatIsGoadedWhereTheGameCantTellIsToldNo(t *te
 				}
 				if tc.cast {
 					mustCastWith(t, g, 0, "Reader", engine.CastChoices{})
-					passAll(g)
+					passAll(t, g)
 				}
 
 				if got := g.IsGoaded(bears); got != tc.wantGoaded {
@@ -378,7 +378,7 @@ func mustGoad(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustCastWith(t, g, g.ActivePlayer(), "Disrupt Decorum", engine.CastChoices{}, model.ColorRed, model.ColorRed, model.ColorRed, model.ColorRed)
-	passAll(g)
+	passAll(t, g)
 }
 
 // mustReachTheNextDeclareAttackers plays on to the declare attackers step of the turn.

@@ -27,7 +27,7 @@ func TestCourtOfGraceCreatesASpiritWhileAnotherPlayerIsTheMonarch(t *testing.T) 
 	t.Parallel()
 
 	g := mustGameAt(t, monarchStart(nil, append(permanentsNamed("Court of Grace"), theirs("Throne of the High City", "Forest", "Forest", "Forest", "Forest")...)...))
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.ActivateAbility(1, mustPermanentNamed(t, g, 1, "Throne of the High City").ID, 1, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Throne of the High City) returned unexpected error: %v", err)
 	}

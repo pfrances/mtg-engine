@@ -21,7 +21,7 @@ func TestAtraxaProliferatesTheToxicPoisonOfAnOpponent(t *testing.T) {
 	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Atraxa) returned unexpected error: %v", err)
 	}
-	passAll(g) // Atraxa resolves
+	passAll(t, g) // Atraxa resolves
 	if got := permanentNames(g, 0); len(got) != 2 {
 		t.Fatalf("Permanents(0) = %q, want Pestilent Syphoner and Atraxa", got)
 	}
@@ -37,7 +37,7 @@ func TestAtraxaProliferatesTheToxicPoisonOfAnOpponent(t *testing.T) {
 		t.Fatalf("Stack() as player 0's end step begins = %q, want Atraxa's ability", got)
 	}
 
-	passAll(g) // Atraxa's ability resolves
+	passAll(t, g) // Atraxa's ability resolves
 
 	if got := g.PoisonCounters(1); got != 2 {
 		t.Errorf("PoisonCounters(1) after Atraxa proliferated = %d, want 2", got)

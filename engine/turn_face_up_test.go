@@ -51,7 +51,7 @@ func TestRule708_8_TurningAPermanentFaceUpTriggersNoEntersAbility(t *testing.T) 
 	if err := turnFaceUp(g, 0, id); err != nil {
 		t.Fatalf("turnFaceUp(0, %d) returned unexpected error: %v", id, err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Hand(0)); got != hand || len(g.Stack()) != 0 {
 		t.Errorf("len(Hand(0)) = %d, Stack() = %v, want %d and nothing triggered", got, g.Stack(), hand)
@@ -149,7 +149,7 @@ func TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority(t *testing.T)
 	engine.PutOnTopOfLibrary(g, 1, "Hill Giant")
 	mustPassToPlayer(t, g, 1)
 	mustCastWith(t, g, 1, "Test Manifest", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	id := g.Permanents(1)[0]
 	mustPassToPlayer(t, g, 1)
 	for _, c := range hillGiantMana() {
@@ -161,7 +161,7 @@ func TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority(t *testing.T)
 		t.Fatalf("turnFaceUp(1, %d) returned unexpected error: %v", id, err)
 	}
 	for range g.PlayerCount() - 1 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	if who, ok := engine.PriorityPlayer(g); !ok || who != 0 || g.Step() != step {
@@ -179,7 +179,7 @@ func TestRule702_26b_APhasedOutManifestedPermanentIsNotTurnedFaceUp(t *testing.T
 	g := newPlayerGame(t, 0, nil, manifestSpell(), away)
 	id = manifest(t, g, "Hill Giant")
 	mustCastWith(t, g, 0, "Test Away", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	for _, c := range hillGiantMana() {
 		engine.AddMana(g, 0, c)
 	}

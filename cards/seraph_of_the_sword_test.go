@@ -15,7 +15,7 @@ func TestSeraphOfTheSwordIsDealtNoCombatDamage(t *testing.T) {
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	attacker, blocker := g.Permanents(0)[0], g.Permanents(1)[0]
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passRound(g)
+	passRound(t, g)
 	mustDeclareBlockers(t, g, model.Block{Blocker: blocker, Attacker: attacker})
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
 
@@ -53,7 +53,7 @@ func TestSeraphOfTheSwordPreventsNothingDealtToAnother(t *testing.T) {
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	attacker, blocker := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, g.Permanents(1)[0]
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passRound(g)
+	passRound(t, g)
 	mustDeclareBlockers(t, g, model.Block{Blocker: blocker, Attacker: attacker})
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
 

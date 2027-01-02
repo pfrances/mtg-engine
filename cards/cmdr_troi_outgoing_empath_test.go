@@ -43,8 +43,8 @@ func TestCmdrTroiTargetsOnlyAnOpponentWhoseTurnItIs(t *testing.T) {
 		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20}, {Life: 20}},
 		Battlefield: permanentsNamed("Cmdr. Troi, Outgoing Empath"),
 	})
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 1)
+	mustPass(t, g, 2)
 	troi := mustPermanentNamed(t, g, 0, "Cmdr. Troi, Outgoing Empath")
 
 	for _, p := range []model.PlayerID{0, 2} {
@@ -84,7 +84,7 @@ func mustActivateTroiInPlayer1sTurn(t *testing.T, hand ...string) *engine.Game {
 		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island")}, {Life: 20, Hand: hand}},
 		Battlefield: permanentsNamed("Cmdr. Troi, Outgoing Empath"),
 	})
-	g.PassPriority()
+	mustPass(t, g, 1)
 	troi := mustPermanentNamed(t, g, 0, "Cmdr. Troi, Outgoing Empath")
 	if err := g.ActivateAbility(0, troi.ID, 0, engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(1)}}}); err != nil {
 		t.Fatalf("ActivateAbility(0, Cmdr. Troi) returned unexpected error: %v", err)

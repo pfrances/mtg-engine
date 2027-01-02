@@ -43,7 +43,7 @@ func TestSwordOfLightAndShadowPumpsAndProtects(t *testing.T) {
 		if got, want := powerToughness(t, g, "Grizzly Bears"), [2]int{4, 4}; got != want {
 			t.Errorf("Grizzly Bears is %v, want %v", got, want)
 		}
-		g.PassPriority()
+		mustPass(t, g, 0)
 
 		var choices engine.CastChoices
 		choices.Targets = [][]model.Target{{model.TargetObject(bears)}}

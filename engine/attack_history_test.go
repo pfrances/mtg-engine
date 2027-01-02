@@ -18,7 +18,7 @@ func TestRule508_6_AttackingAPlaneswalkerIsNotAttackingItsController(t *testing.
 	others := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustDeclareAttackers(t, g, model.Attack{Attacker: kurn, Defender: 0, Planeswalker: walker},
 		model.Attack{Attacker: bears, Defender: 2}, model.Attack{Attacker: others, Defender: 2})
-	passAll(g) // Kurn's trigger
+	passAll(t, g) // Kurn's trigger
 
 	if got := g.Life(1); got != 39 {
 		t.Errorf("Life(1) = %d, want 39", got)

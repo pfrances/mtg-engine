@@ -57,7 +57,7 @@ func (g libraryGame) cast(t *testing.T, name string, mana ...model.Color) {
 	t.Helper()
 
 	mustCastWith(t, g.Game, caster, name, engine.CastChoices{}, mana...)
-	passAll(g.Game)
+	passAll(t, g.Game)
 }
 
 // check says what the game has come to: player 1's library, bottom first, their hand without the Island they drew, and that player 0's library hasn't changed.
@@ -242,7 +242,7 @@ func TestRule701_22b_ScryingZeroIsNoEventAndTheRestIsOne(t *testing.T) {
 			engine.PutOntoBattlefield(g.Game, caster, "Watcher")
 
 			g.cast(t, "Look")
-			passAll(g.Game) // the ability, if it triggered
+			passAll(t, g.Game) // the ability, if it triggered
 
 			if got := g.Life(caster); got != test.life {
 				t.Errorf("Life(1) = %d, want %d", got, test.life)
@@ -291,7 +291,7 @@ func TestRule701_22a_ScryAndSurveilTriggerForThePlayersTheWordingSays(t *testing
 					before := g.Life(controller)
 
 					g.cast(t, "Look")
-					passAll(g.Game)
+					passAll(t, g.Game)
 
 					want := before
 					if (controller == caster) == scope.you {
@@ -564,7 +564,7 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 			engine.PutOnTopOfLibrary(g, 0, "Mountain", "Mountain", "Mountain")
 			engine.PutOnTopOfLibrary(g, caster, scryTop()...)
 			mustCastWith(t, g, caster, test.card, engine.CastChoices{}, model.ColorBlue)
-			passAll(g)
+			passAll(t, g)
 
 			c, ok := engine.Waiting(g)
 			if !ok || c.Player != caster || c.Purpose.Action != test.action {
@@ -652,7 +652,7 @@ func TestRule701_22a_CastleVantressScriesTwoForItsAbility(t *testing.T) {
 	if err := g.ActivateAbility(caster, castle, 2, engine.CastChoices{}); err != nil { // index 2: its "enters tapped" and its mana ability come first, as printed (113.2c)
 		t.Fatalf("ActivateAbility(1, Castle Vantress, 2) returned unexpected error: %v", err)
 	}
-	passAll(g.Game)
+	passAll(t, g.Game)
 
 	g.checkAsked(t, model.ActionScry)
 	if c := g.firstAsked(t); len(c.Options) != 2 {
@@ -682,7 +682,7 @@ func TestRule701_23b_ASearchForACardWithAStatedQualityMayFindNone(t *testing.T) 
 	engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest")
 
 	mustCastWithManaInPool(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 
 	if len(asked) != 1 || len(asked[0].Options) < 2 || asked[0].Least != 0 || asked[0].Most != 1 {
 		t.Errorf("choices of the search = %+v, want one, of none or one of the Forests", asked)
@@ -702,7 +702,7 @@ func TestRule701_24a_PathToExileShufflesTheLibraryOfThePlayerWhoSearched(t *test
 	casters, searched := g.Library(0), g.Library(1)
 
 	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Library(0); !slices.Equal(got, casters) {
 		t.Errorf("Library(0) = %v, want %v: its owner searched nothing", got, casters)

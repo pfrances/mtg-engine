@@ -125,7 +125,7 @@ func TestChecksReplayTellsWhatIsntDeterministic(t *testing.T) {
 			engine.PutInHand(g, 0, "Sol Ring", "Forest")
 			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 
-			passAll(g)
+			passAll(t, g)
 
 			if got := errors.Is(told, engine.ErrNotDeterministic); got != tc.want {
 				t.Errorf("told %v, want an error %t", told, tc.want)
@@ -174,7 +174,7 @@ func TestChecksCardsTellOfATriggeredAbilityThatDoesntFit(t *testing.T) {
 			}
 			told = 0
 			for range 3 {
-				passAll(g)
+				passAll(t, g)
 			}
 			if told != want {
 				t.Errorf("told %d times of the reflexive triggered ability, want %d", told, want)
@@ -210,7 +210,7 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			mustCastWith(t, g, 0, "Allow", engine.CastChoices{})
-			passAll(g)
+			passAll(t, g)
 
 			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 			if got := told > 0; got != test.want {
@@ -254,7 +254,7 @@ func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
-			passAll(g)
+			passAll(t, g)
 			if got := told > 0; got != test.want {
 				t.Errorf("told %d times of the delayed triggered ability, want some %t", told, test.want)
 			}
@@ -278,7 +278,7 @@ func TestTestGamesTellTheActThatIsntDeterministic(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 
-	passAll(g) // the spell resolves as the last player passes
+	passAll(t, g) // the spell resolves as the last player passes
 	if len(told) != 1 || !errors.Is(told[0], engine.ErrNotDeterministic) {
 		t.Errorf("errors told as the spell resolved = %v, want one %v", told, engine.ErrNotDeterministic)
 	}
@@ -306,7 +306,7 @@ func TestCheckingCardsDoesntChangeWhatTheyCreate(t *testing.T) {
 		for _, name := range []string{"Allow", "Delay", "Spell"} {
 			g.Actions(0) // what a player may do, which reads the rules about casting in force
 			mustCastWith(t, g, 0, name, engine.CastChoices{})
-			passAll(g)
+			passAll(t, g)
 		}
 		return g
 	}
@@ -355,7 +355,7 @@ func TestOnlyTheRulesAboutCastingThatCantBeAppliedAreLeftOut(t *testing.T) {
 			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustCastWith(t, g, 0, "Pump And Allow", engine.CastChoices{})
-			passAll(g)
+			passAll(t, g)
 
 			if got := g.Power(bears); got != 3 {
 				t.Errorf("Grizzly Bears' power = %d, want 3: the +1/+1 of the effect whose permission can't be applied", got)
@@ -392,7 +392,7 @@ func TestChecksReplayTellsAnActRefusedAsItIsDoneAgain(t *testing.T) {
 	if err := g.CastSpell(0, hand[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(Spell) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	told = nil
 
 	if err := g.CastSpell(0, hand[1], engine.CastChoices{Modes: []int{0}, Targets: [][]model.Target{{{Object: bears}}}}); err != nil {
@@ -495,7 +495,7 @@ func TestChecksChoicesTellOfAnOptionTheAskedPlayerDoesntSee(t *testing.T) {
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, instant("Test Choosing", model.Do(tc.effect))), Checks: checks},
 				engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}})
 			mustCastWith(t, g, 0, "Test Choosing", engine.CastChoices{})
-			passAll(g)
+			passAll(t, g)
 
 			if told != tc.want {
 				t.Errorf("told of %d unseen options, want %d", told, tc.want)

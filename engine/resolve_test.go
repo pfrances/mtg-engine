@@ -19,7 +19,7 @@ func TestRule608_2c_InstantFollowsItsInstructionsThenGoesToTheGraveyard(t *testi
 	hand := len(g.Hand(0))
 	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.PoisonCounters(1); got != 2 {
 		t.Errorf("PoisonCounters(1) after Steady Progress proliferated = %d, want 2", got)
@@ -46,7 +46,7 @@ func TestRule601_2c_SpellTargetsWhatItsCasterChooses(t *testing.T) {
 	if got, want := g.Targets(spell), []model.Target{model.TargetObject(bears)}; !slices.Equal(got, want) {
 		t.Errorf("Targets(Swords to Plowshares) = %v, want %v", got, want)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) = %q, want empty: Grizzly Bears is exiled", got)
 	}
@@ -117,7 +117,7 @@ func TestRule608_2b_SpellWithAllItsTargetsIllegalDoesntResolve(t *testing.T) {
 	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
 	engine.ExilePermanent(g, bears)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(1); got != 40 {
 		t.Errorf("Life(1) = %d, want 40: Swords to Plowshares didn't resolve", got)
@@ -137,10 +137,10 @@ func TestRule701_6a_CounteredSpellGoesToItsOwnersGraveyard(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	ring := mustCastWith(t, g, 0, "Sol Ring", engine.CastChoices{}, model.ColorColorless)
-	g.PassPriority() // player 1 receives priority
+	mustPass(t, g, 0) // player 1 receives priority
 	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(ring))}, model.ColorBlue, model.ColorBlue)
 
-	passAll(g) // Counterspell resolves
+	passAll(t, g) // Counterspell resolves
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %q, want empty", got)
@@ -203,7 +203,7 @@ func TestRule107_3a_CasterChoosesXAndPaysIt(t *testing.T) {
 	if got := g.ManaInPool(0, model.ColorBlue); got != 0 {
 		t.Errorf("ManaInPool(0, %v) = %d, want 0: X=2 adds {2} to the cost", model.ColorBlue, got)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := len(g.Hand(1)), hand+2; got != want {
 		t.Errorf("len(Hand(1)) = %d, want %d", got, want)
@@ -269,7 +269,7 @@ func TestRule107_1b_NegativeAmountCountsAsZero(t *testing.T) {
 	engine.PutCounters(g, spider, model.CounterKindMinusOneMinusOne, 3)
 	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(spider))}, model.ColorWhite)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(1); got != 40 {
 		t.Errorf("Life(1) = %d, want 40: Giant Spider's power is -1", got)
@@ -313,7 +313,7 @@ func TestRule608_2b_EffectDoesntActOnItsIllegalTarget(t *testing.T) {
 	}), bears, spider)
 	engine.ExilePermanent(g, bears)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Exile()), []string{"Grizzly Bears", "Giant Spider"}; !slices.Equal(got, want) {
 		t.Errorf("Exile() = %q, want %q", got, want)
@@ -336,7 +336,7 @@ func TestRule608_2b_EffectGetsNoInformationFromItsIllegalTarget(t *testing.T) {
 	}), spider, bears)
 	engine.ExilePermanent(g, bears)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(2); got != 40 {
 		t.Errorf("Life(2) = %d, want 40: Grizzly Bears' controller gains no life", got)
@@ -358,7 +358,7 @@ func TestRule400_7_ObjectThatLeftItsZoneDoesntMoveAgain(t *testing.T) {
 		ctx.Exile(targets...)
 	}), bears)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)

@@ -29,7 +29,7 @@ func attackThenCastBetweenDamageSteps(t *testing.T, g *engine.Game, cast func(),
 		if g.DamageStep() == model.DamageStepRegular {
 			break
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 	if got := g.DamageStep(); got != model.DamageStepRegular {
 		t.Fatalf("DamageStep() = %v, want %v", got, model.DamageStepRegular)

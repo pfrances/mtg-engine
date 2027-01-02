@@ -74,7 +74,7 @@ func TestRule800_4a_TheBlocksDeclaredTriggerAsTheLastDefendingPlayerAwaitedConce
 	mustReachDeclareAttackers(t, g)
 	attackers := g.Permanents(0)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attackers[0], Defender: 1}, model.Attack{Attacker: attackers[1], Defender: 2})
-	passAll(g)
+	passAll(t, g)
 	trooper := g.Permanents(1)[0]
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: trooper, Attacker: attackers[0]})
 
@@ -220,7 +220,7 @@ func TestRule802_4_TheBlockersOfEveryDefendingPlayerAreDeclaredBeforeAnAbilityTr
 	mustReachDeclareAttackers(t, g)
 	mine := g.Permanents(0)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: mine[0], Defender: 1}, model.Attack{Attacker: mine[1], Defender: 2}, model.Attack{Attacker: mine[2], Defender: 1})
-	passAll(g)
+	passAll(t, g)
 
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: g.Permanents(1)[0], Attacker: mine[2]})
 	if got := g.Stack(); len(got) != 0 {
@@ -267,7 +267,7 @@ func TestRule509_3g_AnAbilityAboutOneOrMoreUnblockedCreaturesTriggersOnceHowever
 	attackers := g.Permanents(0)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attackers[0], Defender: 1}, model.Attack{Attacker: attackers[1], Defender: 1})
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := len(g.Stack()), 1; got != want {
 		t.Fatalf("len(Stack()) = %d, want %d for the two unblocked creatures", got, want)
@@ -291,7 +291,7 @@ func TestRule800_4a_AnAttackingCreatureThatIsntBlockedTriggersAsTheLastDefending
 	mustReachDeclareAttackers(t, g)
 	attackers := g.Permanents(0)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attackers[0], Defender: 1}, model.Attack{Attacker: attackers[1], Defender: 2})
-	passAll(g)
+	passAll(t, g)
 
 	mustConcede(t, g, 2)
 
@@ -317,7 +317,7 @@ func TestRule802_4_NothingTriggersAsADefendingPlayerConcedesWhileAnotherIsStillT
 	mustReachDeclareAttackers(t, g)
 	attackers := g.Permanents(0)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attackers[0], Defender: 1}, model.Attack{Attacker: attackers[1], Defender: 2})
-	passAll(g)
+	passAll(t, g)
 
 	mustConcede(t, g, 2)
 	mustDeclareBlockers(t, g, 1)
@@ -346,7 +346,7 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 		attacks[i] = model.Attack{Attacker: id, Defender: 1}
 	}
 	mustDeclareAttackers(t, g, attacks...)
-	passAll(g)
+	passAll(t, g)
 	return g, attacking, defending
 }
 
@@ -368,7 +368,7 @@ func TestRule509_3e_ACreatureBlockedByTwoOrMoreTriggersOnceThatManyBlockIt(t *te
 			t.Parallel()
 
 			g, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears", seifer}, slices.Repeat([]string{"Hill Giant"}, len(tc.blocks)))
-			passAll(g) // Seifer's goad has resolved, as it attacks a player too
+			passAll(t, g) // Seifer's goad has resolved, as it attacks a player too
 			blocks := make([]model.Block, len(blockers))
 			for i, id := range blockers {
 				blocks[i] = model.Block{Blocker: id, Attacker: attackers[tc.blocks[i]]}
@@ -417,7 +417,7 @@ func TestRule508_1b_ACreatureAttackingAnOpponentIsNotOneAttackingTheirPlaneswalk
 				attack.Planeswalker = permanentNamed(g, 1, liliana)
 			}
 			mustDeclareAttackers(t, g, attack)
-			passAll(g)
+			passAll(t, g)
 			var blocks []model.Block
 			for _, id := range g.Permanents(tc.defender) {
 				if g.Name(id) == "Hill Giant" {

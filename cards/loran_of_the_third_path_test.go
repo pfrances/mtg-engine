@@ -51,7 +51,7 @@ func TestLoranHasItsControllerAndAnOpponentDraw(t *testing.T) {
 				Battlefield: permanentsNamed("Loran of the Third Path"),
 			})
 			if active != 0 {
-				g.PassPriority()
+				mustPass(t, g, 1)
 			}
 			loran := mustPermanentNamed(t, g, 0, "Loran of the Third Path").ID
 

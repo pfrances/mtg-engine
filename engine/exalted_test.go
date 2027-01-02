@@ -26,7 +26,7 @@ func TestRule702_83a_ACreatureThatAttacksAloneGetsOnePlusOnePerInstanceOfExalted
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, akrasanSquire())}, startAt(model.StepBeginningOfCombat,
 				engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Akrasan Squire"}, engine.Permanent{Card: "Akrasan Squire"}))
 			permanents := g.Permanents(0)
-			passAll(g)
+			passAll(t, g)
 			var attacks []model.Attack
 			for _, i := range tc.attackers {
 				attacks = append(attacks, model.Attack{Attacker: permanents[i], Defender: 1})
@@ -49,7 +49,7 @@ func TestRule702_83a_ExaltedIgnoresAnOpponentsCreature(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, akrasanSquire())}, startAt(model.StepBeginningOfCombat,
 		engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Akrasan Squire", Owner: 1, EnteredUnder: 1}))
 	bears := g.Permanents(0)[0]
-	passAll(g)
+	passAll(t, g)
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	mustResolveStack(t, g)

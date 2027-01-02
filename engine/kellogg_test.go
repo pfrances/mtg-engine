@@ -135,7 +135,7 @@ func TestRule602_5d_KelloggCanBeActivatedOnlyAsASorcery(t *testing.T) {
 		t.Errorf("ActivateAbility(0, Kellogg, 0) with a spell on the stack error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
 	mustResolveStack(t, g)
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Fatalf("Step() = %v, want %v", got, model.StepBeginningOfCombat)
 	}
@@ -175,7 +175,7 @@ func TestRule611_2b_ControlEndsTheMomentKelloggLeavesTheBattlefield(t *testing.T
 	if !controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want Grizzly Bears while Kellogg is still there", permanentNames(g, 0))
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, kelloggName) {
 		t.Fatalf("Graveyard(0) = %q, want Kellogg dead", got)
@@ -198,7 +198,7 @@ func TestRule611_2b_ControlEndsTheMomentKelloggChangesController(t *testing.T) {
 	}
 
 	castActOfTreason(t, g, 1, kellogg)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 1, kellogg) || !controls(g, 1, bears) {
 		t.Fatalf("Permanents(1) = %q, want Kellogg stolen and Grizzly Bears back with player 1 as Kellogg left player 0's control", permanentNames(g, 1))
@@ -272,7 +272,7 @@ func TestRule613_7_AControlEffectThatBeganLaterWinsOverKelloggs(t *testing.T) {
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
 	castActOfTreason(t, g, 1, bears)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 1, bears) || controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears with player 1 this turn: Act of Treason began after Kellogg's effect", permanentNames(g, 0), permanentNames(g, 1))
@@ -296,7 +296,7 @@ func TestRule506_4_ACreatureThatLeavesKelloggsControlLeavesCombat(t *testing.T) 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: culler, Defender: 1})
 
 	destroyWithHeartlessAct(t, g, kellogg)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 1, culler) {
 		t.Fatalf("Permanents(1) = %q, want Timeline Culler back with player 1", permanentNames(g, 1))
 	}
@@ -319,8 +319,8 @@ func TestRule611_2b_ControlIsNotGainedIfKelloggIsGoneAsTheAbilityResolves(t *tes
 	}
 	destroyWithHeartlessAct(t, g, kellogg)
 
-	passAll(g) // Heartless Act resolves
-	passAll(g) // the ability resolves
+	passAll(t, g) // Heartless Act resolves
+	passAll(t, g) // the ability resolves
 
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, kelloggName) || len(g.Stack()) != 0 {
 		t.Fatalf("Graveyard(0) = %q, Stack() = %q, want Kellogg dead and the stack empty", got, names(g, g.Stack()))
@@ -337,7 +337,7 @@ func TestRule603_2_KelloggCreatesATreasureWhenItAttacks(t *testing.T) {
 	g, kellogg, _, _ := newKelloggGame(t, 0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: kellogg, Defender: 1})
-	passAll(g) // the trigger resolves
+	passAll(t, g) // the trigger resolves
 
 	got := permanentNames(g, 0)
 	if !slices.Equal(got, []string{kelloggName, treasureName}) {

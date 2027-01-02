@@ -19,8 +19,8 @@ func TestPlanetKillerGrowsWithTheLandsOfThePlayerItDealsDamageTo(t *testing.T) {
 	g := mustGameAt(t, s)
 	killer := mustPermanentNamed(t, g, 0, "Planet Killer").ID
 
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: killer, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
@@ -45,8 +45,8 @@ func TestPlanetKillerFliesIndestructibleAndAttacks(t *testing.T) {
 		t.Errorf("Planet Killer keywords = %v, want flying and indestructible", killer.Keywords)
 	}
 
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if err := g.DeclareAttackers(0, nil); err == nil {
 		t.Error("DeclareAttackers(0, nil) returned no error, want one")
 	}

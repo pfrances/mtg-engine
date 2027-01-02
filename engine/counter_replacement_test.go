@@ -40,7 +40,7 @@ func mustProliferateWithAtraxa(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustPassUntil(t, g, 1, model.StepEnd)
-	passAll(g)
+	passAll(t, g)
 }
 
 // mustDestroyBears has player 0 destroy their Grizzly Bears with Heartless Act, which makes Vengeful Townsfolk's ability put a +1/+1 counter on it as it resolves: player 0 puts it.
@@ -49,7 +49,7 @@ func mustDestroyBears(t *testing.T, g *engine.Game, bears model.ObjectID) {
 
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 }
 
@@ -101,7 +101,7 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfInfect(t *testing.T) {
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: giant, Attacker: elf})
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
@@ -125,7 +125,7 @@ func TestRule614_1a_VorinclexHalvesTheCountersAnOpponentPutsRoundedDown(t *testi
 
 	mustAttackUnblocked(t, g, model.Attack{Attacker: syphoner, Defender: 2}, model.Attack{Attacker: fynn, Defender: 3})
 	mustDealCombatDamage(t, g)
-	passAll(g) // Fynn's ability
+	passAll(t, g) // Fynn's ability
 
 	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 0", got)

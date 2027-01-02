@@ -38,7 +38,7 @@ func TestLilianasReturnedCreatureIsASourceOfBlack(t *testing.T) {
 			theirs := []engine.Permanent{{Card: "Hill Giant", Owner: 1, EnteredUnder: 1}, {Card: "Skrelv, Defector Mite", Owner: 1, EnteredUnder: 1}}
 			g, _ := mustReanimate(t, colorPicker{color: tc.from}, "Meteor Golem", theirs...)
 			giant := mustPermanentNamed(t, g, 1, "Hill Giant").ID
-			g.PassPriority() // the trigger is on the stack, and player 1 may respond
+			mustPass(t, g, 0) // the trigger is on the stack, and player 1 may respond
 			if err := g.ActivateAbility(1, mustPermanentNamed(t, g, 1, "Skrelv, Defector Mite").ID, 2, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(giant)}}}); err != nil {
 				t.Fatalf("ActivateAbility(1, Skrelv) returned unexpected error: %v", err)
 			}
@@ -63,7 +63,7 @@ func mustReanimate(t *testing.T, chooser engine.Chooser, creature string, perman
 		Battlefield: append([]engine.Permanent{liliana}, permanents...),
 	})
 	mustActivate(t, g, "Liliana, Death's Majesty", 1, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(g.Graveyard(0)[0])}}})
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	return g, mustPermanentNamed(t, g, 0, creature).ID
 }

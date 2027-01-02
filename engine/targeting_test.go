@@ -52,7 +52,7 @@ func TestRule700_2d_AModeIsChosenAgainWhenTooFewCanBe(t *testing.T) {
 	t.Parallel()
 
 	g, _ := atPostcombatMain(t, model.ActionChooseMode, []int{0, 0, 0}, model.Choose(3, 3, destroyCreature("Destroy."), gainOne("Gain.")).MoreThanOnce())
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(0); got != 43 {
 		t.Errorf("Life(0) = %d, want 43: the only mode that can be chosen, three times", got)
@@ -66,7 +66,7 @@ func TestRule700_2d_AModeMayBeChosenTwiceAmongAsManyAsAreAsked(t *testing.T) {
 
 	five := model.NewMode("Gain five.", model.Do(func(ctx model.Ctx) { ctx.GainLife(5, ctx.You()) }))
 	g, _ := atPostcombatMain(t, model.ActionChooseMode, []int{0, 0}, model.Choose(2, 2, gainOne("Gain."), five).MoreThanOnce())
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(0); got != 42 {
 		t.Errorf("Life(0) = %d, want 42", got)
@@ -111,7 +111,7 @@ func TestRule115_1_ACardInExileCanBeTargeted(t *testing.T) {
 	}
 
 	mustCastWith(t, g, 0, "Recall", engine.CastChoices{Targets: oneEach(giant)})
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Exile()); got != 0 {
 		t.Errorf("len(Exile()) = %d, want 0", got)
@@ -209,7 +209,7 @@ func TestRule603_3d_AnAbilityTargetingAnotherPermanentIsRemovedWhenItsSourceIsTh
 	g := mustNewGameInMainPhase(t)
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, mine := names(g, g.Stack()), names(g, g.Permanents(0)); len(got) != 0 || !slices.Equal(mine, []string{"Hostage Taker"}) {
 		t.Errorf("Stack() = %q, Permanents(0) = %q, want the ability removed and Hostage Taker alone", got, mine)
@@ -230,7 +230,7 @@ func TestRule107_3m_AnAbilityTriggeredAsItsSourceEntersTargetsByTheXOfTheSpell(t
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastWith(t, g, 0, "Warden", engine.CastChoices{X: 3}, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 
-	passAll(g)
+	passAll(t, g)
 
 	stack := g.Stack()
 	if len(stack) != 1 || !slices.Equal(g.Targets(stack[0]), []model.Target{model.TargetObject(giant)}) {

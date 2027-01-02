@@ -8,7 +8,6 @@ import (
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/priority"
-	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
@@ -91,23 +90,18 @@ func (a tappingForMana) do(g *Game) error {
 	})
 }
 
-// playingLand is [Game.PlayLandAs].
-type playingLand struct {
+// passing is [Game.PassPriority], and [Game.Perform] of the pass.
+type passing struct {
 	player model.PlayerID
-	card   model.ObjectID
-	face   model.Form
 }
 
-func (a playingLand) do(g *Game) error {
-	return g.duringAct(func() error {
-		return special.PlayLand(&g.world, (*asks)(g), a.player, a.card, a.face)
-	})
-}
-
-// passing is [Game.PassPriority].
-type passing struct{}
-
-func (passing) do(g *Game) error {
+func (a passing) do(g *Game) error {
+	if err := g.checkInGame(a.player); err != nil {
+		return fmt.Errorf("passing priority: %w", err)
+	}
+	if !priority.Has(&g.world, (*asks)(g), a.player) {
+		return fmt.Errorf("passing priority: %w", ErrNoPriority)
+	}
 	priority.Pass(&g.world, (*asks)(g))
 	return nil
 }

@@ -178,7 +178,7 @@ func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOther
 		t.Errorf("Life(1) = %d, want 40: the {U/P} were paid with {U}", got)
 	}
 
-	passAll(g.Game)
+	passAll(t, g.Game)
 
 	if got := g.Counters(g.tekuthal, model.CounterKindIndestructible); got != 1 {
 		t.Errorf("Counters(Tekuthal, indestructible) = %d, want 1", got)
@@ -329,7 +329,7 @@ func controlsTekuthalAfter(t *testing.T, spell tekuthalSpell, activated bool) bo
 		if err := g.activate(); err != nil {
 			t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 		}
-		passAll(g.Game)
+		passAll(t, g.Game)
 	}
 	for _, c := range spell.mana {
 		engine.AddMana(g.Game, 0, c)
@@ -338,14 +338,14 @@ func controlsTekuthalAfter(t *testing.T, spell tekuthalSpell, activated bool) bo
 		if p, ok := engine.PriorityPlayer(g.Game); ok && p == 0 {
 			break
 		}
-		g.PassPriority() // player 0 is the last to receive priority
+		mustPass(t, g.Game, waitedOn(g.Game)) // player 0 is the last to receive priority
 	}
 	card := engine.PutInHand(g.Game, 0, spell.name)[0]
 
 	if err := g.CastSpell(0, card, engine.CastChoices{Targets: spell.targets(g.tekuthal, dreadmaw)}); err != nil {
 		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", spell.name, err)
 	}
-	passAll(g.Game)
+	passAll(t, g.Game)
 	return controls(g.Game, 1, g.tekuthal)
 }
 
@@ -385,7 +385,7 @@ func TestRule613_7c_TekuthalLosesItsIndestructibleCounterKeywordToLaterHumility(
 	if err := g.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 	}
-	passAll(g.Game)
+	passAll(t, g.Game)
 	if !engine.HasKeyword(g.Game, g.tekuthal, model.KeywordIndestructible) {
 		t.Fatalf("Tekuthal isn't indestructible after its ability resolved")
 	}
@@ -416,7 +416,7 @@ func TestRule122_6_RemovingCountersAsACostIsNotPutting(t *testing.T) {
 	if err := g.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 	}
-	passAll(g.Game)
+	passAll(t, g.Game)
 
 	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2: three were removed", got)

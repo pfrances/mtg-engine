@@ -22,8 +22,8 @@ func TestHolyMantleGivesPlus2Plus2AndProtectionFromCreatures(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(bears)}}}); err != nil {
 		t.Fatalf("CastSpell(0, Holy Mantle) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	if o, _ := g.Object(bears); o.Power != 4 || o.Toughness != 4 {
 		t.Errorf("Grizzly Bears is %d/%d, want 4/4", o.Power, o.Toughness)

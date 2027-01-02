@@ -38,7 +38,7 @@ func TestRule704_5a_ZeroOrLessLifeLoses(t *testing.T) {
 			g := newStockedGame(t)
 			engine.SetLife(g, 1, tc.life)
 
-			passAll(g) // the draw step begins, and state-based actions are checked before player 0 receives priority
+			passAll(t, g) // the draw step begins, and state-based actions are checked before player 0 receives priority
 
 			if !g.HasLost(1) {
 				t.Errorf("HasLost(1) at %d life = false, want true", tc.life)
@@ -58,13 +58,13 @@ func TestRule704_3_StateBasedActionsBeforeEachPriority(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.SetLife(g, 0, 0)
 
-	g.PassPriority() // player 1 would receive priority
+	mustPass(t, g, 0) // player 1 would receive priority
 
 	if !g.HasLost(0) {
 		t.Errorf("HasLost(0) after passing at 0 life = false, want true")
 	}
-	g.PassPriority() // player 1
-	g.PassPriority() // player 2
+	mustPass(t, g, 1) // player 1
+	mustPass(t, g, 2) // player 2
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() before player 3 passed = %v, want %v", got, model.StepPrecombatMain)
 	}

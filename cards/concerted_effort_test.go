@@ -48,7 +48,7 @@ func TestConcertedEffortSharesLandwalkAndProtection(t *testing.T) {
 			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: late, Defender: 1}}); err != nil {
 				t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 			}
-			passRound(g)
+			passRound(t, g)
 
 			err := g.DeclareBlockers(1, []model.Block{{Blocker: theirs[0], Attacker: bears}})
 

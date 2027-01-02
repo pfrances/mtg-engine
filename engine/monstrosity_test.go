@@ -18,7 +18,7 @@ func TestRule701_37a_MonstrosityDoesNothingForAPermanentThatIsMonstrous(t *testi
 
 	for range 2 {
 		mustActivateMonstrosity(t, g, lion)
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if got := mustObject(t, g, lion).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
@@ -37,7 +37,7 @@ func TestRule701_37b_ACopyOfAMonstrousPermanentIsNotMonstrous(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: copyChooser(&lion)}, s)
 	lion = g.Permanents(0)[0]
 	mustActivateMonstrosity(t, g, lion)
-	passAll(g)
+	passAll(t, g)
 
 	copied := mustEnterChameleon(t, g)
 
@@ -45,7 +45,7 @@ func TestRule701_37b_ACopyOfAMonstrousPermanentIsNotMonstrous(t *testing.T) {
 		t.Errorf("Chameleon as a copy of a monstrous Fleecemane Lion has hexproof or indestructible")
 	}
 	mustActivateMonstrosity(t, g, copied)
-	passAll(g)
+	passAll(t, g)
 	if got := mustObject(t, g, copied).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on the copy after its monstrosity = %d, want 1", got)
 	}
@@ -60,7 +60,7 @@ func TestRule701_37a_APermanentGivenNoCounterIsStillMonstrous(t *testing.T) {
 	lion := g.Permanents(0)[0]
 
 	mustActivateMonstrosity(t, g, lion)
-	passAll(g)
+	passAll(t, g)
 
 	o := mustObject(t, g, lion)
 	if got := o.Counters.Of(model.CounterKindPlusOnePlusOne); got != 0 {

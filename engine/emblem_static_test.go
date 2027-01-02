@@ -157,7 +157,7 @@ func TestRule114_4_AnEmblemsStaticAbilityModifiesTheRules(t *testing.T) {
 	mustGetEmblem(t, g, "Narset Transcendent", 9)
 	mustCastWith(t, g, 0, "Shock", engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}, model.ColorRed)
 	resolveStack(t, g)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	engine.AddMana(g, 1, model.ColorRed)
 	id := engine.PutInHand(g, 1, "Shock")[0]

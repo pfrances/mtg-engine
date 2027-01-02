@@ -82,7 +82,7 @@ func TestRule702_34a_ASpellCastWithFlashbackIsExiledHoweverItLeavesTheStack(t *t
 			g := mustFlashbackGame(t)
 			spell := mustFlashBack(t, g)
 			mustCastID(t, g, 0, engine.PutInHand(g, 0, tc.spell)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}, tc.mana...)
-			passAll(g)
+			passAll(t, g)
 
 			if got, want := names(g, g.Exile()), []string{thinkTwice}; !slices.Equal(got, want) {
 				t.Errorf("Exile() = %q, want %q", got, want)

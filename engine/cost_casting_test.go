@@ -21,8 +21,8 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, cfg, decks)
-	passAll(g) // upkeep
-	passAll(g) // draw
+	passAll(t, g) // upkeep
+	passAll(t, g) // draw
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Fatalf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}

@@ -77,8 +77,8 @@ func TestSteelHellkiteForgetsTheCombatDamageOfAnEarlierTurn(t *testing.T) {
 		if attacked {
 			mustAttackWithFirstAndResolve(t, g)
 			mustPassTo(t, g, 4, model.StepUpkeep)
-			g.PassPriority()
-			g.PassPriority()
+			mustPass(t, g, 1)
+			mustPass(t, g, 2)
 		}
 
 		mustDestroyWithHellkite(t, g, 2)

@@ -63,7 +63,7 @@ func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := permanentNames(g, 0), []string{"Test Token", "Test Token"}; !slices.Equal(got, want) {
 		t.Fatalf("Permanents(0) = %q, want %q", got, want)
@@ -142,8 +142,8 @@ func TestRule614_6_ATokenPutElsewhereInsteadOfEnteringIsCreatedThere(t *testing.
 			life := g.Life(0)
 
 			mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
-			passAll(g) // the spell
-			passAll(g) // the watcher's trigger
+			passAll(t, g) // the spell
+			passAll(t, g) // the watcher's trigger
 
 			if got := permanentNames(g, 0); len(created) != 0 || slices.Contains(got, "Test Token") {
 				t.Errorf("CreateTokens returned %d and Permanents(0) = %q, want no token permanent", len(created), got)
@@ -208,8 +208,8 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 			}
 
 			mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
-			passAll(g)
-			passAll(g) // the watcher's trigger
+			passAll(t, g)
+			passAll(t, g) // the watcher's trigger
 
 			if len(created) != 1 || !created[0].Tapped {
 				t.Errorf("tokens created = %+v, want one tapped", created)
@@ -237,7 +237,7 @@ func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Test Mourner")
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	token := created[0].ID
 	life := g.Life(0)
 
@@ -246,11 +246,11 @@ func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Test Token") {
 		t.Fatalf("Graveyard(0) = %q, want the token until state-based actions are checked", got)
 	}
-	passAll(g) // state-based actions, then the trigger goes on the stack
+	passAll(t, g) // state-based actions, then the trigger goes on the stack
 	if got := names(g, g.Graveyard(0)); slices.Contains(got, "Test Token") {
 		t.Errorf("Graveyard(0) = %q, want no token left", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(0) - life; got != 1 {
 		t.Errorf("life gained = %d, want 1 from the trigger on the token dying", got)
 	}
@@ -265,7 +265,7 @@ func TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain(t *testing.T) {
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	engine.PutIntoGraveyard(g, created[0].ID)
 	token := lastIn(g.Graveyard(0))
 
@@ -292,7 +292,7 @@ func TestRule603_10a_ATokenSeesACreatureDieAsItCeasesToExist(t *testing.T) {
 	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 2)
 
 	engine.PerformStateBasedActions(g)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Mourner"}) {
 		t.Errorf("Stack() = %v, want the ability of Mourner", got)

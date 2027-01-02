@@ -25,7 +25,7 @@ func herculesBlockedByTwoElves(t *testing.T) (*engine.Game, model.ObjectID) {
 	id := mustPermanentNamed(t, g, 0, hercules).ID
 	mustDeclareAttackers(t, g, model.Attack{Attacker: id, Defender: 1})
 	mustResolveStack(t, g)
-	passRound(g)
+	passRound(t, g)
 	blockers := g.Permanents(1)
 	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: id}, model.Block{Blocker: blockers[1], Attacker: id})
 	mustPassTo(t, g, 3, model.StepCombatDamage)

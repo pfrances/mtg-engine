@@ -152,8 +152,8 @@ func TestRule405_1_AnAbilityIsNotPutIntoALibrary(t *testing.T) {
 	mustCastWith(t, g, 0, "Shelve", engine.CastChoices{Targets: oneEach(model.TargetObject(ability))})
 	library := g.Library(0)
 
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	if got := g.Library(0); !slices.Equal(got, library) || len(moved) != 0 {
 		t.Errorf("Library(0) = %v and PutIntoLibrary() = %+v, want %v and nothing moved", got, moved, library)

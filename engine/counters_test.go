@@ -36,7 +36,7 @@ func TestRule704_5q_PlusOneAndMinusOneCountersAnnihilate(t *testing.T) {
 	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 3)
 	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+	mustPass(t, g, 0) // state-based actions are checked as player 1 would receive priority
 
 	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2", got)
@@ -64,7 +64,7 @@ func TestRule701_34a_ProliferateGivesAnotherCounterOfEachKind(t *testing.T) {
 	engine.GivePoisonCounters(g, 1, 1)
 	mustPassUntil(t, g, 1, model.StepEnd) // Atraxa's ability triggers
 
-	passAll(g) // it resolves
+	passAll(t, g) // it resolves
 
 	if got := len(g.Stack()); got != 0 {
 		t.Fatalf("len(Stack()) = %d, want 0: Atraxa's ability has resolved", got)
@@ -115,7 +115,7 @@ func TestRule701_34a_ProliferateAmongWhatHasACounter(t *testing.T) {
 		t.Fatalf("HasLost(3) at 10 poison counters = false, want true")
 	}
 
-	passAll(g) // it resolves
+	passAll(t, g) // it resolves
 
 	if want := []choices.Option{{Kind: choices.OptionKindObject, Object: countered}, {Kind: choices.OptionKindPlayer, Player: 1}}; !slices.Equal(offered, want) {
 		t.Errorf("options = %+v, want %+v", offered, want)

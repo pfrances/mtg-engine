@@ -16,9 +16,9 @@ func TestRule611_2a_TreasureNabberGainsControlOfAnArtifactAnOpponentTapsForManaU
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustTapForMana(t, g, 1, ring)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, ring) {
 		t.Fatalf("Permanents(0) = %q, Permanents(1) = %q, want Sol Ring player 0's", permanentNames(g, 0), permanentNames(g, 1))
@@ -48,7 +48,7 @@ func TestRule603_2_TreasureNabberTriggersOnlyForAnOpponentTappingAnArtifact(t *t
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %q after its controller tapped Sol Ring, want none", names(g, got))
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustTapForMana(t, g, 1, island)
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %q after an opponent tapped an Island, want none", names(g, got))
@@ -65,7 +65,7 @@ func TestRule611_2a_TreasureNabberTriggeredOnAnOpponentsTurnEndsAtTheEndOfItsCon
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustTapForMana(t, g, 1, ring)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, ring) {
 		t.Fatalf("Permanents(0) = %q, want Sol Ring player 0's", permanentNames(g, 0))
@@ -91,9 +91,9 @@ func TestRule605_1a_TreasureNabberTriggersForAnArtifactLandTappedForMana(t *test
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	seat := engine.PutOntoBattlefield(g, 1, "Seat of the Synod")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustTapForMana(t, g, 1, seat)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, seat) {
 		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Seat of the Synod player 0's", permanentNames(g, 0), permanentNames(g, 1))
@@ -112,7 +112,7 @@ func TestRule611_2a_TreasureNabberTriggeredRightBeforeItsControllersTurnEndsWith
 	engine.PutOntoBattlefield(g, 1, "Treasure Nabber")
 	ring := engine.PutOntoBattlefield(g, 0, "Sol Ring")
 	mustTapForMana(t, g, 0, ring)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 1, ring) {
 		t.Fatalf("Permanents(1) = %q, want Sol Ring player 1's", permanentNames(g, 1))
 	}
@@ -131,7 +131,7 @@ func TestRule106_12a_AnArtifactThatAddsNoManaIsNotTappedForMana(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	signet := engine.PutOntoBattlefield(g, 1, "Arcane Signet")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustTapForMana(t, g, 1, signet)
 
 	if tapped, _ := g.IsTapped(signet); !tapped {

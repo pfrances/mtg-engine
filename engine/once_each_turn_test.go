@@ -126,7 +126,7 @@ func TestRule603_2h_AnActionThatCantBeTakenIsNotTaken(t *testing.T) {
 		if err := g.CastSpell(0, bears, engine.CastChoices{}); err != nil {
 			t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 	castBears()
 	mustResolveStack(t, g)

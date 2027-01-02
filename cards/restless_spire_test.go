@@ -28,7 +28,7 @@ func TestRestlessSpireIsABlueAndRedElementalWithFirstStrikeInItsControllersTurn(
 			g := mustGameAt(t, start)
 			spire := mustPermanentNamed(t, g, 0, "Restless Spire").ID
 			if tc.active == 1 {
-				g.PassPriority() // player 0 has priority next
+				mustPass(t, g, 1) // player 0 has priority next
 			}
 
 			mustActivateAndResolve(t, g, "Restless Spire", restlessAbility)

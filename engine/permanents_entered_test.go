@@ -42,20 +42,20 @@ func TestRule111_1_TokensCountAmongThePermanentsThatEnteredThisTurn(t *testing.T
 	})
 
 	mustCastWith(t, g, 0, "Whirler Rogue", engine.CastChoices{})
-	passAll(g) // Whirler Rogue resolves, putting its enters trigger on the stack
-	passAll(g) // Whirler Rogue's trigger creates two Thopter tokens
+	passAll(t, g) // Whirler Rogue resolves, putting its enters trigger on the stack
+	passAll(t, g) // Whirler Rogue's trigger creates two Thopter tokens
 	mustCastWith(t, g, 0, "Entry Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if total != 3 || tokens != 2 || nontoken != 1 {
 		t.Errorf("PermanentsEntered total, tokens, nontoken = %d, %d, %d, want 3, 2, 1", total, tokens, nontoken)
 	}
 
 	mustCastWith(t, g, 0, "Self Watcher", engine.CastChoices{})
-	passAll(g) // Self Watcher enters and puts its enters trigger on the stack
+	passAll(t, g) // Self Watcher enters and puts its enters trigger on the stack
 	if len(g.Stack()) != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: the enters trigger must already count Self Watcher", len(g.Stack()))
 	}
-	passAll(g)
+	passAll(t, g)
 	if !triggered {
 		t.Errorf("Self Watcher's enters trigger did not resolve as triggered")
 	}
@@ -83,7 +83,7 @@ func TestRule702_26d_PhasingInIsNotEnteringTheBattlefield(t *testing.T) {
 		Modes:   []int{1, 1, 1},
 		Targets: [][]model.Target{{model.TargetObject(bears)}, {model.TargetObject(bears)}, {model.TargetObject(bears)}},
 	})
-	passAll(g)
+	passAll(t, g)
 	if onBattlefield(g, 0, "Grizzly Bears") {
 		t.Fatalf("Grizzly Bears is still phased in after Brokers Confluence")
 	}
@@ -93,7 +93,7 @@ func TestRule702_26d_PhasingInIsNotEnteringTheBattlefield(t *testing.T) {
 		t.Fatalf("Grizzly Bears did not phase back in on player 0's next turn")
 	}
 	mustCastWith(t, g, 0, "Entry Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if entered != 0 {
 		t.Errorf("PermanentsEntered after phasing in = %d, want 0", entered)
 	}
@@ -140,29 +140,29 @@ func TestRule608_2i_PermanentsThatEnteredAreCountedAsEachEntered(t *testing.T) {
 	})
 
 	mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	bears := permanentNamed(g, 0, "Grizzly Bears")
 
 	mustPassToPlayer(t, g, 1)
 	mustCastWith(t, g, 1, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
-	passAll(g)
+	passAll(t, g)
 	engine.ExilePermanent(g, bears)
 
 	// Also verify Control Magic after entry doesn't shift the recorded controller: put another Bears under 0 and steal it.
 	mustPassToPlayer(t, g, 0)
 	putCard, putUnder = engine.PutInHand(g, 0, "Grizzly Bears")[0], 0
 	mustCastWith(t, g, 0, "Put Card", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	bears2 := permanentNamed(g, 0, "Grizzly Bears")
 	putCard, putUnder = engine.PutInHand(g, 1, "Control Magic")[0], 1
 	mustCastWith(t, g, 0, "Put Card", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 1, bears2) {
 		t.Fatalf("player 1 does not control Grizzly Bears after Control Magic")
 	}
 
 	mustCastWith(t, g, 0, "Entry Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if asEntered != 2 || asFrog != 0 || under0 != 2 || under1 != 1 {
 		t.Errorf("asEntered, asFrog, under0, under1 = %d, %d, %d, %d, want 2, 0, 2, 1 (Control Magic enters under player 1)", asEntered, asFrog, under0, under1)
 	}
@@ -170,20 +170,21 @@ func TestRule608_2i_PermanentsThatEnteredAreCountedAsEachEntered(t *testing.T) {
 	// An entry under player 1 who then leaves the game is still counted (800.4i).
 	putCard, putUnder = engine.PutInHand(g, 1, "Hill Giant")[0], 1
 	mustCastWith(t, g, 0, "Put Card", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	mustLose(t, g, 1)
 	engine.PutInHand(g, 0, "Entry Probe")
 	mustCastWith(t, g, 0, "Entry Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if total != 4 {
 		t.Errorf("PermanentsEntered after player 1 entered Hill Giant and left = %d, want 4", total)
 	}
 
 	// Next turn resets the record.
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
 	engine.PutInHand(g, 0, "Entry Probe")
 	mustCastWith(t, g, 0, "Entry Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if total != 0 {
 		t.Errorf("PermanentsEntered on the next turn = %d, want 0", total)
 	}
@@ -212,22 +213,22 @@ func TestRule603_2_CastNthCountsEachPlayersOwnSpells(t *testing.T) {
 	})
 
 	mustCastWith(t, g, 0, "Free Ping", engine.CastChoices{})
-	passAll(g) // player 0's 1st spell: does not trigger
+	passAll(t, g) // player 0's 1st spell: does not trigger
 	if g.Life(0) != 20 || g.Life(1) != 20 {
 		t.Fatalf("life after player 0's 1st spell = (%d, %d), want (20, 20)", g.Life(0), g.Life(1))
 	}
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Free Ping", engine.CastChoices{})
-	passAll(g) // player 1's 1st spell: must not count player 0's spell
+	passAll(t, g) // player 1's 1st spell: must not count player 0's spell
 	if g.Life(0) != 20 || g.Life(1) != 20 {
 		t.Fatalf("life after player 1's 1st spell = (%d, %d), want (20, 20)", g.Life(0), g.Life(1))
 	}
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Free Ping", engine.CastChoices{})
-	passAll(g) // player 1's 2nd spell: triggers even though player 0 cast only 1
-	passAll(g) // resolve trigger
+	passAll(t, g) // player 1's 2nd spell: triggers even though player 0 cast only 1
+	passAll(t, g) // resolve trigger
 	if g.Life(0) != 20 || g.Life(1) != 19 {
 		t.Errorf("life = (%d, %d), want (20, 19)", g.Life(0), g.Life(1))
 	}

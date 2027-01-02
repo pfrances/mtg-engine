@@ -59,7 +59,7 @@ func TestRule613_1f_FireWhipGivesItsCreatureATapAbility(t *testing.T) {
 	if tapped, _ := g.IsTapped(whip); tapped {
 		t.Error("IsTapped(Fire Whip) = true, want it untapped")
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(1); got != 39 {
 		t.Errorf("Life(1) = %d, want 39", got)
 	}

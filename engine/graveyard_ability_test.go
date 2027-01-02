@@ -60,7 +60,7 @@ func TestRule602_2_OnlyTheOwnerOfACardInAGraveyardActivatesItsAbility(t *testing
 	if a, ok := offered(g, 0, card)[0]; !ok || !a.Payable || !a.Cost.ExileFromGraveyard {
 		t.Errorf("Actions(0) offers %+v, %t for the Drednok, want its ability payable", a, ok)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if got := offered(g, 1, card); len(got) != 0 {
 		t.Errorf("Actions(1) offers %v of player 0's card, want nothing", got)
 	}

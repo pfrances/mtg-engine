@@ -59,7 +59,7 @@ func TestRule305_2_LandDropComesBackEachTurn(t *testing.T) {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
 	}
 	for g.Turn() < 5 || g.Step() != model.StepPrecombatMain {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if _, err := g.PlayLand(0, inHand(t, g, 0, "Island")); err != nil {
@@ -67,7 +67,8 @@ func TestRule305_2_LandDropComesBackEachTurn(t *testing.T) {
 	}
 }
 
-// TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase checks 305.1, 305.3, 505.6b: a player may play a land only during a main phase of their own turn, while they have priority and the stack is empty.
+// TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase checks 116.2a, 305.1, 305.3, 505.6b: a player may play a land only during a main phase of their own turn, while they have
+// priority and the stack is empty. Without priority, no act of theirs is taken (117.1).
 func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 	t.Parallel()
 
@@ -75,24 +76,28 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 		name   string
 		player model.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
+		want   error
 	}{
-		{name: "upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
-		{name: "other_players_turn", player: 1, setup: func(_ *testing.T, g *engine.Game) {
-			passAll(g)
-			passAll(g)
-			g.PassPriority() // player 1 has priority in player 0's main phase
-		}},
-		{name: "without_priority", player: 0, setup: func(_ *testing.T, g *engine.Game) {
-			passAll(g)
-			passAll(g)
-			g.PassPriority() // player 0 passed in their main phase
-		}},
+		{name: "upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}, want: engine.ErrCantPlayLandNow},
+		{name: "upkeep_without_priority", player: 1, setup: func(*testing.T, *engine.Game) {}, want: engine.ErrNoPriority}, // whatever the timing
+		{name: "other_players_turn", player: 1, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(t, g)
+			passAll(t, g)
+			mustPass(t, g, 0) // player 1 has priority in player 0's main phase
+		}, want: engine.ErrCantPlayLandNow},
+		{name: "without_priority", player: 0, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(t, g)
+			passAll(t, g)
+			mustPass(t, g, 0) // player 0 passed in their main phase
+		}, want: engine.ErrNoPriority},
 		{name: "with_a_spell_on_the_stack", player: 0, setup: func(t *testing.T, g *engine.Game) {
 			t.Helper()
-			passAll(g)
-			passAll(g)
+			passAll(t, g)
+			passAll(t, g)
 			mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
-		}},
+		}, want: engine.ErrCantPlayLandNow},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,8 +107,8 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 			engine.PutInHand(g, tc.player, "Forest")
 			tc.setup(t, g)
 
-			if _, err := g.PlayLand(tc.player, inHand(t, g, tc.player, "Forest")); !errors.Is(err, engine.ErrCantPlayLandNow) {
-				t.Errorf("PlayLand(%d, Forest) error = %v, want %v", tc.player, err, engine.ErrCantPlayLandNow)
+			if _, err := g.PlayLand(tc.player, inHand(t, g, tc.player, "Forest")); !errors.Is(err, tc.want) {
+				t.Errorf("PlayLand(%d, Forest) error = %v, want %v", tc.player, err, tc.want)
 			}
 		})
 	}

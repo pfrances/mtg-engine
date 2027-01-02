@@ -232,8 +232,8 @@ func TestAssimilateTheWoundedCopiedTakesNewTargetsOfTheCopiersOpponents(t *testi
 				s.Battlefield = append(s.Battlefield, p)
 			}
 			g := mustGameChoosingAt(t, copyingAtPlayerOne{theirs: []string{"Hill Giant", "Grizzly Bears"}, prefer: tc.prefer, offered: &offered}, s)
-			g.PassPriority()
-			g.PassPriority() // player 1, then player 2: player 0 has priority
+			mustPass(t, g, 1)
+			mustPass(t, g, 2) // player 1, then player 2: player 0 has priority
 			troi := mustPermanentNamed(t, g, 0, "Cmdr. Troi, Outgoing Empath")
 
 			if err := g.ActivateAbility(0, troi.ID, 0, engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(1)}}}); err != nil {

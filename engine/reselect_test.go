@@ -29,9 +29,9 @@ func TestRule508_7c_OnlyOpponentsOfTheAttackersControllerAreReselected(t *testin
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 
-	g.PassPriority() // player 0
+	mustPass(t, g, 0) // player 0
 	mustCastWith(t, g, 1, "Test Redirect", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	want := []choices.Option{
 		{Kind: choices.OptionKindPlayer, Player: 1},
@@ -65,9 +65,9 @@ func TestRule508_7_ACreatureWhosePlaneswalkerLeftCombatDealsDamageToTheOneResele
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 
-	g.PassPriority() // player 0
+	mustPass(t, g, 0) // player 0
 	mustCastWith(t, g, 1, "Test Redirect", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
 	if got := g.Counters(walker, model.CounterKindLoyalty); got != 3 {
@@ -110,7 +110,7 @@ func TestRule603_8_AStateTriggerTriggersOnAnAttackThatHoldsOnlyBetweenTwoReselec
 			there = append(there[1:], there[0])
 		}
 	}))
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d though Grizzly Bears attacks player 1 again, want 1", got)
@@ -154,7 +154,7 @@ func TestRule603_8_AStateTriggerDoesntTriggerOnAStateNeverHeldBetweenTwoSimultan
 	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
 		ctx.ReselectAttack(first, second)
 	}))
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %q though player 2 was never attacked by two creatures, want it empty", got)

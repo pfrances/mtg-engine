@@ -198,8 +198,8 @@ func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, cfg, decks)
-	passAll(g) // upkeep
-	passAll(g) // draw
+	passAll(t, g) // upkeep
+	passAll(t, g) // draw
 	return g
 }
 

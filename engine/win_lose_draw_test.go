@@ -121,7 +121,7 @@ func TestRule608_2h_AnExiledConvergenceCountsTheOmenCountersItHad(t *testing.T) 
 	})
 	engine.ExilePermanent(g, 1)
 
-	passRound(g)
+	passRound(t, g)
 
 	if g.IsOver() {
 		t.Errorf("IsOver() = true, want false")
@@ -141,6 +141,6 @@ func convergenceAtUpkeep(t *testing.T, omens int, life ...int) *engine.Game {
 		Turn: 3, Step: model.StepUpkeep, Players: players,
 		Battlefield: []engine.Permanent{{Card: "Celestial Convergence", Counters: model.CountersOf(model.CounterKindOmen, omens)}},
 	})
-	passRound(g)
+	passRound(t, g)
 	return g
 }

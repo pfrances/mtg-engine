@@ -24,7 +24,7 @@ func TestRule603_7b_ADelayedTriggeredAbilityWithAStatedDurationTriggersEachTime(
 	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, welcome), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Test Welcome) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	life := g.Life(0)
 

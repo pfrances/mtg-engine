@@ -18,7 +18,7 @@ func TestAetherizeReturnsTheAttackingCreatures(t *testing.T) {
 	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	g.PassPriority() // player 1
+	mustPass(t, g, 1) // player 1
 
 	mustCastAndResolve(t, g, "Aetherize")
 

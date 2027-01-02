@@ -71,7 +71,7 @@ func TestVoxChildOfTheCollective_OnlyYourSpellsAreUndaunted(t *testing.T) {
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Vedalken Orrery", Owner: 1, EnteredUnder: 1})
 	g := mustGameAt(t, s)
 	mustCastAndResolve(t, g, "Võx, Child of the Collective")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(1, Darksteel Myr) error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}

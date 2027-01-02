@@ -33,7 +33,7 @@ func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
 			engine.PutOntoBattlefield(g, 1, "Giant Spider") // so player 1 has a declaration to make (509.1b)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			blocks := []model.Block{{Blocker: blocker, Attacker: attacker}}
 			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
@@ -68,10 +68,10 @@ func TestRule704_5h_DeathtouchDamageDestroysTheCreature(t *testing.T) {
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: giant})
 
-	passAll(g) // combat damage: Typhoid Rats deal 1 damage to Hill Giant
+	passAll(t, g) // combat damage: Typhoid Rats deal 1 damage to Hill Giant
 
 	if got, want := names(g, g.Graveyard(0)), []string{"Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %q, want %q", got, want)
@@ -88,10 +88,10 @@ func TestRule702_2c_DeathtouchAssignsOneLethalDamageToEachBlocker(t *testing.T) 
 	first, second := engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: nighthawk, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: first, Attacker: nighthawk}, model.Block{Blocker: second, Attacker: nighthawk})
 
-	passAll(g) // combat damage
+	passAll(t, g) // combat damage
 
 	if got, want := names(g, g.Graveyard(1)), []string{"Giant Spider", "Giant Spider"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
@@ -190,9 +190,9 @@ func TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: knight, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: knight})
-	passAll(g) // declare blockers
+	passAll(t, g) // declare blockers
 
 	if got := g.Step(); got != model.StepCombatDamage {
 		t.Fatalf("Step() after the first combat damage step began = %v, want %v", got, model.StepCombatDamage)
@@ -200,14 +200,14 @@ func TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst(t *testing.T) {
 	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) after the first combat damage step = %q, want %q", got, want)
 	}
-	passAll(g) // first combat damage step
+	passAll(t, g) // first combat damage step
 	if got := g.Step(); got != model.StepCombatDamage {
 		t.Fatalf("Step() after the first combat damage step = %v, want a second %v", got, model.StepCombatDamage)
 	}
 	if got, ok := damageOn(g, 0, knight); !ok || got != 0 {
 		t.Errorf("damageOn(0, Youthful Knight) as the second combat damage step begins = %d, %t, want 0, true", got, ok)
 	}
-	passAll(g) // second combat damage step
+	passAll(t, g) // second combat damage step
 	if got := g.Step(); got != model.StepEndOfCombat {
 		t.Errorf("Step() after the second combat damage step = %v, want %v", got, model.StepEndOfCombat)
 	}
@@ -230,11 +230,11 @@ func TestRule510_4_DamageStepTellsTheTwoCombatDamageStepsApart(t *testing.T) {
 	if got := g.DamageStep(); got != model.DamageStepFirstStrike {
 		t.Errorf("DamageStep() in the first combat damage step = %v, want %v", got, model.DamageStepFirstStrike)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.DamageStep(); got != model.DamageStepRegular {
 		t.Errorf("DamageStep() in the second combat damage step = %v, want %v", got, model.DamageStepRegular)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.DamageStep(); got != model.DamageStepNone {
 		t.Errorf("DamageStep() in the end of combat step = %v, want %v", got, model.DamageStepNone)
 	}
@@ -303,10 +303,10 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlayer(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: dreadmaw, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: dreadmaw})
 
-	passAll(g) // combat damage
+	passAll(t, g) // combat damage
 
 	if got := g.Life(1); got != 36 {
 		t.Errorf("Life(1) = %d, want 36", got)
@@ -326,12 +326,12 @@ func TestRule702_19d_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T)
 	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: dreadmaw, Defender: 1}, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: first, Attacker: dreadmaw}, model.Block{Blocker: second, Attacker: giant})
 	engine.ExilePermanent(g, first)
 	engine.ExilePermanent(g, second)
 
-	passAll(g) // combat damage
+	passAll(t, g) // combat damage
 
 	if got := g.Life(1); got != 34 {
 		t.Errorf("Life(1) = %d, want 34", got)
@@ -351,10 +351,10 @@ func TestRule702_19b_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) 
 	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: trampler, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: first, Attacker: trampler}, model.Block{Blocker: second, Attacker: trampler})
 
-	passAll(g) // combat damage
+	passAll(t, g) // combat damage
 
 	if got := g.Life(1); got != 39 {
 		t.Errorf("Life(1) = %d, want 39", got)
@@ -389,7 +389,7 @@ func TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures(t *testing.T) {
 			engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make (509.1b)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: brute, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %d Grizzly Bears blocking Boggart Brute) error = %v, want %v", tc.blockers, err, tc.wantErr)
@@ -423,7 +423,7 @@ func TestRule702_111b_MenaceCountsTheBlockersOfEachAttacker(t *testing.T) {
 			}
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: first, Defender: 1}, model.Attack{Attacker: second, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			blocks := []model.Block{{Blocker: bears[0], Attacker: first}, {Blocker: bears[1], Attacker: first}}
 			for i := range tc.onSecondBrute {
@@ -445,7 +445,7 @@ func TestRule702_111b_MenaceIsAboutTheCreatureThatHasIt(t *testing.T) {
 	brute := engine.PutOntoBattlefield(g, 1, "Boggart Brute")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 
 	if err := g.DeclareBlockers(1, []model.Block{{Blocker: brute, Attacker: bears}}); err != nil {
 		t.Errorf("DeclareBlockers(1, Boggart Brute blocking Grizzly Bears) returned unexpected error: %v", err)
@@ -468,7 +468,7 @@ func TestRule702_9b_FlyingAndMenaceHoldWhileAStaticAbilityAppliesInALayer(t *tes
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: attacking, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			if err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: attacking}}); !errors.Is(err, engine.ErrCantBlock) {
 				t.Errorf("DeclareBlockers(1, Grizzly Bears blocking %s) under Glorious Anthem error = %v, want %v", attacker, err, engine.ErrCantBlock)
@@ -487,7 +487,7 @@ func TestRule509_1b_CreatureThatCantBeBlocked(t *testing.T) {
 	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: agent, Defender: 1}, model.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
-	passAll(g)
+	passAll(t, g)
 
 	blocks := []model.Block{{Blocker: spider, Attacker: agent}}
 	if err := g.DeclareBlockers(1, blocks); !errors.Is(err, engine.ErrCantBlock) {
@@ -505,7 +505,7 @@ func TestRule509_1b_CreatureThatCantBlock(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 
 	blocks := []model.Block{{Blocker: skrelv, Attacker: bears}}
 	if err := g.DeclareBlockers(1, blocks); !errors.Is(err, engine.ErrCantBlock) {
@@ -570,10 +570,10 @@ func TestRule702_12b_IndestructibleIsntDestroyedByDamage(t *testing.T) {
 			myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: id, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 			mustDeclareBlockers(t, g, 1, model.Block{Blocker: myr, Attacker: id})
 
-			passAll(g) // combat damage
+			passAll(t, g) // combat damage
 
 			if !controls(g, 1, myr) {
 				t.Errorf("Permanents(1) names after %s dealt damage to Darksteel Myr = %q, want Darksteel Myr", attacker, permanentNames(g, 1))
@@ -591,7 +591,7 @@ func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
 	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
 
 	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(model.TargetObject(myr))}, model.ColorBlack, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := permanentNames(g, 1), []string{"Darksteel Myr", "Island"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(1) names = %q, want %q", got, want)
@@ -619,7 +619,7 @@ func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
 	if got, want := names(g, g.Stack()), []string{"Test Striker"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() in the first combat damage step = %q, want %q", got, want)
 	}
-	passAll(g) // the ability resolves
+	passAll(t, g) // the ability resolves
 	if got := g.Life(1); got != 38 {
 		t.Errorf("Life(1) before the second combat damage step = %d, want 38", got)
 	}
@@ -637,7 +637,7 @@ func TestRule704_5h_DeathtouchDamageCountsOnlyAtTheNextCheck(t *testing.T) {
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: myr, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: myr})
 	mustDealCombatDamage(t, g)
 

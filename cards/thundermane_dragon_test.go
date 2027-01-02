@@ -62,7 +62,7 @@ func TestThundermaneDragonsHasteEndsWithTheSpellThatDoesNotBecomeAPermanent(t *t
 		t.Fatalf("CastSpell(0, the Serra Angel on top) returned unexpected error: %v", err)
 	}
 	spell := g.Stack()[0]
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(spell)}}}); err != nil {
 		t.Fatalf("CastSpell(1, Counterspell) returned unexpected error: %v", err)
 	}

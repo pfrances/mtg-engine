@@ -212,7 +212,7 @@ func TestRule707_10c_ThePlayerWhoCopiesASpellChoosesItsNewTargets(t *testing.T) 
 	engine.PutOntoBattlefield(g, 0, "Yak")
 
 	spell := mustCastWith(t, g, 0, "Zap Two", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(ox), model.TargetObject(elk)}}})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Copy Anew", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))})
 	mustResolveStack(t, g)
 

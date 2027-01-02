@@ -308,7 +308,7 @@ func TestLunarchVeteranGainsLifeAsAnotherCreatureEnters(t *testing.T) {
 	mustResolveStack(t, g)
 	life := g.Life(0)
 	engine.ReturnFromExile(g, exiled(g, 0, "Grizzly Bears"))
-	g.PassPriority() // the trigger goes on the stack
+	mustPass(t, g, 0) // the trigger goes on the stack
 	mustResolveStack(t, g)
 	if got, want := g.Life(0), life+1; got != want {
 		t.Errorf("Life(0) = %d, want %d", got, want)
@@ -326,7 +326,7 @@ func TestLuminousPhantomGainsLifeAsAnotherCreatureLeaves(t *testing.T) {
 	life := g.Life(0)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.ExilePermanent(g, bears)
-	g.PassPriority() // the trigger goes on the stack
+	mustPass(t, g, 0) // the trigger goes on the stack
 	mustResolveStack(t, g)
 	if got, want := g.Life(0), life+1; got != want {
 		t.Errorf("Life(0) = %d, want %d", got, want)

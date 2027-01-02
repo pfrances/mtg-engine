@@ -34,7 +34,7 @@ func TestRule613_1b_ArchmagesCharmGainsControlOfANonlandPermanentWithManaValueOn
 		t.Errorf("modes that can be chosen = %+v, want the third, whose only target is Sol Ring", modes)
 	}
 	gainControlWithCharm(t, g, 0, ring)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, ring) || controls(g, 1, ring) {
 		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Sol Ring player 0's", permanentNames(g, 0), permanentNames(g, 1))
@@ -55,13 +55,13 @@ func TestRule613_7_ControlEffectsApplyInTimestampOrder(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	ring := engine.PutOntoBattlefield(g, 2, "Sol Ring")
 	gainControlWithCharm(t, g, 0, ring) // resolves second
-	g.PassPriority()
+	mustPass(t, g, 0)
 	gainControlWithCharm(t, g, 1, ring) // resolves first
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 1, ring) {
 		t.Fatalf("after the first Archmage's Charm resolves, Permanents(1) = %q, want Sol Ring", permanentNames(g, 1))
 	}
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, ring) || controls(g, 1, ring) {
 		t.Errorf("after the second Archmage's Charm resolves, Permanents(0) = %q, Permanents(1) = %q, want Sol Ring player 0's", permanentNames(g, 0), permanentNames(g, 1))
 	}
@@ -75,7 +75,7 @@ func TestRule302_6_ACreatureThatChangesControllerCantAttackUntilItsNewController
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	gainControlWithCharm(t, g, 0, rats)
-	passAll(g)
+	passAll(t, g)
 	mustReachDeclareAttackers(t, g)
 	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Fatalf("DeclaringPlayer() = %d, true, want none: no creature can attack, the one just gained is summoning sick", p)
@@ -93,7 +93,7 @@ func TestRule302_6_APermanentThatIsntACreatureTapsForManaAtOnceUnderItsNewContro
 	g := mustNewGameInMainPhase(t)
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	gainControlWithCharm(t, g, 0, ring)
-	passAll(g)
+	passAll(t, g)
 
 	mustTapForMana(t, g, 0, ring)
 	if got := g.ManaInPool(0, model.ColorColorless); got != 2 {
@@ -112,12 +112,12 @@ func TestRule400_3_APermanentAnotherPlayerControlsGoesToItsOwnersGraveyard(t *te
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	gainControlWithCharm(t, g, 0, rats)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
 	}
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Graveyard(1)); !slices.Equal(got, []string{"Typhoid Rats"}) {
 		t.Errorf("Graveyard(1) = %q, want Typhoid Rats, its owner's", got)
@@ -136,9 +136,9 @@ func TestRule506_4_AnAttackerThatChangesControllerIsRemovedFromCombat(t *testing
 	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: rats, Defender: 1})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	gainControlWithCharm(t, g, 1, rats)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 1, rats) {
 		t.Fatalf("Permanents(1) = %q, want Typhoid Rats stolen", permanentNames(g, 1))
 	}
@@ -159,10 +159,10 @@ func TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat(t *testing.T
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: bears})
 	gainControlWithCharm(t, g, 0, rats)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
 	}
@@ -184,12 +184,12 @@ func TestRule800_4a_ControlEffectsGivingControlToAPlayerWhoLeftEnd(t *testing.T)
 	g := mustNewGameInMainPhase(t)
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	gainControlWithCharm(t, g, 0, ring)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, ring) {
 		t.Fatalf("Permanents(0) = %q, want Sol Ring stolen", permanentNames(g, 0))
 	}
 	engine.SetLife(g, 0, 0)
-	g.PassPriority() // player 0 loses as state-based actions are checked
+	mustPass(t, g, 0) // player 0 loses as state-based actions are checked
 
 	if !g.HasLost(0) {
 		t.Fatalf("HasLost(0) at 0 life = false, want true")
@@ -230,10 +230,10 @@ func TestRule608_2b_ArchmagesCharmDoesNothingOnceItsTargetIsIllegal(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	gainControlWithCharm(t, g, 0, rats)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 
 	if got := names(g, g.Graveyard(1)); !slices.Contains(got, "Typhoid Rats") {
 		t.Fatalf("Graveyard(1) = %q, want Typhoid Rats destroyed by Heartless Act", got)
@@ -255,10 +255,10 @@ func TestRule603_10a_ACreatureItsOwnerDoesntControlDiesUnderItsController(t *tes
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	gainControlWithCharm(t, g, 0, rats)
-	passAll(g)
+	passAll(t, g)
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
-	passAll(g) // Heartless Act resolves: Typhoid Rats dies, and Zulaport Cutthroat triggers
-	passAll(g)
+	passAll(t, g) // Heartless Act resolves: Typhoid Rats dies, and Zulaport Cutthroat triggers
+	passAll(t, g)
 
 	if got := g.Life(0); got != 41 {
 		t.Errorf("Life(0) = %d, want 41: Zulaport Cutthroat triggered for the creature its controller stole", got)
@@ -276,7 +276,7 @@ func TestRule613_1b_AStaticAbilityServesThePlayerWhoGainedControlOfItsPermanent(
 	g := mustNewGameInMainPhase(t)
 	sliver := engine.PutOntoBattlefield(g, 1, "Galerider Sliver")
 	gainControlWithCharm(t, g, 0, sliver)
-	passAll(g)
+	passAll(t, g)
 
 	if !engine.HasKeyword(g, sliver, model.KeywordFlying) {
 		t.Errorf("Galerider Sliver has flying = false, want true: it's a Sliver its new controller controls")
@@ -290,11 +290,11 @@ func TestRule302_6_ACreatureWhoseControlChangesTwiceInATurnIsSummoningSick(t *te
 
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	gainControlWithCharm(t, g, 1, rats)
-	passAll(g)
+	passAll(t, g)
 	gainControlWithCharm(t, g, 0, rats)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats taken back", permanentNames(g, 0))
 	}
@@ -312,7 +312,7 @@ func TestRule613_1b_ACardSeesTheControllerLayer2Made(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	castActOfTreason(t, g, 0, bears)
-	passAll(g)
+	passAll(t, g)
 
 	if got := engine.ObjectAsSeen(g, bears).Controller; got != 0 {
 		t.Errorf("Object(Grizzly Bears).Controller = %d, want 0, the thief", got)
@@ -329,7 +329,7 @@ func TestRule613_1b_ControlMagicGivesItsControllerTheCreature(t *testing.T) {
 	blue := model.ColorBlue
 	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, blue, blue, blue, blue)
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, bears) || controls(g, 1, bears) {
 		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears player 0's", permanentNames(g, 0), permanentNames(g, 1))
@@ -421,8 +421,8 @@ func TestRule608_2h_AurasOnAurasLeavingTogetherAreKnownAsTheyWere(t *testing.T) 
 	b := engine.PutOntoBattlefield(g, 0, "Confiscate")
 	mustAttach(t, g, b, engine.PutOntoBattlefield(g, 1, "Hill Giant"))
 	mustAttach(t, g, a, b)
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	castAuraGraft(t, g, 2, b)
 	mustResolveStack(t, g)
 	if to := g.AttachedTo(b); to != bears {

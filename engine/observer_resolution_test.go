@@ -62,7 +62,7 @@ func TestRule608_2n_TheObserverIsToldThatASpellAndAnAbilityResolved(t *testing.T
 		t.Fatalf("CastSpell(Wall of Omens) returned unexpected error: %v", err)
 	}
 	spell := g.Stack()[0]
-	passAll(g)
+	passAll(t, g)
 	ability := g.Stack()[0]
 
 	resolveStack(t, g)
@@ -139,7 +139,7 @@ func TestRule608_2a_TheObserverIsNotToldThatAnAbilityResolvedOnceItsInterveningI
 		t.Fatalf("CastSpell(Unhurt Watcher) returned unexpected error: %v", err)
 	}
 	spell := g.Stack()[0]
-	passAll(g)
+	passAll(t, g)
 	if err := g.CastSpell(0, strike, engine.CastChoices{Targets: oneEach(model.Target{Player: 0})}); err != nil {
 		t.Fatalf("CastSpell(%s) returned unexpected error: %v", lightningStrike, err)
 	}
@@ -197,10 +197,10 @@ func TestRule701_6a_TheObserverIsToldOfACounteredSpellOrAbilityAsItLeavesTheStac
 				t.Fatalf("CastSpell(Wall of Omens) returned unexpected error: %v", err)
 			}
 			if tc.ability {
-				passAll(g)
+				passAll(t, g)
 			}
 			countered := g.Stack()[0]
-			g.PassPriority()
+			mustPass(t, g, 0)
 			if err := g.CastSpell(1, counter, engine.CastChoices{Targets: oneEach(model.TargetObject(countered))}); err != nil {
 				t.Fatalf("CastSpell(%s) returned unexpected error: %v", tc.counter, err)
 			}
@@ -239,7 +239,7 @@ func TestRule101_2_TheObserverIsNotToldOfASpellThatCantBeCountered(t *testing.T)
 		t.Fatalf("CastSpell(%s) returned unexpected error: %v", akroma, err)
 	}
 	spell := g.Stack()[0]
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, counter, engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}); err != nil {
 		t.Fatalf("CastSpell(Counterspell) returned unexpected error: %v", err)
 	}

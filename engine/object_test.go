@@ -112,7 +112,7 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 		t.Fatalf("CastSpell(0, Sol Ring) returned unexpected error: %v", err)
 	}
 	onStack := g.Stack()[0]
-	passAll(g)
+	passAll(t, g)
 	ring := g.Permanents(0)[1]
 
 	if onStack == inHandRing || ring == onStack || ring == inHandRing {

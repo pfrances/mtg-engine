@@ -22,7 +22,7 @@ func TestQuicksilverGivesFlashOnlyWhileTapped(t *testing.T) {
 			s.Battlefield[0].Tapped = tapped
 			s.Battlefield[3].Tapped = true // a tapped permanent of yours that isn't Quicksilver
 			g := mustGameAt(t, s)
-			g.PassPriority()
+			mustPass(t, g, 1)
 
 			err := g.CastSpell(0, mustInHand(t, g, "Grizzly Bears"), engine.CastChoices{})
 
@@ -40,7 +40,7 @@ func TestQuicksilverHasFlashDoubleStrikeAndHaste(t *testing.T) {
 	s := opponentsTurn("Opt", []string{"Island"}, "Mountain", "Mountain", "Island", "Island", "Island")
 	s.Players[0].Hand = []string{quicksilver}
 	g := mustGameAt(t, s)
-	g.PassPriority()
+	mustPass(t, g, 1)
 
 	mustCastAndResolve(t, g, quicksilver)
 

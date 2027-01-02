@@ -21,14 +21,14 @@ func TestRule614_10_ATurnWhoseUntapStepIsSkippedStillBegins(t *testing.T) {
 		Battlefield: []engine.Permanent{{Card: "Stasis"}, {Card: "Island", Tapped: true}, {Card: "Grizzly Bears", SummoningSick: true}},
 	})
 
-	passRound(g) // to the upkeep of player 0's turn
+	passRound(t, g) // to the upkeep of player 0's turn
 
 	island, bears := mustPermanentNamed(t, g, "Island"), mustPermanentNamed(t, g, "Grizzly Bears")
 	if tapped, _ := g.IsTapped(island); !tapped {
 		t.Error("IsTapped(Island) after a skipped untap step = false, want true")
 	}
-	passAll(g) // upkeep
-	passAll(g) // draw
+	passAll(t, g) // upkeep
+	passAll(t, g) // draw
 	mustReachDeclareAttackers(t, g)
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
@@ -52,8 +52,8 @@ func TestRule500_11_ACombatStepWithAttackersCanBeSkipped(t *testing.T) {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 
-	passRound(g) // to the declare blockers step, where player 1 has no creature to block with
-	passRound(g)
+	passRound(t, g) // to the declare blockers step, where player 1 has no creature to block with
+	passRound(t, g)
 
 	if s, life := g.Step(), g.Life(1); s != model.StepEndOfCombat || life != 20 {
 		t.Errorf("step = %v with player 1 at %d life, want EndOfCombat at 20", s, life)

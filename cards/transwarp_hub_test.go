@@ -72,7 +72,7 @@ func TestTranswarpHubMakesACreatureUnblockableOnceStationed(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if err := g.DeclareBlockers(1, []model.Block{{Blocker: giant, Attacker: bears}}); err == nil {
 		t.Error("DeclareBlockers(1) of the targeted creature succeeded, want an error")

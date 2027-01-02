@@ -16,7 +16,7 @@ func TestRule506_4_APlaneswalkerThatStaysRemovedFromCombatIsListedOnceHoweverOft
 	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
 	PutCounters(g, walker, model.CounterKindLoyalty, 5) // one with none goes to its owner's graveyard (704.5i)
 	for p, ok := DeclaringPlayer(g); !ok || p != 0; p, ok = DeclaringPlayer(g) {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1, Planeswalker: walker}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)

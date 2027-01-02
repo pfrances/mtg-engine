@@ -18,8 +18,8 @@ func TestBloodTyrantGrowsFromLifeLostAndPlayersWhoLose(t *testing.T) {
 		Battlefield: []engine.Permanent{{Card: "Blood Tyrant"}},
 	})
 
-	passRound(g) // the upkeep ability, at which player 2 loses
-	passRound(g) // the ability that triggered as they did
+	passRound(t, g) // the upkeep ability, at which player 2 loses
+	passRound(t, g) // the ability that triggered as they did
 
 	tyrant, ok := g.Object(g.Permanents(0)[0])
 	if got := tyrant.Counters.Of(model.CounterKindPlusOnePlusOne); !ok || got != 8 || mustPlayer(t, g, 0).Life != 19 {

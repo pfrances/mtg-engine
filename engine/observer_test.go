@@ -205,7 +205,7 @@ func TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: o, Chooser: engine.Declining{}}, attackStart())
 
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	resolved := slices.ContainsFunc(o.events(), func(e model.Event) bool { left, ok := e.(model.LeftZone); return ok && left.From == model.ZoneStack })
 	if !g.IsOver() || !resolved {
@@ -226,7 +226,7 @@ func TestRule104_1_AnActFromTheObserverOnceTheGameIsOverIsToldSo(t *testing.T) {
 	})}, attackStart())
 
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if len(refused) != 1 || !errors.Is(refused[0], engine.ErrGameOver) {
 		t.Errorf("Concede(0) from inside Observe, the game over, = %v, want %v once", refused, engine.ErrGameOver)
@@ -296,7 +296,7 @@ func TestObserverCannotAct(t *testing.T) {
 	fail, panics = false, true
 	func() {
 		defer func() { _ = recover() }()
-		g.PassPriority()
+		mustPass(t, g, 0)
 	}()
 	panics = false
 	if err := g.CastSpell(0, 0, engine.CastChoices{}); errors.Is(err, engine.ErrWaiting) {

@@ -31,7 +31,7 @@ func TestRule117_1_TheQuestionAsksThePlayerWithPriority(t *testing.T) {
 	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority, Player: 1}) {
 		t.Errorf("Question() = %+v, %t, want a question of kind priority asked of player 1", got, ok)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindPriority, Player: 2}) {
 		t.Errorf("Question() = %+v, %t, want a question of kind priority asked of player 2", got, ok)
 	}
@@ -55,7 +55,7 @@ func TestRule802_4_TheQuestionAsksEachAttackedPlayerInTurnToDeclareBlockers(t *t
 	mustReachDeclareAttackers(t, g)
 	mine := g.Permanents(1)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: mine[0], Defender: 0}, model.Attack{Attacker: mine[1], Defender: 2})
-	passAll(g)
+	passAll(t, g)
 
 	if got, ok := g.Question(); !ok || !cmp.Equal(got, engine.Question{Kind: engine.QuestionKindBlockers, Player: 2}) { // the first in APNAP order after player 1
 		t.Errorf("Question() = %+v, %t, want a question of kind blockers asked of player 2", got, ok)
@@ -89,7 +89,7 @@ func TestRule608_2d_TheQuestionOfAChoiceHidesPriority(t *testing.T) {
 		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Forest", "Island", "Swamp"}}},
 	})
 	mustCastWith(t, g, 0, "Mind Rot", engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
-	passAll(g)
+	passAll(t, g)
 	if len(asked) != 1 {
 		t.Fatalf("discards asked of the chooser = %d, want 1", len(asked))
 	}
@@ -171,7 +171,7 @@ func TestRule104_1_NoQuestionForAChoiceOfAGameThatHasEnded(t *testing.T) {
 	}))
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Chooser: engine.Declining{}}, attackStart())
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if !g.IsOver() {
 		t.Fatal("IsOver() = false, want the game won")
@@ -208,7 +208,7 @@ func TestRule104_1_ACloneMadeInAChoiceOfAGameThatHasEndedTakesNone(t *testing.T)
 		return []int{0}
 	}}}, attackStart())
 	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if clone == nil || !clone.IsOver() {
 		t.Fatalf("clone made in the choice = %v, want one of a game that is over", clone)
 	}

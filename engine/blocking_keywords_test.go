@@ -175,7 +175,7 @@ func TestRule508_5_AfflictFindsTheDefendingPlayerOfACreatureThatHasLeftCombat(t 
 	mustReachDeclareAttackers(t, g)
 	khenra, bears := g.Permanents(0)[0], g.Permanents(2)[0]
 	mustDeclareAttackers(t, g, model.Attack{Attacker: khenra, Defender: 2})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 2, model.Block{Blocker: bears, Attacker: khenra})
 
 	engine.ExilePermanent(g, khenra)

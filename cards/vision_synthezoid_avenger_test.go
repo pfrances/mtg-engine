@@ -20,7 +20,7 @@ func TestVisionSeesSpellsCastOutOfTurn(t *testing.T) {
 
 	mustCastFromHandAndResolveOf(t, g, 1) // their own turn
 	wantCounters(t, g, vision, 0)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastFromHandAndResolve(t, g) // yours, on their turn
 	wantCounters(t, g, vision, 1)
 	if !mustPermanentNamed(t, g, 0, vision).Keywords.Has(model.KeywordFlying) {
@@ -35,7 +35,7 @@ func TestVisionSeesAnOpponentsSpellOnYourTurnAndPhasesOut(t *testing.T) {
 	s := opponentsTurn("Opt", []string{"Island"}, vision)
 	s.Active = 0
 	g := mustGameChoosingAt(t, choosingMode(1), s)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	mustCastFromHandAndResolveOf(t, g, 1)
 

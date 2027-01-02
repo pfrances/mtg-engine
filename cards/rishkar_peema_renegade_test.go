@@ -19,7 +19,7 @@ func TestRishkarGivesEachCreatureWithACounterAManaAbility(t *testing.T) {
 	if err := g.TapForMana(0, mustPermanentNamed(t, g, 0, "Hill Giant").ID, engine.ManaChoice{}); err == nil {
 		t.Error("TapForMana(0, Hill Giant) returned no error")
 	}
-	g.PassPriority() // player 1 gets priority, and could activate a mana ability of theirs
+	mustPass(t, g, 0) // player 1 gets priority, and could activate a mana ability of theirs
 	if err := g.TapForMana(1, mustPermanentNamed(t, g, 1, "Serra Angel").ID, engine.ManaChoice{}); err == nil {
 		t.Error("TapForMana(1, Serra Angel) returned no error")
 	}

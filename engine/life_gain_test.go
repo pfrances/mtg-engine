@@ -49,7 +49,7 @@ func TestRule119_9_OneLifelinkSourceDealingDamageToSeveralAtOnceIsOneLifeGainEve
 	blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blockers[0], Attacker: attacker}, model.Block{Blocker: blockers[1], Attacker: attacker})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
@@ -73,7 +73,7 @@ func TestRule120_8_DamageLeftBelowZeroTakesNothingFromTheLifeGainedWithLifelink(
 	blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: attacker})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 

@@ -108,7 +108,7 @@ func TestRule614_12a_AShockLandPutOntoTheBattlefieldByAnEffectAsksToo(t *testing
 			life := g.Life(0)
 
 			mustCastWithManaInPool(t, g, 0, tc.spell, model.ColorGreen, model.ColorGreen)
-			passAll(g)
+			passAll(t, g)
 
 			lands := g.Permanents(0)
 			if got, want := names(g, lands), []string{"Breeding Pool"}; !slices.Equal(got, want) {

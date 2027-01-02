@@ -17,7 +17,7 @@ func mustResolveStack(t *testing.T, g *engine.Game) {
 		if len(g.Stack()) == 0 {
 			return
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 	t.Fatalf("Stack() = %v, want it resolved", names(g, g.Stack()))
 }
@@ -410,7 +410,7 @@ func TestRule603_7d_TheDelayedTriggeredAbilityOfWarpIsTheControllersOfTheSpell(t
 		Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Generic: 1}})}},
 	})
 	g := mustNewMainPhaseWith(t, nil, warper)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, name, engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorColorless)...)
 	mustResolveStack(t, g)
 

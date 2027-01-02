@@ -118,12 +118,12 @@ func TestRule603_8_AStateTriggerTriggersAsSoonAsItsStateIsTrue(t *testing.T) {
 
 	mustCastTestSpell(t, g, model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) }),
 		mustPermanentNamed(t, g, "Glorious Anthem"))
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d once no enchantment is left, want 1", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Tethered Griffin") {
 		t.Errorf("Graveyard(0) = %v, want Tethered Griffin (%d) in it", got, griffin)
 	}
@@ -140,7 +140,7 @@ func TestRule603_8_AStateTriggerTriggersOnAStateThatHoldsOnlyDuringAResolution(t
 			ctx.PutOntoBattlefield(model.Entering{}, left.Became)
 		}
 	}), mustPermanentNamed(t, g, "Glorious Anthem"))
-	passAll(g)
+	passAll(t, g)
 
 	mustPermanentNamed(t, g, "Glorious Anthem")
 	if got := len(g.Stack()); got != 1 {
@@ -169,7 +169,7 @@ func TestRule603_8_AStateTriggerTriggersOnALifeTotalThatHoldsOnlyBetweenTwoInstr
 		ctx.LoseLife(18, ctx.You())
 		ctx.GainLife(18, ctx.You())
 	}))
-	passAll(g)
+	passAll(t, g)
 
 	if stack := g.Stack(); len(stack) != 1 || g.Life(0) != 20 {
 		t.Errorf("Stack() = %v with %d life, want the state trigger's ability and 20 life", names(g, stack), g.Life(0))
@@ -187,12 +187,12 @@ func TestRule603_8_AStateTriggerTriggersOnTheStateBetweenADepartureAndTheReturnI
 		Battlefield: []engine.Permanent{{Card: "Drop of Honey"}, {Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}},
 	})
 	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, model.ColorBlue, model.ColorBlack, model.ColorColorless, model.ColorColorless)
-	passAll(g) // Hostage Taker resolves
-	passAll(g) // its ability exiles Grizzly Bears
+	passAll(t, g) // Hostage Taker resolves
+	passAll(t, g) // its ability exiles Grizzly Bears
 
 	mustCastTestSpell(t, g, model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) }),
 		mustPermanentNamed(t, g, "Hostage Taker"))
-	passAll(g)
+	passAll(t, g)
 
 	mustPermanentNamed(t, g, "Grizzly Bears")
 	if got := len(g.Stack()); got != 1 {
@@ -210,13 +210,13 @@ func TestRule603_8_AStateTriggerDoesntTriggerAgainWhileItWaitsOrIsOnTheStack(t *
 		ctx.Destroy(targets...)
 		ctx.Draw(1, ctx.You())
 	}), mustPermanentNamed(t, g, "Glorious Anthem"))
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d after the destruction and the draw, want 1", got)
 	}
 
 	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) { ctx.Draw(1, 1) }))
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d after another spell resolved, want 1", got)
@@ -243,7 +243,7 @@ func TestRule603_8_AStateTriggerWaitsForNoOtherAbilityOfItsSource(t *testing.T) 
 			waiting = g.Triggered()
 		}
 	}), mustPermanentNamed(t, g, "Grizzly Bears"))
-	passAll(g)
+	passAll(t, g)
 
 	if len(waiting) != 1 || waiting[0].Ability != 1 {
 		t.Errorf("Triggered() = %+v as the creature is destroyed, want the second ability of Drop of Honey", waiting)
@@ -276,7 +276,7 @@ func TestRule603_8_AStateTriggerTriggersAgainOnceItsAbilityIsCountered(t *testin
 	g := mustStateTriggerGame(t, engine.Permanent{Card: "Tethered Griffin"})
 	first := g.Stack()[0]
 	mustCastWith(t, g, 0, "Stifle", engine.CastChoices{Targets: oneEach(model.TargetObject(first))}, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if stack := g.Stack(); len(stack) != 1 || stack[0] == first {
 		t.Errorf("Stack() = %v after %d was countered, want another ability", stack, first)
@@ -293,7 +293,7 @@ func TestRule603_8_EachObjectsStateTriggerWaitsForItsOwnAbilityToLeaveTheStack(t
 		t.Fatalf("len(Stack()) = %d, want an ability for each Griffin", len(stack))
 	}
 	mustCastWith(t, g, 0, "Stifle", engine.CastChoices{Targets: oneEach(model.TargetObject(stack[0]))}, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Stack(); len(got) != 2 || got[0] != stack[1] {
 		t.Errorf("Stack() = %v after %d was countered, want %d and another ability", got, stack[0], stack[1])
@@ -319,7 +319,7 @@ func TestRule603_3b_StateTriggersAreOrderedAsOtherTriggeredAbilities(t *testing.
 		Battlefield: []engine.Permanent{{Card: "Tethered Griffin"}, {Card: "Tethered Griffin"}},
 	})
 
-	passAll(g) // the ability chosen last is on top, and resolves first
+	passAll(t, g) // the ability chosen last is on top, and resolves first
 
 	if got := g.Permanents(0); len(chosen) != 2 || !slices.Equal(got, chosen[:1]) {
 		t.Errorf("Permanents(0) = %v once one ability has resolved, want the source of the one chosen first, of %v", got, chosen)
@@ -333,18 +333,18 @@ func TestRule603_8_AStateTriggerTriggersAgainOnceItsAbilityHasResolved(t *testin
 
 	g := mustStateTriggerGame(t, engine.Permanent{Card: "Tethered Griffin"}, engine.Permanent{Card: "Vedalken Orrery", Owner: 1, EnteredUnder: 1})
 	griffin, first := mustPermanentNamed(t, g, "Tethered Griffin"), g.Stack()[0]
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(griffin))}, model.ColorRed, model.ColorRed, model.ColorRed)
-	passAll(g)
+	passAll(t, g)
 	if got := g.Stack(); !slices.Equal(got, []model.ObjectID{first}) {
 		t.Fatalf("Stack() = %v once player 1 controls the Griffin, want the first ability alone (%d)", got, first)
 	}
 
-	passAll(g)
+	passAll(t, g)
 	if got := g.Stack(); len(got) != 1 || got[0] == first || mustController(g, got[0]) != 1 {
 		t.Fatalf("Stack() = %v once the first ability has resolved, want one of player 1's", got)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Tethered Griffin"}) {
 		t.Errorf("Graveyard(0) = %v, want Tethered Griffin", got)
@@ -366,13 +366,13 @@ func TestRule603_8_ADepartedPlayersWaitingAbilityHoldsNoStateTriggerBack(t *test
 		},
 	})
 	griffin, anthem := mustPermanentNamed(t, g, "Tethered Griffin"), mustPermanentNamed(t, g, "Glorious Anthem")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(griffin))}, model.ColorRed, model.ColorRed, model.ColorRed)
-	passAll(g) // Act of Treason resolves
-	passAll(g) // player 0's ability resolves, and can't sacrifice the Griffin
-	g.PassPriority()
+	passAll(t, g) // Act of Treason resolves
+	passAll(t, g) // player 0's ability resolves, and can't sacrifice the Griffin
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Anguished Unmaking", engine.CastChoices{Targets: oneEach(model.TargetObject(anthem))}, model.ColorWhite, model.ColorBlack, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if !g.HasLost(1) || mustController(g, griffin) != 0 {
 		t.Fatalf("HasLost(1) = %t, the Griffin's controller = %d, want player 1 gone and the Griffin back", g.HasLost(1), mustController(g, griffin))

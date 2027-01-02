@@ -62,7 +62,7 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.PoisonCounters(1); got != 3 {
 		t.Errorf("PoisonCounters(1) after the ability resolved = %d, want 3", got)
 	}
@@ -76,33 +76,34 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		setup   func(g *engine.Game) (model.ObjectID, int) // returns the permanent and the index of the ability player 0 activates
-		mana    int                                        // the colorless mana in player 0's pool
+		setup   func(t *testing.T, g *engine.Game) (model.ObjectID, int) // returns the permanent and the index of the ability player 0 activates
+		mana    int                                                      // the colorless mana in player 0's pool
 		wantErr error
 	}{
-		{name: "not_enough_mana", mana: 3, wantErr: engine.ErrNotEnoughMana, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "not_enough_mana", mana: 3, wantErr: engine.ErrNotEnoughMana, setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), contagionEngineProliferate
 		}},
-		{name: "already_tapped", mana: 4, wantErr: engine.ErrTapped, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "already_tapped", mana: 4, wantErr: engine.ErrTapped, setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, int) {
 			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 			engine.Tap(g, contagion)
 			return contagion, contagionEngineProliferate
 		}},
-		{name: "opponents_permanent", mana: 4, wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "opponents_permanent", mana: 4, wantErr: engine.ErrNoSuchPermanent, setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 1, "Contagion Engine"), contagionEngineProliferate
 		}},
-		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 0
 		}},
-		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 2
 		}},
-		{name: "mana_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "mana_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Sol Ring"), 0
 		}},
-		{name: "without_priority", mana: 4, wantErr: engine.ErrNoPriority, setup: func(g *engine.Game) (model.ObjectID, int) {
+		{name: "without_priority", mana: 4, wantErr: engine.ErrNoPriority, setup: func(t *testing.T, g *engine.Game) (model.ObjectID, int) {
+			t.Helper()
 			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
-			g.PassPriority()
+			mustPass(t, g, 0)
 			return contagion, contagionEngineProliferate
 		}},
 	}
@@ -111,7 +112,7 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			id, ability := tc.setup(g)
+			id, ability := tc.setup(t, g)
 			for range tc.mana {
 				engine.AddMana(g, 0, model.ColorColorless)
 			}
@@ -168,7 +169,7 @@ func mustCastDef(t *testing.T, g *engine.Game, card *model.OracleCard, mana ...m
 	if err := g.CastSpell(p, engine.PutCardInHand(g, p, card), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, card.Front().Name, err)
 	}
-	passAll(g)
+	passAll(t, g)
 	permanents := g.Permanents(p)
 	return permanents[len(permanents)-1]
 }
@@ -187,7 +188,7 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	g := mustNewGameInMainPhase(t)
 	healer := mustCastDef(t, g, healerDef(), model.ColorGreen)
 	mustCastWithManaInPool(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
-	passAll(g)
+	passAll(t, g)
 	contagion := mustFindPermanent(t, g, 0, "Contagion Engine")
 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrSummoningSick) {
@@ -218,8 +219,8 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Test Totem) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
-	passAll(g) // the ability resolves
-	passAll(g) // the main phase ends
+	passAll(t, g) // the ability resolves
+	passAll(t, g) // the main phase ends
 	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Test Totem) in the beginning of combat step error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
@@ -303,7 +304,7 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Wand, targeting player 2) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(2); got != 39 {
 		t.Errorf("Life(2) = %d, want 39", got)
 	}
@@ -362,7 +363,7 @@ func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {
 	if got, want := names(g, g.Graveyard(0)), []string{"Test Relic"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %q, want %q", got, want)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got, want := len(g.Hand(0)), hand+1; got != want {
 		t.Errorf("len(Hand(0)) after the ability resolved = %d, want %d", got, want)
 	}
@@ -418,7 +419,7 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	if got := g.ManaInPool(0, model.ColorColorless); got != 1 {
 		t.Errorf("ManaInPool(0, C) after paying {2}{1} = %d, want 1", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(0); got != 42 {
 		t.Errorf("Life(0) = %d, want 42", got)
 	}
@@ -434,7 +435,7 @@ func TestRule602_1a_AbilityWithAZeroCostIsActivated(t *testing.T) {
 	hand := len(g.Hand(0))
 
 	mustActivate(t, g, relic)
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := len(g.Hand(0)), hand+1; got != want {
 		t.Errorf("len(Hand(0)) after the {0} ability resolved = %d, want %d", got, want)
@@ -525,7 +526,7 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 	}
 
 	engine.ExilePermanent(g, bears)
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %q, want empty: the ability left it", got)
@@ -564,11 +565,11 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 	if len(stack) != 2 || g.Source(stack[0]) != martyr || g.Source(stack[1]) != martyr {
 		t.Fatalf("Stack() = %q, want Test Martyr's activated ability under its dies trigger", names(g, stack))
 	}
-	passAll(g) // the dies trigger resolves
+	passAll(t, g) // the dies trigger resolves
 	if got, want := len(g.Hand(0)), hand; got != want || g.Life(0) != 42 {
 		t.Errorf("after the top of the stack resolved, len(Hand(0)) = %d, Life(0) = %d, want %d, 42: the trigger resolves first", got, g.Life(0), want)
 	}
-	passAll(g) // the activated ability resolves
+	passAll(t, g) // the activated ability resolves
 	if got, want := len(g.Hand(0)), hand+1; got != want {
 		t.Errorf("len(Hand(0)) after both resolved = %d, want %d", got, want)
 	}

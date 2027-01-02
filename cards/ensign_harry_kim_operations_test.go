@@ -83,7 +83,7 @@ func TestEnsignHarryKimCountsOnlyYourCreatures(t *testing.T) {
 		t.Errorf("an opponent's Bears entered: +1/+1 counters = %d, want 0", got)
 	}
 
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if err := g.ActivateAbility(0, kim.ID, 1, engine.CastChoices{}); err == nil {
 		t.Errorf("ActivateAbility(0, Ensign Harry Kim) paid with an opponent's counters, want an error")
 	}

@@ -193,7 +193,7 @@ func TestRule118_8_AnAdventureCastDuringAResolutionHasItsOwnAdditionalCostPaid(t
 	engine.PutOnTopOfLibrary(g, 0, "My Precious")
 	mine := engine.PutOntoBattlefield(g, 0, bears)
 	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
-	passAll(g) // the cascade trigger resolves
+	passAll(t, g) // the cascade trigger resolves
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Allure of Power"}) {
 		t.Fatalf("Stack() = %q, want Allure of Power above Bloodbraid Elf", got)
@@ -277,7 +277,7 @@ func TestWhatACostTapsIsTappedBeforeItSacrifices(t *testing.T) {
 	if err := g.ActivateAbility(0, ids[0], 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Ghitu Fire-Eater) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got, want := g.Life(1), life-4; got != want {
 		t.Errorf("Life(1) = %d, want %d: Ghitu Fire-Eater's power was 4, tapped", got, want)
 	}
@@ -582,7 +582,7 @@ func TestRule118_8_ASpellCastDuringAResolutionHasItsTwoCreaturesSacrificed(t *te
 				engine.PutOntoBattlefield(g, 0, bears)
 			}
 			mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
-			passAll(g) // the cascade trigger resolves
+			passAll(t, g) // the cascade trigger resolves
 
 			if got := names(g, g.Stack()); !slices.Equal(got, tc.wantStack) {
 				t.Errorf("Stack() = %q, want %q", got, tc.wantStack)

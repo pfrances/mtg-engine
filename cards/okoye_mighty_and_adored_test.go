@@ -13,7 +13,7 @@ func TestOkoyeGivesTheCreatureItCountersDoubleStrikeAndTrampleAsItAttacksTheMona
 
 	battlefield := append(permanentsNamed("Grizzly Bears", "Okoye, Mighty and Adored"), theirs("Throne of the High City", "Forest", "Forest", "Forest", "Forest")...)
 	g := mustGameAt(t, monarchStart(nil, battlefield...))
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.ActivateAbility(1, mustPermanentNamed(t, g, 1, "Throne of the High City").ID, 1, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Throne of the High City) returned unexpected error: %v", err)
 	}

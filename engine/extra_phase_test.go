@@ -74,8 +74,8 @@ func TestRule103_8a_AnAddedDrawStepOfTheFirstTurnHappens(t *testing.T) {
 	})
 	mustResolveStack(t, g)
 
-	passRound(g) // to the added upkeep
-	passRound(g) // to the added draw step
+	passRound(t, g) // to the added upkeep
+	passRound(t, g) // to the added draw step
 
 	if s, n := g.Step(), len(g.Hand(0)); s != model.StepDraw || n != 1 {
 		t.Errorf("step = %v with %d cards in hand, want Draw with 1", s, n)
@@ -145,7 +145,7 @@ func mustStepsToTheNextTurn(t *testing.T, g *engine.Game) []model.Step {
 				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}
 		} else {
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 		if g.Turn() != turn {
 			return steps

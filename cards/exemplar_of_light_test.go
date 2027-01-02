@@ -46,7 +46,7 @@ func TestExemplarOfLightStillHasTriggeredThisTurnUnderANewController(t *testing.
 	start.Players[1].Hand = []string{"Faithful Mending"}
 	start.Players[1].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest", "Forest")
 	g := mustGameAt(t, start)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(1, Faithful Mending) returned unexpected error: %v", err)
 	}

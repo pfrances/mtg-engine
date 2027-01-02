@@ -32,7 +32,7 @@ func TestRule701_23g_SilverSurferOffersASearchForGalactusThatFindsNothingAndShuf
 	libraryBefore := g.Library(pairedPlayer)
 
 	mustCastFromCommandZone(t, g, surfer, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
-	passAll(g) // the triggered ability resolves
+	passAll(t, g) // the triggered ability resolves
 
 	if !offered {
 		t.Error("the controller of Silver Surfer wasn't offered a search of their library")

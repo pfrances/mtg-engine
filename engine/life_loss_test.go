@@ -185,7 +185,7 @@ func TestRule119_4_PayingLifeIsLosingItWhichIsReplaced(t *testing.T) {
 	engine.SetLife(g, 1, 3) // before Bloodletter of Aclazotz, which would double the loss that sets it
 	engine.PutOntoBattlefield(g, 0, "Bloodletter of Aclazotz")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	g.PassPriority() // player 1 receives priority
+	mustPass(t, g, 0) // player 1 receives priority
 	triumph := engine.PutInHand(g, 1, "Bitter Triumph")[0]
 	engine.AddMana(g, 1, model.ColorBlack)
 	engine.AddMana(g, 1, model.ColorColorless)

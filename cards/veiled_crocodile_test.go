@@ -65,7 +65,7 @@ func TestVeiledCrocodileDoesntTriggerOnceItIsNoLongerAnEnchantment(t *testing.T)
 	})
 	crocodile := g.Permanents(0)[0]
 	mustResolveStack(t, g)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if len(g.Stack()) != 0 || !isCrocodile(g, crocodile) {
 		t.Errorf("Stack() = %v, want it empty and Veiled Crocodile a creature: its ability triggers only while it is an enchantment", names(g, g.Stack()))

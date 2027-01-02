@@ -123,7 +123,7 @@ func shieldedGiantBlockedByRatsAndAGiant(t *testing.T, chooser engine.Chooser) (
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: giant}, model.Block{Blocker: blocker, Attacker: giant})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 	return g, giant
@@ -302,7 +302,7 @@ func TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents(t *testing
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0}, model.Attack{Attacker: nighthawk, Defender: 0}, model.Attack{Attacker: bears, Defender: 0})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 0, model.Block{Blocker: left, Attacker: giant}, model.Block{Blocker: right, Attacker: giant})
 	mustPassUntil(t, g, 5, model.StepEndOfCombat)
 
@@ -863,7 +863,7 @@ func TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0}, model.Attack{Attacker: nighthawk, Defender: 0}, model.Attack{Attacker: bears, Defender: 0})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 0, model.Block{Blocker: left, Attacker: giant}, model.Block{Blocker: right, Attacker: giant})
 	mustPassUntil(t, g, 5, model.StepEndOfCombat)
 

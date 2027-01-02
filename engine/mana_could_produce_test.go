@@ -64,7 +64,7 @@ func TestRule106_7_ALandThatWouldAddNoManaCouldProduceNone(t *testing.T) {
 		t.Fatalf("PlayLand(0, Test Cistern) returned unexpected error: %v", err)
 	}
 	orchard := engine.PutOntoBattlefield(g, 1, "Exotic Orchard")
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := g.TapForMana(1, orchard, engine.ManaChoice{Color: model.ColorBlack}); err != nil {
 		t.Fatalf("TapForMana(1, Exotic Orchard, {Color: %v}) returned unexpected error: %v", model.ColorBlack, err)

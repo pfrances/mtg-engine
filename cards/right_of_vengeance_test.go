@@ -10,7 +10,7 @@ import (
 func TestRightOfVengeanceDestroysEachCreatureThatDealsCombatDamageToYouThisTurn(t *testing.T) {
 	t.Parallel()
 	g := mustGameAt(t, rightOfVengeanceStart())
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCast(t, g, "Right of Vengeance")
 	mustResolveStack(t, g)
 
@@ -29,7 +29,7 @@ func TestRightOfVengeanceTriggersInEachCombatDamageStepOfTheTurn(t *testing.T) {
 	s := rightOfVengeanceStart()
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Youthful Knight", Owner: 1, EnteredUnder: 1})
 	g := mustGameAt(t, s)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCast(t, g, "Right of Vengeance")
 	mustResolveStack(t, g)
 
@@ -44,7 +44,7 @@ func TestRightOfVengeanceTriggersInEachCombatDamageStepOfTheTurn(t *testing.T) {
 func TestRightOfVengeanceEndsWithTheTurn(t *testing.T) {
 	t.Parallel()
 	g := mustGameAt(t, rightOfVengeanceStart())
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCast(t, g, "Right of Vengeance")
 	mustResolveStack(t, g)
 
@@ -66,8 +66,8 @@ func TestRightOfVengeanceIgnoresCombatDamageToAnotherPlayer(t *testing.T) {
 	start := rightOfVengeanceStart()
 	start.Players = append(start.Players, engine.PlayerStart{Life: 20})
 	g := mustGameAt(t, start)
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 1)
+	mustPass(t, g, 2)
 	mustCast(t, g, "Right of Vengeance")
 	mustResolveStack(t, g)
 

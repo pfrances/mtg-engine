@@ -22,7 +22,7 @@ func TestRule121_1_ADrawNamesTheCardDrawn(t *testing.T) {
 	s.Players[0].Library = engine.NewLibrary("Forest")
 	g := mustStartAt(t, engine.Config{Observer: o}, s)
 
-	passAll(g)
+	passAll(t, g)
 
 	hand := g.Hand(0)
 	if len(hand) != 1 {
@@ -55,7 +55,7 @@ func TestRule402_3_AViewDoesntNameTheCardDrawnInTheCausesOfATrigger(t *testing.T
 		t.Fatalf("CastSpell() returned unexpected error: %v", err)
 	}
 	mustChoose(t, g, 0) // the land that pays for it
-	passAll(g)          // Careful Study draws two cards, which it has them discard, and the game asks how to order the two triggers
+	passAll(t, g)       // Careful Study draws two cards, which it has them discard, and the game asks how to order the two triggers
 
 	read := func(triggered []engine.TriggeredAbility) (cards []model.ObjectID) {
 		for _, a := range triggered {
@@ -154,7 +154,7 @@ func TestRule108_2_AnAbilityATokenAndAnEmblemAreNoCard(t *testing.T) {
 	before := namedCards(g)
 
 	mustCastWith(t, g, 0, rogue, engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g) // the Rogue resolves
+	passAll(t, g) // the Rogue resolves
 	ability := mustObject(t, g, lastIn(g.Stack()))
 	resolveStack(t, g)
 	mustActivateAbility(t, g, g.Permanents(0)[0], 2)
@@ -186,11 +186,11 @@ func TestRule707_12_ACopyOfACardIsNoCard(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Observer: o}, s)
 	bears := mustObject(t, g, g.Graveyard(0)[0]).Card
 	mustCastWith(t, g, 0, shiko, engine.CastChoices{}, model.ColorBlue, model.ColorRed, model.ColorWhite, model.ColorColorless, model.ColorColorless)
-	passAll(g) // Shiko resolves
-	passAll(g) // her trigger resolves
+	passAll(t, g) // Shiko resolves
+	passAll(t, g) // her trigger resolves
 
 	copied := mustObject(t, g, lastIn(g.Stack()))
-	passAll(g)
+	passAll(t, g)
 
 	token := mustObject(t, g, lastIn(g.Permanents(0)))
 	if !token.Token || copied.Card != 0 || token.Card != 0 {
@@ -215,7 +215,7 @@ func TestRule708_5_AViewDoesntNameTheCardUnderAFaceDownObject(t *testing.T) {
 	manifested := manifest(t, g, "Hill Giant")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustCastWith(t, g, 0, "Test Hide", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
-	passAll(g)
+	passAll(t, g)
 
 	for _, tc := range []struct {
 		viewer model.PlayerID

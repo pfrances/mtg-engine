@@ -21,7 +21,7 @@ func TestRule122_1h_APermanentWithFinalityCountersThatWouldBePutIntoAGraveyardIs
 	}
 
 	mustCast(t, g, 0, "Rout")
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Exile()), []string{"Porcelain Legionnaire"}; !slices.Equal(got, want) {
 		t.Errorf("Exile() = %q, want %q", got, want)
@@ -43,7 +43,7 @@ func TestRule122_1h_AFinalityCounterReplacesNoOtherMove(t *testing.T) {
 	if err := g.ActivateAbility(0, spellbomb, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(legionnaire))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Aether Spellbomb, Porcelain Legionnaire) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Hand(0)), []string{"Porcelain Legionnaire"}; !slices.Equal(got, want) {
 		t.Errorf("Hand(0) = %q, want %q", got, want)

@@ -23,7 +23,7 @@ func TestEonHubHasEveryPlayerSkipTheirUpkeepSteps(t *testing.T) {
 	})
 
 	for _, turn := range []int{4, 5} {
-		passRound(g)
+		passRound(t, g)
 
 		if g.Turn() != turn || g.Step() != model.StepDraw {
 			t.Fatalf("Turn(), Step() = %d, %v, want %d, %v", g.Turn(), g.Step(), turn, model.StepDraw)
@@ -57,7 +57,7 @@ func TestEonHubsSkipAStepOfAPlayerWhoHasLeftTheGame(t *testing.T) {
 	}
 	*asked = nil // the turn's own upkeep step was skipped before player 0 left
 
-	passRound(g) // ends the draw step, the added upkeep step coming next
+	passRound(t, g) // ends the draw step, the added upkeep step coming next
 
 	if got, want := []model.PlayerID(*asked), []model.PlayerID{1}; !slices.Equal(got, want) {
 		t.Errorf("players asked to choose between the Eon Hubs = %v, want %v", got, want)

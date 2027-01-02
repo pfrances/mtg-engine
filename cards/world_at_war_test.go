@@ -25,8 +25,8 @@ func TestWorldAtWarAddsACombatAndAMainPhaseAfterTheSecondMainPhase(t *testing.T)
 		t.Fatal("Object(Grizzly Bears).Tapped = false in the second main phase, want true until the added combat")
 	}
 
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Fatalf("Step() after the second main phase = %v, want the beginning of the added combat", got)
 	}

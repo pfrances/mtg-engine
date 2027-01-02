@@ -40,10 +40,10 @@ func TestRule509_1a_TheLastSeatBlocksOnceAPlayerBeforeItLeft(t *testing.T) {
 	g := mustNewGameWithoutPlayer1(t)
 	attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	engine.PutOntoBattlefield(g, 3, "Grizzly Bears")
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 3})
-	passRound(g)
+	passRound(t, g)
 
 	if p, ok := engine.DeclaringPlayer(g); !ok || p != 3 {
 		t.Errorf("DeclaringPlayer() in step %v = %d, %t, want 3, true", g.Step(), p, ok)
@@ -294,8 +294,10 @@ func TestRule104_2a_TheLastSeatWinsOnceThePlayersBeforeItLeft(t *testing.T) {
 	g := newThreePlayerGame(t, nil)
 	mustLose(t, g, 0)
 	mustLose(t, g, 1)
-	g.PassPriority()
 
+	if err := g.PassPriority(2); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("PassPriority(2) error = %v, want %v", err, engine.ErrGameOver)
+	}
 	if p, ok := g.Winner(); !ok || p != 2 {
 		t.Errorf("Winner() = %d, %t, want 2, true", p, ok)
 	}
@@ -338,7 +340,7 @@ func TestRule603_3b_TheActivePlayerPutsTheirTriggersOnTheStackFirst(t *testing.T
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	engine.PutOntoBattlefield(g, 1, "Watcher")
 	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
-	passAll(g)
+	passAll(t, g)
 
 	var controllers []model.PlayerID
 	for _, id := range g.Stack() {
@@ -477,7 +479,7 @@ func TestRule800_4c_AnAuraAndTheCreatureItGaveAreBothExiledAsTheEffectThatGaveTh
 	mustResolveStack(t, g)
 	confiscate := engine.PutOntoBattlefield(g, 2, "Confiscate")
 	mustAttach(t, g, confiscate, aura)
-	mustLose(t, g, 0)
+	mustLoseAsTheyPass(t, g, 0)
 	mustPassUntil(t, g, 3, model.StepPrecombatMain) // player 2's turn
 
 	castAuraGraft(t, g, 2, confiscate) // off the Aura

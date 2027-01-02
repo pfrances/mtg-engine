@@ -88,7 +88,7 @@ func TestRule701_50b_APermanentThatLeftTheBattlefieldStillConnives(t *testing.T)
 			engine.PutOnTopOfLibrary(g, 1, "Grizzly Bears")
 			informant := mustCastInformant(t, g)
 			mustStealWithActOfAggression(t, g, informant)
-			passAll(g) // Act of Aggression resolves
+			passAll(t, g) // Act of Aggression resolves
 			leave(g, informant)
 
 			mustResolveStack(t, g)
@@ -169,7 +169,7 @@ func TestRule701_50d_ConniveNDrawsAndDiscardsNCards(t *testing.T) {
 				Battlefield: []engine.Permanent{{Card: "Raffine, Scheming Seer"}, {Card: "Grizzly Bears"}},
 			})
 			seer, bears := g.Permanents(0)[0], g.Permanents(0)[1]
-			passAll(g)
+			passAll(t, g)
 
 			mustDeclareAttackers(t, g, model.Attack{Attacker: seer, Defender: 1}, model.Attack{Attacker: bears, Defender: 1})
 			mustResolveStack(t, g)
@@ -218,7 +218,7 @@ func mustCastInformant(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	mustCastWith(t, g, 0, "Raffine's Informant", engine.CastChoices{}, model.ColorWhite, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 	return g.Permanents(0)[len(g.Permanents(0))-1]
 }
 
