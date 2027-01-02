@@ -1,5 +1,5 @@
 // Package permanents keeps who controls the permanents (110.2), the permanents that entered or left the battlefield this turn (608.2h, 608.2i, 611.3c),
-// and destroys, sacrifices, taps, untaps and exerts them (701.8, 701.21, 701.26, 502.3, 701.43), with a stun counter removed instead of an untapping (122.1d).
+// and destroys, sacrifices, taps, untaps and exerts them and makes them monstrous (701.8, 701.21, 701.26, 502.3, 701.37, 701.43), with a stun counter removed instead of an untapping (122.1d).
 // Each permanent has a controller, and is "summoning sick" until they have controlled it continuously since their most recent turn began (302.6).
 // The package keeps who controlled each permanent as the game last settled ([Permanents.NoteControlChanges]), and those that entered or left this turn;
 // what else it changes is the objects'.
@@ -30,6 +30,7 @@ type Asks interface {
 	UseUpFor(effect cardtext.EffectID, kept []model.ObjectID)                                         // the effect of a resolution has done its work for those it kept from untapping
 	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) // a resolution's continuous effect (611.2)
 	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)                                  // the counters' (122.1d)
+	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)                         // the counters' (701.37a)
 }
 
 // Permanents are who controls the permanents, those that entered or left the battlefield this turn, and their destroying, sacrificing, tapping and untapping.

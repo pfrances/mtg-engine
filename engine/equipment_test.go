@@ -436,3 +436,34 @@ func TestRule301_5c_AnEquipmentThatsACreatureCantBeEquippedByItsOwnAbility(t *te
 		t.Errorf("Grizzly Bears has shroud from Lightning Greaves that is a creature, want none")
 	}
 }
+
+// Unstable Molecule Suit: "Equipped creature gets +2/+2 and has indestructible. Equip commander {2} Equip {4}"
+
+// TestRule702_6c_EquipWithAQualityRestrictsTheTargetNotTheAttachment checks 702.6c, 702.6d: "Equip commander {2}" can't target a creature that isn't a commander,
+// which the Suit can be attached to all the same, as its other equip ability does.
+func TestRule702_6c_EquipWithAQualityRestrictsTheTargetNotTheAttachment(t *testing.T) {
+	t.Parallel()
+
+	const (
+		equipCommander = 1
+		equipAnything  = 2
+	)
+	g := mustStartAt(t, engine.Config{}, startInMainPhase(engine.Permanent{Card: "Unstable Molecule Suit"}, engine.Permanent{Card: "Grizzly Bears"}))
+	suit, bears := g.Permanents(0)[0], g.Permanents(0)[1]
+	for range 4 {
+		engine.AddMana(g, 0, model.ColorColorless)
+	}
+	choices := engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}
+	if err := g.ActivateAbility(0, suit, equipCommander, choices); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("ActivateAbility(0, equip commander, Grizzly Bears) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+
+	if err := g.ActivateAbility(0, suit, equipAnything, choices); err != nil {
+		t.Fatalf("ActivateAbility(0, equip {4}, Grizzly Bears) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got := g.AttachedTo(suit); got != bears {
+		t.Errorf("AttachedTo(Unstable Molecule Suit) = %d, want Grizzly Bears %d", got, bears)
+	}
+}

@@ -354,6 +354,7 @@ Firespitter Whelp
 First Family
 Flame On!
 Flawless Maneuver
+Fleecemane Lion
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flooded Grove
@@ -469,6 +470,7 @@ Horta
 Hostage Taker
 Howling Mine
 Hugh, First of Many
+Hulkbuster Armor
 Hulking Raptor
 Hull Breach
 Hullbreaker Horror
@@ -854,6 +856,7 @@ Shineshadow Snarl
 Shivan Devastator
 Shivan Reef
 Shore Leave Planet
+Shuri's Fabricator
 Shuri, the Black Panther
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
@@ -1063,6 +1066,7 @@ Underground River
 Unexpected Windfall
 Unification
 Unnatural Growth
+Unstable Molecule Suit
 Unwinding Clock
 Utvara Hellkite
 Valentin, Dean of the Vein

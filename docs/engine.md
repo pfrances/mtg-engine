@@ -65,7 +65,7 @@ A file of `model` holds one layer: `X_words.go` declares words, and every other 
 - `monarch` (726): imports `internal/cardtext`, `eventbatch`, `world`.
 - `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `world`; `engine` re-exports `ErrUnknownCard`.
 - `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `payment`, `players`, `rules`, `world`; `engine` re-exports its errors.
-- `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
+- `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.37, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `phasing` (502.1, 702.26): imports `eventbatch`, `objects`, `world`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
 - `priority` (117, 500.2-500.6, 500.11, 502.4, 508.8, 510.4, 514.3, 725.2, 800.4a): who has priority, and what follows once every player has passed: the stack resolves, or the step ends and the next one begins; imports `continuous`, `eventbatch`, `layers`, `replacement`, `world`.

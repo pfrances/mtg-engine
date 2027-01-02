@@ -364,6 +364,7 @@ func generatedNames() []string {
 		"First Family",
 		"Flame On!",
 		"Flawless Maneuver",
+		"Fleecemane Lion",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flooded Grove",
@@ -479,6 +480,7 @@ func generatedNames() []string {
 		"Hostage Taker",
 		"Howling Mine",
 		"Hugh, First of Many",
+		"Hulkbuster Armor",
 		"Hulking Raptor",
 		"Hull Breach",
 		"Hullbreaker Horror",
@@ -864,6 +866,7 @@ func generatedNames() []string {
 		"Shivan Devastator",
 		"Shivan Reef",
 		"Shore Leave Planet",
+		"Shuri's Fabricator",
 		"Shuri, the Black Panther",
 		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
@@ -1073,6 +1076,7 @@ func generatedNames() []string {
 		"Unexpected Windfall",
 		"Unification",
 		"Unnatural Growth",
+		"Unstable Molecule Suit",
 		"Unwinding Clock",
 		"Utvara Hellkite",
 		"Valentin, Dean of the Vein",
@@ -3812,6 +3816,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."}, true
+	case "Fleecemane Lion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Fleecemane Lion",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Cat"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "{3}{G}{W}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)\nAs long as this creature is monstrous, it has hexproof and indestructible."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -4706,6 +4719,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Artifact spells you cast have replicate {2}{U}. (Whenever you cast an artifact spell, copy it for each time you paid its replicate cost. Each copy becomes a token.)"}, true
+	case "Hulkbuster Armor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hulkbuster Armor",
+			ManaCost:   model.ManaCost{Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature has base power and toughness 9/9 and has flying.\nEquip Hero {3}\nEquip {6}"}, true
 	case "Hulking Raptor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hulking Raptor",
@@ -7713,6 +7734,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\n{4}{U}: This land becomes a copy of target creature you control until end of turn, except it isn't legendary and it's a Robot artifact in addition to its other types."}, true
+	case "Shuri's Fabricator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shuri's Fabricator",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "When this artifact enters, create two tapped Vibranium tokens. (They're artifacts with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n{6}, {T}: Return target artifact card from your graveyard to the battlefield with a finality counter on it. Activate only as a sorcery. (If a permanent with a finality counter on it would be put into a graveyard, exile it instead.)"}, true
 	case "Shuri, the Black Panther":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Shuri, the Black Panther",
@@ -9294,6 +9321,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 4}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "At the beginning of each combat, double the power and toughness of each creature you control until end of turn."}, true
+	case "Unstable Molecule Suit":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Unstable Molecule Suit",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +2/+2 and has indestructible.\nEquip commander {2}\nEquip {4}"}, true
 	case "Unwinding Clock":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Unwinding Clock",
@@ -12414,6 +12448,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Fleecemane Lion":
+		return printed{
+			Name: "Fleecemane Lion", Layout: "normal",
+			Faces:         []string{"Fleecemane Lion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+			Keywords:      []string{"Monstrosity"},
+		}, true
 	case "Fleet Captain Christopher Pike":
 		return printed{
 			Name: "Fleet Captain Christopher Pike", Layout: "normal",
@@ -13221,6 +13263,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Hugh, First of Many"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
+		}, true
+	case "Hulkbuster Armor":
+		return printed{
+			Name: "Hulkbuster Armor", Layout: "normal",
+			Faces:     []string{"Hulkbuster Armor"},
+			ManaValue: 4,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Hulking Raptor":
 		return printed{
@@ -16010,6 +16059,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Shore Leave Planet"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Shuri's Fabricator":
+		return printed{
+			Name: "Shuri's Fabricator", Layout: "normal",
+			Faces:     []string{"Shuri's Fabricator"},
+			ManaValue: 4,
+		}, true
 	case "Shuri, the Black Panther":
 		return printed{
 			Name: "Shuri, the Black Panther", Layout: "normal",
@@ -17517,6 +17572,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Double"},
+		}, true
+	case "Unstable Molecule Suit":
+		return printed{
+			Name: "Unstable Molecule Suit", Layout: "normal",
+			Faces:     []string{"Unstable Molecule Suit"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Unwinding Clock":
 		return printed{

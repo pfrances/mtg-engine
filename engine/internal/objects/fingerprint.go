@@ -199,6 +199,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	o.uses.fingerprint(w)
 	o.memory.fingerprint(w)
 	w.Num(o.exertedTurn)
+	w.Flag(o.monstrous)
 	w.Num(o.damage)
 	w.Flag(o.deathtouched)
 	w.Counters(o.Counters)

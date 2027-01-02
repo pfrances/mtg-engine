@@ -137,6 +137,8 @@ type Object struct {
 	memory               turnMemory
 	// exertedTurn is the turn the permanent was last exerted (701.43a); 0 if it never was.
 	exertedTurn int
+	// monstrous is the designation of a permanent that has become monstrous (701.37b), which is no part of its copiable values.
+	monstrous bool
 	// discardedTurn is the turn in which the card was discarded (701.9a), for the object the discard made (400.7); 0 for any other.
 	discardedTurn int
 	damage        int // the damage marked on it (120.3e), until the cleanup step (120.6)

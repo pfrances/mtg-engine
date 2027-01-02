@@ -17,6 +17,8 @@ type Object struct {
 	Controller PlayerID
 	Counters   Counters
 	Tapped     bool // it is a tapped permanent (110.5)
+	// Monstrous reports whether it is a monstrous permanent, a designation monstrosity gives it until it leaves the battlefield (701.37b).
+	Monstrous bool
 	// Commander reports whether it is a commander (903.3), as its card is designated whatever zone it is in, and a permanent or spell that is its card (903.3d).
 	Commander bool
 	// CommandZoneCasts is how many times its owner has cast its card from the command zone this game (903.8).

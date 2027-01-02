@@ -43,6 +43,9 @@ func (w *State) CastReplacements(id model.ObjectID) []replacement.Of[model.Propo
 // IsCommander reports whether the object is a commander (903.3).
 func (w *State) IsCommander(id model.ObjectID) bool { return w.Objects.IsCommander(id) }
 
+// CountersOn returns the counters on the object (122.1).
+func (w *State) CountersOn(id model.ObjectID) model.Counters { return w.Objects.Object(id).Counters }
+
 // Active returns the active player (102.1).
 func (w *State) Active() model.PlayerID { return w.Turn.Active() }
 

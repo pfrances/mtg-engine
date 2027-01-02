@@ -158,6 +158,9 @@ func All() []*model.OracleCard {
 		shieldmatesBlessing(),
 		eerieInterference(),
 		serrasEmissary(),
+		unstableMoleculeSuit(),
+		fleecemaneLion(),
+		aetherSpellbomb(),
 	}
 }
 
@@ -2633,6 +2636,70 @@ func akromaAngelOfFury() *model.OracleCard {
 				}),
 			},
 			model.Morph(model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 3}}),
+		},
+	})
+}
+
+func unstableMoleculeSuit() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Unstable Molecule Suit",
+		ManaCost: model.ManaCost{Generic: 3},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf(model.SubtypeEquipment),
+		Oracle:   "Equipped creature gets +2/+2 and has indestructible.\nEquip commander {2}\nEquip {4}",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods: []model.Mod{
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})},
+					model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordIndestructible)},
+				},
+			}},
+			model.EquipQuality(model.Cost{Mana: model.ManaCost{Generic: 2}}, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Commander }}),
+			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 4}}),
+		},
+	})
+}
+
+func fleecemaneLion() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Fleecemane Lion",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Cat"),
+		Power:     3,
+		Toughness: 3,
+		Oracle: "{3}{G}{W}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)" +
+			"\nAs long as this creature is monstrous, it has hexproof and indestructible.",
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost:   model.Cost{Mana: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}}},
+				Effect: model.Do(func(ctx model.Ctx) { ctx.Monstrosity(1, ctx.Source()) }),
+			},
+			model.Static{
+				Condition: func(v model.View) bool { return v.Object(v.Source()).Monstrous },
+				Effect: model.Continuous{
+					Objects: model.Matching{Filter: model.ObjectFilter{This: true}},
+					Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproof, model.KeywordIndestructible)}},
+				},
+			},
+		},
+	})
+}
+
+func aetherSpellbomb() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Aether Spellbomb",
+		ManaCost: model.ManaCost{Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "{U}, Sacrifice this artifact: Return target creature to its owner's hand.\n{1}, Sacrifice this artifact: Draw a card.",
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}}, SacrificeSelf: true},
+				Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+					func(ctx model.Ctx, targets []model.ObjectID) { ctx.ReturnToHand(targets...) }),
+			},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 1}, SacrificeSelf: true}, Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })},
 		},
 	})
 }

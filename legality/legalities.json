@@ -3559,6 +3559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fleecemane Lion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fleet Captain Christopher Pike": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4700,6 +4710,16 @@
 		"vintage": "legal"
 	},
 	"Hugh, First of Many": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Hulkbuster Armor": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -8559,6 +8579,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shuri's Fabricator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shuri, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10645,6 +10675,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Unstable Molecule Suit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

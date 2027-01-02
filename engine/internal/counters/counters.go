@@ -340,4 +340,4 @@ func proliferateOnce(w *world.State, g Asks, p model.PlayerID, resolving model.O
 }
 
 // IsKind reports whether the value is a kind of counter, one that can be put.
-func IsKind(kind model.CounterKind) bool { return kind > 0 && kind <= model.CounterKindStun }
+func IsKind(kind model.CounterKind) bool { return kind > 0 && kind <= model.CounterKindFinality }
