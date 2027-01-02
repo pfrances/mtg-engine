@@ -1137,22 +1137,26 @@ func TestCheckRejectsAnAbilityThatTapsPermanentsWithoutSayingWhich(t *testing.T)
 	}
 }
 
-// TestCheckRejectsAnEscalateCostItCantAsk checks that escalate is on a spell of which several modes may be chosen, and asks mana alone (702.120a, 601.2b).
+// TestCheckRejectsAnEscalateCostItCantAsk checks that escalate is on a spell of which several modes may be chosen, and asks mana or permanents to tap (702.120a, 601.2b).
 func TestCheckRejectsAnEscalateCostItCantAsk(t *testing.T) {
 	t.Parallel()
 
 	mode := model.NewMode("Do nothing.", model.Do(func(model.Ctx) {}))
-	green := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}
+	green := model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}}
+	tap := model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: new(model.ObjectFilter)}}
 	tests := []struct {
 		name    string
 		effect  model.Effect
-		cost    model.ManaCost
+		cost    model.Cost
 		wantErr bool
 	}{
 		{name: "modal", effect: model.Choose(1, 2, mode, mode), cost: green},
 		{name: "not_modal", effect: model.Do(func(model.Ctx) {}), cost: green, wantErr: true},
 		{name: "one_mode", effect: model.ChooseOne(mode, mode), cost: green, wantErr: true},
-		{name: "x", effect: model.Choose(1, 2, mode, mode), cost: model.ManaCost{X: 1}, wantErr: true},
+		{name: "x", effect: model.Choose(1, 2, mode, mode), cost: model.Cost{Mana: model.ManaCost{X: 1}}, wantErr: true},
+		{name: "tap", effect: model.Choose(1, 2, mode, mode), cost: tap},
+		{name: "tap_unsaid", effect: model.Choose(1, 2, mode, mode), cost: model.Cost{TapUntapped: model.NamedCost{N: 1}}, wantErr: true},
+		{name: "life", effect: model.Choose(1, 2, mode, mode), cost: model.Cost{Life: 2}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

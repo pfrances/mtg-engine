@@ -96,6 +96,7 @@ func (c *Casting) payableNow(w *world.State, g Asks, cc *castCtx, cand candidate
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
+// plus the escalate cost of the modes chosen (702.120a);
 // plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 // It returns that spell too, which [Casting.payable] takes and the next call overwrites (106.6),
@@ -105,10 +106,9 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 	casting := c.casting(w, cc, cand)
 	cc.spell = casting.Spell
 	def := spellFace(w, id, cand.Way)
-	_, base := c.ownCost(w, cc, cand, casting)
+	base, _ := c.withItsEscalate(w, cc, cand, casting) // [Casting.checkStages] refuses what it returns an error for
 	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(w, cc, cand.Way), cc.times)
-	base.Mana = withEscalate(base.Mana, def, cc.modes)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * w.Objects.CommandZoneCasts(id) // 903.8
 	}
@@ -314,6 +314,9 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 	case cand.x > 0 && xIsZero(cand, casting):
 		return k, refused(spellcast.StageCost, rules.ErrIllegalX) // 107.3b
 	}
+	if _, err := c.withItsEscalate(w, cc, cand, casting); err != nil {
+		return k, refused(spellcast.StageCost, err) // 601.2h
+	}
 	k.forbids = forbiddingRules(in.prohibitions, casting.Casting)
 	return k, nil
 }
@@ -365,6 +368,7 @@ func (c *Casting) Options(w *world.State, g Asks, p model.PlayerID, id model.Obj
 	}
 	cc := newCastCtx(p, id)
 	ability := c.targetingAs(w, g, cc, proposal.Way, proposal.Optional)
+	cc.modes = announced.Modes // what they add to the total cost (702.120a)
 	o := g.TargetOptions(ability.Announcement(nil), id, c.castState(w, id, p, proposal.Way), p, announced.X)
 	if cand, ok := c.proposed(w, cc, proposal, announced); ok {
 		total, spell, _ := c.costToCast(w, cc, cand)

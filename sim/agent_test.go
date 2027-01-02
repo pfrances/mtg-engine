@@ -1166,3 +1166,25 @@ func TestAgentCountsTheBlocksItCantPayForApart(t *testing.T) {
 			seeds, total.UnpaidBlocks, total.RefusedBlocks, total.FirstRefusal)
 	}
 }
+
+// TestAgentChoosesAgainWhenItCannotTapForTheModesItChose checks that modes whose escalate cost takes more creatures than the player has are a total cost they can't pay
+// (601.2h, 702.120a), which the agent chooses again rather than counts as a refusal of the game.
+func TestAgentChoosesAgainWhenItCannotTapForTheModesItChose(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Hill Giant", "Plains", "Plains", "Plains"), owned(1, "Serra Angel", "Glorious Anthem"))...)
+	s.Players[0].Hand = []string{"Collective Effort"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Collective Effort")
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+	}
+
+	if total.Casts == 0 || total.UnpayableChoices == 0 || total.RefusedCasts != 0 {
+		t.Errorf("over %d seeds: casts = %d, choices dropped as unpayable = %d, refused casts = %d (%v); want some cast, some dropped and none refused",
+			seeds, total.Casts, total.UnpayableChoices, total.RefusedCasts, total.FirstRefusal)
+	}
+}

@@ -186,6 +186,7 @@ func generatedNames() []string {
 		"Co-Option Adjutant",
 		"Coastal Peak",
 		"Cold-Blooded Crew",
+		"Collective Effort",
 		"Collective Override",
 		"Collective Resistance",
 		"Collective Unconscious",
@@ -2545,6 +2546,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "When this creature enters, put two +1/+1 counters on target creature.\nThis creature can't be blocked by creatures with power 2 or less.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)"}, true
+	case "Collective Effort":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Collective Effort",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Escalate—Tap an untapped creature you control. (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Destroy target creature with power 4 or greater.\n• Destroy target enchantment.\n• Put a +1/+1 counter on each creature target player controls."}, true
 	case "Collective Override":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Collective Override",
@@ -11347,6 +11354,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Landcycling", "Basic landcycling", "Typecycling", "Cycling"},
+		}, true
+	case "Collective Effort":
+		return printed{
+			Name: "Collective Effort", Layout: "normal",
+			Faces:         []string{"Collective Effort"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Escalate"},
 		}, true
 	case "Collective Override":
 		return printed{

@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 func collectiveResistance() *model.OracleCard {
 	return model.Instant(face("Collective Resistance", model.CopiableValues{
-		Escalate: cost(0, green),
+		Escalate: model.Cost{Mana: cost(0, green)},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Choose(1, 3,
 				model.NewMode("Destroy target artifact.",

@@ -186,6 +186,7 @@ func All() []*model.OracleCard {
 		coOptionAdjutant(),
 		coastalPeak(),
 		coldBloodedCrew(),
+		collectiveEffort(),
 		collectiveOverride(),
 		collectiveResistance(),
 		collectiveUnconscious(),
