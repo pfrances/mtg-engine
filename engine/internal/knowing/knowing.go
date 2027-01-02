@@ -90,7 +90,8 @@ func (k *Knowledge) Revealed(w *world.State, card model.ObjectID) bool {
 //
 // A card put from a hand into a library, or cast or exiled face down from it (708.2, 406.3, [Knowledge.TurnedFaceDown]), has the players forget that hand: one who saw which of its cards are left would learn whether it was
 // one they knew. One that leaves it seen has those who didn't know it forget the cards of its name there, as it could be any of them.
-func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
+// A card an ability keeps revealed in its owner's hand (701.20a, 702.94b) is forgotten by neither: the players see it there.
+func (k *Knowledge) Moved(w *world.State, g Asks, was, now model.ObjectID) {
 	from := w.Zone(was)
 	var to model.Zone
 	if now != 0 {
@@ -107,16 +108,16 @@ func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 	case unseen && to == model.ZoneLibrary:
 		k.keepForOwner(w.Owner(was), was, now)
 	case from == model.ZoneHand && to == model.ZoneLibrary:
-		k.forgetZone(w, model.ZoneHand, w.Owner(was))
+		k.forgetHand(w, g, w.Owner(was))
 		k.learn(w.Owner(was), now)
 	case from == model.ZoneHand && now != 0 && w.Objects.Object(now).Facing != layers.FaceUp:
-		k.TurnedFaceDown(w, now, from) // cast face down
+		k.TurnedFaceDown(w, g, now, from) // cast face down
 	case from != model.ZoneHand && (to == model.ZoneHand || to == model.ZoneLibrary):
 		k.forgetCard(was)
 		k.learnByAll(w.Count(), now)
 	default:
 		if from == model.ZoneHand {
-			k.forgetNamesakes(w, was)
+			k.forgetNamesakes(w, g, was)
 		}
 		k.forgetCard(was)
 	}
@@ -136,9 +137,9 @@ func (k *Knowledge) keepForOwner(owner model.PlayerID, was, now model.ObjectID) 
 }
 
 // TurnedFaceDown has the players forget the hand the card went face down from, its owner's, cast or exiled so (708.2, 406.3): one who saw which cards are left in it would learn which it was.
-func (k *Knowledge) TurnedFaceDown(w *world.State, card model.ObjectID, from model.Zone) {
+func (k *Knowledge) TurnedFaceDown(w *world.State, g Asks, card model.ObjectID, from model.Zone) {
 	if from == model.ZoneHand {
-		k.forgetZone(w, model.ZoneHand, w.Owner(card))
+		k.forgetHand(w, g, w.Owner(card))
 	}
 }
 
@@ -195,19 +196,26 @@ func (k *Knowledge) forgetZone(w *world.State, z model.Zone, owner model.PlayerI
 	k.forget(func(e known) bool { return w.Zone(e.card) == z && w.Owner(e.card) == owner })
 }
 
+// forgetHand has the players forget the cards in the owner's hand, but those kept revealed there (701.20a).
+func (k *Knowledge) forgetHand(w *world.State, g Asks, owner model.PlayerID) {
+	k.forget(func(e known) bool {
+		return w.Zone(e.card) == model.ZoneHand && w.Owner(e.card) == owner && !g.KeptRevealed(e.card)
+	})
+}
+
 func (k *Knowledge) forgetCard(card model.ObjectID) {
 	k.forget(func(e known) bool { return e.card == card })
 }
 
-// forgetNamesakes has the players who don't know the card that left a hand forget the cards of its name that are left there.
-func (k *Knowledge) forgetNamesakes(w *world.State, left model.ObjectID) {
+// forgetNamesakes has the players who don't know the card that left a hand forget the cards of its name that are left there, but those kept revealed there (701.20a).
+func (k *Knowledge) forgetNamesakes(w *world.State, g Asks, left model.ObjectID) {
 	if len(k.known) == 0 {
 		return
 	}
 	before := k.CopyInto(Knowledge{})
 	owner, name := w.Owner(left), w.Objects.Entry(left).Name
 	k.forget(func(e known) bool {
-		return !before.Knows(e.player, left) && w.Zone(e.card) == model.ZoneHand && w.Owner(e.card) == owner && w.Objects.Entry(e.card).Name == name
+		return !before.Knows(e.player, left) && w.Zone(e.card) == model.ZoneHand && w.Owner(e.card) == owner && w.Objects.Entry(e.card).Name == name && !g.KeptRevealed(e.card)
 	})
 }
 

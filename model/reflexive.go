@@ -27,7 +27,8 @@ func ReflexiveThat[T any](instructions func(trigger func(ctx Ctx, determined T))
 	return e
 }
 
-// ReflexiveTriggering is one time a reflexive triggered ability triggers. Only what [Reflexive] and [ReflexiveThat] give the instructions makes one.
+// ReflexiveTriggering is one time a reflexive triggered ability triggers. What [Reflexive] and [ReflexiveThat] give the instructions makes one, as do
+// [MiracleTriggering] and [ManaRider.Triggering].
 type ReflexiveTriggering struct {
 	when       string
 	triggering *Triggering

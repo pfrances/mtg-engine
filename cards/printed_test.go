@@ -161,6 +161,7 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordBushido:   "Bushido", model.KeywordFlanking: "Flanking", model.KeywordRampage: "Rampage", model.KeywordAfflict: "Afflict", model.KeywordMelee: "Melee", model.KeywordMyriad: "Myriad", model.KeywordHideaway: "Hideaway",
 	model.KeywordRebound: "Rebound", model.KeywordSuspend: "Suspend", model.KeywordReplicate: "Replicate", model.KeywordExalted: "Exalted",
 	model.KeywordBattleCry: "Battle Cry", model.KeywordSquad: "Squad", model.KeywordFear: "Fear", model.KeywordLandwalk: "Landwalk", model.KeywordDethrone: "Dethrone", model.KeywordImprovise: "Improvise", model.KeywordConvoke: "Convoke", model.KeywordMorph: "Morph",
+	model.KeywordMiracle: "Miracle",
 }
 
 // compareKeywords reports each keyword a face has that its card's Oracle text doesn't: a keyword is an ability, which the card's code gives, and the text says which.

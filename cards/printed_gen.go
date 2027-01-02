@@ -665,6 +665,7 @@ func generatedNames() []string {
 		"Misleading Signpost",
 		"Mister Fantastic, Reed Richards",
 		"Moan of the Unhallowed",
+		"Molecule Man",
 		"Monologue Tax",
 		"Monstrous Onslaught",
 		"Moonstone, Harsh Mistress",
@@ -6259,6 +6260,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Create two 2/2 black Zombie creature tokens.\nFlashback {5}{B}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
+	case "Molecule Man":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Molecule Man",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Nonland cards in your hand have miracle {0}. (You may cast a card for its miracle cost when you draw it if it's the first card you drew this turn.)"}, true
 	case "Monologue Tax":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Monologue Tax",
@@ -14847,6 +14858,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Flashback"},
+		}, true
+	case "Molecule Man":
+		return printed{
+			Name: "Molecule Man", Layout: "normal",
+			Faces:     []string{"Molecule Man"},
+			ManaValue: 6,
 		}, true
 	case "Monologue Tax":
 		return printed{

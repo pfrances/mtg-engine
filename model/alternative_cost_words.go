@@ -31,6 +31,7 @@ const (
 	// AlternativeCostKindMorph is {3} to cast the card face down (702.37c), which [CopiableValues.CostsThrough] gives a face with [Morph].
 	AlternativeCostKindMorph
 	AlternativeCostKindOverload // [Overload] (702.96a)
+	AlternativeCostKindMiracle  // [Miracle] (702.94a)
 )
 
 // String returns the name the rules give the cost, "none" for the mana cost.
@@ -62,6 +63,8 @@ func (k AlternativeCostKind) String() string {
 		return "overload"
 	case AlternativeCostKindMorph:
 		return "morph"
+	case AlternativeCostKindMiracle:
+		return "miracle"
 	}
 	return fmt.Sprintf("AlternativeCostKind(%d)", k)
 }

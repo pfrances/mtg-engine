@@ -8,10 +8,11 @@ import (
 	"mtg-engine/model"
 )
 
-// Asks is what following the revealed cards asks of the others.
+// Asks is what following the cards asks of the others.
 type Asks interface {
 	Renew(id model.ObjectID) model.ObjectID // makes the card a new object where it is (400.7)
 	Resolving() bool                        // a spell or ability is resolving
+	KeptRevealed(card model.ObjectID) bool  // an ability keeps the card revealed (701.20a)
 }
 
 // revealedTops are the cards of libraries the effects have revealed on top of them (401.5), each while it is the same object.

@@ -103,6 +103,8 @@ const (
 	KeywordConvoke
 	// KeywordMorph is "Morph [cost]" (702.37a), a static ability with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
 	KeywordMorph
+	// KeywordMiracle is "miracle [cost]" (702.94a), a static ability with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
+	KeywordMiracle
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -111,7 +113,7 @@ const (
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway | 1<<KeywordBattleCry | 1<<KeywordSquad | 1<<KeywordLandwalk | 1<<KeywordSuspend | 1<<KeywordReplicate | 1<<KeywordExalted | 1<<KeywordCrew | 1<<KeywordMyriad | 1<<KeywordDethrone | 1<<KeywordMorph
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway | 1<<KeywordBattleCry | 1<<KeywordSquad | 1<<KeywordLandwalk | 1<<KeywordSuspend | 1<<KeywordReplicate | 1<<KeywordExalted | 1<<KeywordCrew | 1<<KeywordMyriad | 1<<KeywordDethrone | 1<<KeywordMorph | 1<<KeywordMiracle
 
 // KeywordsWithRules are the keywords whose [RulesOfKeyword] isn't nil: the cheap filter of the walk over the keywords in force; a test checks that the two agree.
 const KeywordsWithRules KeywordSet = 1<<KeywordFlying | 1<<KeywordMenace | 1<<KeywordShadow | 1<<KeywordDefender | 1<<KeywordFear

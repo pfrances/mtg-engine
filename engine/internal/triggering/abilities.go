@@ -90,6 +90,18 @@ func (ta *Abilities) Waiting() []Triggered {
 // WaitingCount returns how many triggered abilities wait to be put on the stack.
 func (ta *Abilities) WaitingCount() int { return len(ta.pending) }
 
+// KeepsRevealed reports whether an ability of the card that keeps it revealed (701.20a) waits to be put on the stack or is on it.
+func (ta *Abilities) KeepsRevealed(w *world.State, card model.ObjectID) bool {
+	keeps := func(source model.ObjectID, t *model.Triggering) bool {
+		return source == card && t != nil && t.KeepsSourceRevealed()
+	}
+	return slices.ContainsFunc(ta.pending, func(t pendingTrigger) bool { return keeps(t.Source, t.triggering) }) ||
+		slices.ContainsFunc(w.Objects.Stack(), func(id model.ObjectID) bool {
+			o := w.Objects.Object(id)
+			return keeps(o.Source, o.Triggering())
+		})
+}
+
 // ChapterPending reports whether the object is the source of a chapter ability that has triggered but not yet left the stack (715.4, 704.5s): one that waits to be put there, or is there.
 func (ta *Abilities) ChapterPending(w *world.State, source model.ObjectID) bool {
 	if slices.ContainsFunc(ta.pending, func(t pendingTrigger) bool { return t.Source == source && isChapter(t.ability) }) {

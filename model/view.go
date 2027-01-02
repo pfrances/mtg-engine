@@ -273,7 +273,7 @@ type Ctx interface {
 	// and pay what the total cost is, with additional costs and cost increases (118.9d). It reports whether you cast it: you can't if you choose not to,
 	// if a rule prohibits it, if a land is cast, or if you can't pay or choose legally.
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
-	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a).
+	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a), miracle (702.94a).
 	MayCastFor(id ObjectID, instead AlternativeCost) bool
 	// MayCastOneWithoutPaying has you choose one of the cards, or none, among those you can begin to cast as spells the filter covers, of a mana value among the values,
 	// without paying their mana costs, then cast it as [Ctx.MayCastWithoutPaying] does: "You may cast an instant or sorcery spell from among them without paying its mana cost".
