@@ -152,4 +152,6 @@ const (
 	ActionImprovise
 	// ActionConvoke is [ActionImprovise] for a spell with convoke (702.51a): each option's color is that of the mana its creature pays, none for a generic mana.
 	ActionConvoke
+	// ActionCallCoinFlip is calling a coin flip (705.2): the options are heads and tails, of choices.OptionKindText, numbered 0 and 1.
+	ActionCallCoinFlip
 )

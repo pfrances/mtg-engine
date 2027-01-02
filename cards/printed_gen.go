@@ -689,6 +689,7 @@ func generatedNames() []string {
 		"Necrogen Rotpriest",
 		"Necrotic Hex",
 		"Negate",
+		"Negative Zone Portal",
 		"Nettlecyst",
 		"Nevinyrral's Disk",
 		"Night's Whisper",
@@ -6438,6 +6439,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target noncreature spell."}, true
+	case "Negative Zone Portal":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Negative Zone Portal",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}, {T}: Exile target card from an opponent's graveyard. If it's a creature card, draw a card.\nAt the beginning of your upkeep, if there are four or more creature cards exiled with this artifact, flip a coin. If you lose the flip, sacrifice this artifact and return a card exiled with it at random to its owner's hand."}, true
 	case "Nettlecyst":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Nettlecyst",
@@ -15022,6 +15029,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Negate"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Negative Zone Portal":
+		return printed{
+			Name: "Negative Zone Portal", Layout: "normal",
+			Faces:     []string{"Negative Zone Portal"},
+			ManaValue: 2,
 		}, true
 	case "Nettlecyst":
 		return printed{

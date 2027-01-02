@@ -679,6 +679,7 @@ Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex
 Negate
+Negative Zone Portal
 Nettlecyst
 Nevinyrral's Disk
 Night's Whisper

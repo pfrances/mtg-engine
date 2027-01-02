@@ -689,6 +689,7 @@ func All() []*model.OracleCard {
 		necrogenRotpriest(),
 		necroticHex(),
 		negate(),
+		negativeZonePortal(),
 		nettlecyst(),
 		nevinyrralsDisk(),
 		nightsWhisper(),

@@ -6809,6 +6809,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Negative Zone Portal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Nettlecyst": {
 		"commander": "legal",
 		"legacy": "legal",

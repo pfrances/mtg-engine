@@ -454,4 +454,9 @@ type Ctx interface {
 
 	// RandomOpponent returns one of your opponents still in the game, chosen at random with the game's random source; false if there is none.
 	RandomOpponent() (PlayerID, bool)
+	// FlipCoin has you flip a coin and call heads or tails, and reports whether you won the flip, your call matching how it came up (705.2). The game's random source
+	// decides it (705.1).
+	FlipCoin() bool
+	// AtRandom returns one of the objects, chosen at random with the game's random source; false if there is none.
+	AtRandom(ids ...ObjectID) (ObjectID, bool)
 }
