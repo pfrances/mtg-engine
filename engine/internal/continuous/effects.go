@@ -61,6 +61,7 @@ type scopes interface {
 type starting interface {
 	scopes
 	Tick() cardtext.Timestamp
+	NoteGrant(id model.ObjectID, parts *cardtext.Parts)
 	changes
 	batching
 }
@@ -174,7 +175,7 @@ func (ce *Effects) Fingerprint(w writer) {
 // Create is where a resolution's continuous effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
 // the continuous effect c, lasting as long as until says. It begins at once ([Effects.begin]), unless its condition, "for as long as", doesn't hold: it then waits for it to,
 // while the resolution goes on, and does nothing otherwise (611.2b).
-//   - the objects of c.Objects that its modifications affect are determined as it begins, and are the same afterwards (611.2c): the permanents and the spells of a [model.TheseObjects] that are still there,
+//   - the objects of c.Objects that its modifications affect are determined as it begins, and are the same afterwards (611.2c): the permanents, the spells and the cards in exile of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none; a [model.DamageCantBePrevented] with one is a mistake in the card, which panics, as the engine reads it of all damage;
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
@@ -273,6 +274,11 @@ func (ce *Effects) start(w creation, g Asks, e effect, scope model.Scope) {
 func (ce *Effects) begin(w starting, g Asks, e effect, scope model.Scope) {
 	if len(e.Parts.Mods) > 0 {
 		e.Objects = ce.affectedAtStart(w, g, e.Source, e.You, scope)
+		for _, id := range e.Objects {
+			if w.Zone(id) == model.ZoneExile {
+				w.NoteGrant(id, &e.Parts)
+			}
+		}
 	}
 	if len(e.Objects) == 0 {
 		e.Parts = cardtext.Parts{}
@@ -299,7 +305,7 @@ func (*Effects) affectedAtStart(w scopes, g Asks, source model.ObjectID, you mod
 	case model.TheseObjects:
 		var affected []model.ObjectID
 		for _, id := range s {
-			if w.IsPermanent(id) || w.Exists(id) && w.Zone(id) == model.ZoneStack {
+			if w.IsPermanent(id) || w.Exists(id) && (w.Zone(id) == model.ZoneStack || w.Zone(id) == model.ZoneExile) {
 				affected = append(affected, id)
 			}
 		}

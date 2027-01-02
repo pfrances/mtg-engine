@@ -19,7 +19,7 @@ func colossalCloneMaster() *model.OracleCard {
 
 // asAClone is the "except it isn't legendary and it has ..." of a Colossal Clone Master (707.9a, 707.9b).
 func asAClone(v *model.CopiableValues) {
-	v.Supertypes &^= model.NewSupertypeSet(model.SupertypeLegendary)
+	nonlegendary(v)
 	sized := model.PowerAndToughnessEqualTo(func(v model.View) int { return differentlyNamed(v, v.Permanents(youControl(land()))) })
 	v.Abilities = slices.Concat(v.Abilities, []model.Ability{sized})
 }

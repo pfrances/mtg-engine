@@ -9,6 +9,9 @@ type View interface {
 	// SourceBecame returns the object the source became, for an ability that triggered as its source left its zone, if it went to a public zone (400.7e): "another"
 	// leaves it out as it does the source (201.5). 0 otherwise.
 	SourceBecame() ObjectID
+	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
+	// ok is false while id is where it was, and if it went to a hand or a library, and as the layers apply.
+	Became(id ObjectID) (became ObjectID, ok bool)
 	// Object returns the object as it is, or as it last was if it has ceased to exist (608.2h).
 	Object(id ObjectID) Object
 	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
@@ -28,6 +31,8 @@ type View interface {
 	LifeGained(p PlayerID) int
 	// LifeLost returns the life the player has lost this turn, by effects, damage and payments (119.3, 119.4, 120.3a), whatever they have gained.
 	LifeLost(p PlayerID) int
+	// CardsDiscarded returns how many cards the player has discarded this turn (701.9a), wherever a replacement effect had them put.
+	CardsDiscarded(p PlayerID) int
 	// DamageDealtTo returns the damage dealt to the player this turn, combat or not, whether it made them lose life or gave them poison counters (120.3a-b).
 	// It answers for a player who has left the game too (800.4i).
 	DamageDealtTo(p PlayerID) int
@@ -134,10 +139,6 @@ type Ctx interface {
 
 	// ParameterizedKeywords returns the static keyword abilities with a parameter the object has (702.1), each instance, for "the same is true for landwalk, protection".
 	ParameterizedKeywords(id ObjectID) []ParameterizedKeyword
-
-	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
-	// ok is false while id is where it was, and if it went to a hand or a library.
-	Became(id ObjectID) (became ObjectID, ok bool)
 
 	// The choices, which the player makes as the spell or ability resolves (608.2d), or, for a player who has left the game, another opponent that the controller
 	// of the spell or ability chooses (800.4g), so a choice asked of any player of the game has somebody to make it.
@@ -259,6 +260,11 @@ type Ctx interface {
 	// MayPayAnyAmount has the player pay an amount of mana of the color they choose, if they choose to, "you may pay any amount of {R}", and reports the amount and
 	// whether they pay it (118.12): 0 is an amount. They pay it as [Ctx.MayPayMana] does, and choose among the amounts they can pay.
 	MayPayAnyAmount(p PlayerID, color Color) (n int, paid bool)
+	// MayCast has you choose whether to cast the card from the zone it is in, paying its cost, if you can begin to (601.3), then cast it as part of this resolution,
+	// without timing restrictions and with nobody receiving priority (608.2g): "you may cast that card". It reports whether the spell was cast.
+	MayCast(id ObjectID) bool
+	// MayCastExilingInstead is [Ctx.MayCast] for a spell that, if it would be put into your graveyard, is exiled instead.
+	MayCastExilingInstead(id ObjectID) bool
 	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
 	// the mana value of the resulting spell must be among the values, and the X of its mana cost is 0 (107.3b). No timing restriction applies and no player receives priority:
 	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, the division among them, optional costs, additional cost and the X of that cost (107.3a),
@@ -379,6 +385,10 @@ type Ctx interface {
 	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
 	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).
 	CreateTokenCopies(of ObjectID, except func(v *CopiableValues), players ...PlayerID) []ObjectID
+	// CreateTokenCopiesAs has you create n tokens that are copies of the object, as [Ctx.CreateTokenCopies] would, that enter as how says of them:
+	// "create a tapped and attacking token that's a copy of [it], except it isn't legendary". The player who creates them is the one [ControlOf] names, you
+	// otherwise (111.2). You choose what each one that enters attacking attacks (508.4).
+	CreateTokenCopiesAs(how Entering, of ObjectID, except func(v *CopiableValues), n int) []ObjectID
 	// CreateTokenCopiesAttacking has you create, for each of the players, a token that's a copy of the object, or as many as the replacement effects of its creation
 	// have you create, as [Ctx.CreateTokenCopies] would, tapped and attacking
 	// that player or a planeswalker they control, which you choose as it enters (508.4): all at once, and returns those that entered.
@@ -409,7 +419,7 @@ type Ctx interface {
 	Untap(ids ...ObjectID)
 	// Create creates the continuous effect that lasts as long as until says (611.2a): the one verb for every effect of a resolution, from "creatures you control get +1/+1 until end of turn"
 	// to "Your opponents can't cast spells this turn" and "Gain control of target creature". Its modifications are those of c, which the effect has a part in each layer some of them
-	// are in (613.6), with the objects c.Objects says: [TheseObjects] are the permanents and the spells of the set that are still there, the permanent a permanent spell becomes staying in it (400.7a, 400.7b), and [Matching] the objects that match as it begins (611.2c),
+	// are in (613.6), with the objects c.Objects says: [TheseObjects] are the permanents, the spells and the cards in exile of the set that are still there, the permanent a permanent spell becomes staying in it (400.7a, 400.7b), and [Matching] the objects that match as it begins (611.2c),
 	// a set that doesn't change afterwards. Each of its rules modifications has the objects it is about.
 	// Its replacement effects (614.1), c.Replacements, are those of a zone change ([Replacement] of [ProposedZoneChange]), each watching the moves of the objects in its Affected, or of every object if it has none.
 	// The values are fixed: the effect reads no game once it has begun (611.2d), so a card evaluates a value at resolution (608.2h) and passes it as [Fixed]. A [Dynamic] one is a mistake

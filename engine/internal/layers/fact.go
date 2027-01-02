@@ -16,6 +16,7 @@ const (
 	LinkedCards                        // the cards in exile linked to an object (607.2a)
 	DamageToPlayers                    // the damage the players have been dealt this turn (120.3)
 	ManaPools                          // the mana in the players' mana pools (106.4)
+	Discards                           // the cards discarded this turn (701.9a)
 )
 
 // Read notes that an effect read the fact as the layers applied, so that what they computed depends on it.

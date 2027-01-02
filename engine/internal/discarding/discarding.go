@@ -27,15 +27,24 @@ type Asks interface {
 
 // Cards has the cards, each in its owner's hand, discarded at once (608.2f) for the cause, each into its owner's graveyard unless a replacement effect
 // has it put elsewhere (701.9a). Each card the discard makes is marked with the turn, which "if you discarded it this turn" reads (702.187b). It returns what was discarded.
+// Moving and counting them are one batch, so that the triggers' conditions read the tally with them in it (603.4).
 func Cards(w *world.State, g Asks, cause model.DiscardCause, ids ...model.ObjectID) []model.LeftZone {
 	moves := make([]objects.ZoneChange, len(ids))
 	for i, id := range ids {
 		moves[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}, Discard: cause}
 	}
+	w.Batch.Begin()
+	defer w.End(g)
 	discarded := g.MoveAll(moves)
 	turn := w.Turn.Number()
 	for _, id := range model.Became(discarded) {
 		w.Objects.MarkDiscarded(id, turn)
+	}
+	for _, l := range discarded {
+		w.Players.NoteDiscarded(w.Owner(l.Object))
+	}
+	if len(discarded) > 0 {
+		w.Layers.ChangedIfRead(layers.Discards)
 	}
 	return discarded
 }

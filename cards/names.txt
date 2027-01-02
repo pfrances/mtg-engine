@@ -194,6 +194,7 @@ Commander William Riker
 Commander's Sphere
 Concerted Effort
 Conclave Mentor
+Conduit of Worlds
 Confiscate
 Conquest Mission
 Consider
@@ -262,6 +263,7 @@ Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
 Doctor Doom, King of Latveria
+Doom's Time Platform
 Door of Destinies
 Door to Nothingness
 Dora Milaje Elite
@@ -452,6 +454,7 @@ Heartless Act
 Hedron Archive
 Hellkite Charger
 Helm of the Host
+Helmut Zemo, Mastermind
 Herald of Eternal Dawn
 Herald of War
 Herald's Horn
@@ -518,6 +521,7 @@ Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kalitas, Traitor of Ghet
+Kang Prime
 Kang, Suspicious Captain
 Kang, Temporal Tyrant
 Kappa Cannoneer
@@ -563,12 +567,14 @@ Liliana, the Last Hope
 Lingering Souls
 Linvala, Keeper of Silence
 Linvala, the Preserver
+Living Laser
 Llanowar Elves
 Llanowar Tribe
 Lockjaw, Slobbering Teleporter
 Locutus of Borg
 Locutus, the One Who Speaks
 Loki's Scepter
+Loki, the Deceiver
 Lonely Sandbar
 Loot, Exuberant Explorer
 Loran of the Third Path

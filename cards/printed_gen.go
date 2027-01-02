@@ -204,6 +204,7 @@ func generatedNames() []string {
 		"Commander's Sphere",
 		"Concerted Effort",
 		"Conclave Mentor",
+		"Conduit of Worlds",
 		"Confiscate",
 		"Conquest Mission",
 		"Consider",
@@ -272,6 +273,7 @@ func generatedNames() []string {
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
 		"Doctor Doom, King of Latveria",
+		"Doom's Time Platform",
 		"Door of Destinies",
 		"Door to Nothingness",
 		"Dora Milaje Elite",
@@ -462,6 +464,7 @@ func generatedNames() []string {
 		"Hedron Archive",
 		"Hellkite Charger",
 		"Helm of the Host",
+		"Helmut Zemo, Mastermind",
 		"Herald of Eternal Dawn",
 		"Herald of War",
 		"Herald's Horn",
@@ -528,6 +531,7 @@ func generatedNames() []string {
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
 		"Kalitas, Traitor of Ghet",
+		"Kang Prime",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
 		"Kappa Cannoneer",
@@ -573,12 +577,14 @@ func generatedNames() []string {
 		"Lingering Souls",
 		"Linvala, Keeper of Silence",
 		"Linvala, the Preserver",
+		"Living Laser",
 		"Llanowar Elves",
 		"Llanowar Tribe",
 		"Lockjaw, Slobbering Teleporter",
 		"Locutus of Borg",
 		"Locutus, the One Who Speaks",
 		"Loki's Scepter",
+		"Loki, the Deceiver",
 		"Lonely Sandbar",
 		"Loot, Exuberant Explorer",
 		"Loran of the Third Path",
@@ -2656,6 +2662,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.\nWhen this creature dies, you gain life equal to its power."}, true
+	case "Conduit of Worlds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Conduit of Worlds",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "You may play lands from your graveyard.\n{T}: Choose target nonland permanent card in your graveyard. If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate only as a sorcery."}, true
 	case "Confiscate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Confiscate",
@@ -3153,6 +3165,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Whenever you discard one or more land cards, each opponent loses 2 life.\nAt the beginning of combat on your turn, target Villain you control gains menace until end of turn. It connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)"}, true
+	case "Doom's Time Platform":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Doom's Time Platform",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Whenever you attack, exile target nonland card from your graveyard with two time counters on it. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)"}, true
 	case "Door of Destinies":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Door of Destinies",
@@ -4583,6 +4601,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Equipment"),
 		}, Oracle: "At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary. That token gains haste.\nEquip {5}"}, true
+	case "Helmut Zemo, Mastermind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Helmut Zemo, Mastermind",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble", "Villain"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Whenever Helmut Zemo attacks, you may cast target instant or sorcery card with mana value less than or equal to his power from your graveyard. If that spell would be put into your graveyard, exile it instead. If you cast a spell this way, put a +1/+1 counter on Helmut Zemo."}, true
 	case "Herald of Eternal Dawn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Herald of Eternal Dawn",
@@ -5108,6 +5136,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Lifelink\nIf a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.\n{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas."}, true
+	case "Kang Prime":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kang Prime",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Flying\nWhenever Kang Prime enters or attacks, exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)"}, true
 	case "Kang, Suspicious Captain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kang, Suspicious Captain",
@@ -5501,6 +5539,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Whenever you gain life, you may pay {1}. If you do, put a +1/+1 counter on each creature you control and those creatures gain trample until end of turn."}, true
+	case "Living Laser":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Living Laser",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elemental", "Villain"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Haste\nWhenever Living Laser attacks, for each card you've discarded this turn, create a token that's a copy of Living Laser, except the token isn't legendary. The tokens enter tapped and attacking. Exile the tokens at the beginning of the next end step."}, true
 	case "Llanowar Elves":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Llanowar Elves",
@@ -5556,6 +5604,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "When Loki's Scepter enters, gain control of target creature until end of turn. Untap that creature. Until end of turn, it becomes a Villain in addition to its other types and gains haste.\n{T}: Add one mana of any color."}, true
+	case "Loki, the Deceiver":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Loki, the Deceiver",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("God", "Sorcerer", "Villain"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Whenever Loki attacks, create a tapped and attacking token that's a copy of another target Villain you control, except it isn't legendary and it's an Illusion in addition to its other types. Sacrifice that token at the beginning of the next end step.\nWhenever one or more Villains you control deal combat damage to a player, draw a card."}, true
 	case "Lonely Sandbar":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Lonely Sandbar",
@@ -11296,6 +11354,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
+	case "Conduit of Worlds":
+		return printed{
+			Name: "Conduit of Worlds", Layout: "normal",
+			Faces:         []string{"Conduit of Worlds"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Confiscate":
 		return printed{
 			Name: "Confiscate", Layout: "normal",
@@ -11784,6 +11849,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"Connive"},
+		}, true
+	case "Doom's Time Platform":
+		return printed{
+			Name: "Doom's Time Platform", Layout: "normal",
+			Faces:     []string{"Doom's Time Platform"},
+			ManaValue: 4,
 		}, true
 	case "Door of Destinies":
 		return printed{
@@ -13137,6 +13208,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 4,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Helmut Zemo, Mastermind":
+		return printed{
+			Name: "Helmut Zemo, Mastermind", Layout: "normal",
+			Faces:         []string{"Helmut Zemo, Mastermind"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Herald of Eternal Dawn":
 		return printed{
 			Name: "Herald of Eternal Dawn", Layout: "normal",
@@ -13619,6 +13697,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Lifelink"},
 		}, true
+	case "Kang Prime":
+		return printed{
+			Name: "Kang Prime", Layout: "normal",
+			Faces:         []string{"Kang Prime"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Kang, Suspicious Captain":
 		return printed{
 			Name: "Kang, Suspicious Captain", Layout: "normal",
@@ -13957,6 +14043,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Living Laser":
+		return printed{
+			Name: "Living Laser", Layout: "normal",
+			Faces:         []string{"Living Laser"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Haste"},
+		}, true
 	case "Llanowar Elves":
 		return printed{
 			Name: "Llanowar Elves", Layout: "normal",
@@ -14000,6 +14094,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Loki's Scepter"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Loki, the Deceiver":
+		return printed{
+			Name: "Loki, the Deceiver", Layout: "normal",
+			Faces:         []string{"Loki, the Deceiver"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
 		}, true
 	case "Lonely Sandbar":
 		return printed{

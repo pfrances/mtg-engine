@@ -488,7 +488,7 @@ func possibleSources(w *world.State, b *batch) []possibleSource {
 }
 
 // mayTrigger reports whether the object may have a triggered ability that functions in the zone it is in, or last was in, and can trigger on the kinds of events:
-// one printed on its card, or, for a permanent or a spell, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
+// one noted for its card ([objects.Table.CardTriggers]: printed, that of a copy, or granted to it in exile), or, for a permanent or a spell, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
 // so a granted "dies" ability counts.
 func mayTrigger(w *world.State, id model.ObjectID, kinds, granted model.EventKinds) bool {
 	zone := w.Zone(id)

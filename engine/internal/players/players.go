@@ -28,6 +28,7 @@ type player struct {
 	lifeGains     int  // times they have gained life this turn (119.9)
 	lifeGained    int  // life they have gained this turn (119.9)
 	lifeLost      int  // life they have lost this turn (119.3)
+	discarded     int  // cards they have discarded this turn (701.9a)
 	damageDealtTo int  // damage they have been dealt this turn (120.3a-b)
 	drewInStep    bool // has drawn a card in the current step
 	pool          pool
@@ -143,6 +144,12 @@ func (ps Players) LifeGained(p model.PlayerID) int { return ps[p].lifeGained }
 // LifeLost returns the life the player has lost this turn, whatever they have gained: by effects, damage and payments (119.3, 119.4, 120.3a).
 func (ps Players) LifeLost(p model.PlayerID) int { return ps[p].lifeLost }
 
+// Discarded returns how many cards the player has discarded this turn.
+func (ps Players) Discarded(p model.PlayerID) int { return ps[p].discarded }
+
+// NoteDiscarded notes that the player has discarded a card (701.9a).
+func (ps Players) NoteDiscarded(p model.PlayerID) { ps[p].discarded++ }
+
 // DamageDealtTo returns the damage dealt to the player this turn.
 func (ps Players) DamageDealtTo(p model.PlayerID) int { return ps[p].damageDealtTo }
 
@@ -226,11 +233,11 @@ func (ps Players) DrewCard(p model.PlayerID) int {
 	return ps[p].cardsDrawn
 }
 
-// ResetTurnTallies counts the cards every player has drawn, the times they have gained life, the life they have gained and lost,
+// ResetTurnTallies counts the cards every player has drawn and discarded, the times they have gained life, the life they have gained and lost,
 // and the damage they have been dealt anew, as a turn begins (603.2).
 func (ps Players) ResetTurnTallies() {
 	for i := range ps {
-		ps[i].cardsDrawn = 0
+		ps[i].cardsDrawn, ps[i].discarded = 0, 0
 		ps[i].lifeGains = 0
 		ps[i].lifeGained, ps[i].lifeLost = 0, 0
 		ps[i].damageDealtTo = 0
@@ -332,6 +339,7 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	w.Num(pl.lifeGains)
 	w.Num(pl.lifeGained)
 	w.Num(pl.lifeLost)
+	w.Num(pl.discarded)
 	w.Num(pl.damageDealtTo)
 	w.Flag(pl.drewInStep)
 	pl.pool.fingerprint(w)

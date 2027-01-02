@@ -245,3 +245,61 @@ func onTopInstead() picker {
 		return []int{0}
 	}}
 }
+
+// A trigger's intervening "if" that reads the cards discarded this turn counts the one that triggers it (603.4), whether an effect, a cost or the cleanup step discards it.
+func TestRule603_4_ADiscardTriggerCountsTheCardThatTriggersIt(t *testing.T) {
+	t.Parallel()
+
+	discardedThisTurn := func(v model.View, _ model.List[model.Discarded]) bool { return v.CardsDiscarded(v.You()) >= 1 }
+	counter := model.Permanent(model.CopiableValues{
+		Name: "Test Tallier", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{})).If(discardedThisTurn), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })),
+			model.ActivatedAbility{Cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}, Effect: model.Do(func(model.Ctx) {})},
+			model.ActivatedAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Discard(model.Discarding{N: 1}, ctx.You()) })},
+		},
+	})
+	for _, how := range []string{"effect", "cost", "hand size"} {
+		t.Run(how, func(t *testing.T) {
+			t.Parallel()
+
+			s := startInMainPhase(engine.Permanent{Card: "Test Tallier"})
+			s.Players[0].Hand = []string{"Island"}
+			if how == "hand size" {
+				s.Players[0].Hand = slices.Repeat([]string{"Island"}, 8)
+			}
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, counter)}, s)
+			tallier := g.Permanents(0)[0]
+			var err error
+			switch how {
+			case "effect":
+				err = g.ActivateAbility(0, tallier, 2, engine.CastChoices{})
+			case "cost":
+				err = g.ActivateAbility(0, tallier, 1, engine.CastChoices{Paid: g.Hand(0)})
+			}
+			if err != nil {
+				t.Fatalf("ActivateAbility(%s) returned unexpected error: %v", how, err)
+			}
+			for range 30 {
+				if player, _ := g.Player(0); player.Life != 20 || g.Turn() != 3 {
+					break
+				}
+				switch q, _ := g.Question(); q.Kind {
+				case engine.QuestionKindAttackers:
+					err = g.DeclareAttackers(q.Player, nil)
+				case engine.QuestionKindBlockers:
+					err = g.DeclareBlockers(q.Player, nil)
+				case engine.QuestionKindPriority, engine.QuestionKindChoice:
+					g.PassPriority()
+				}
+				if err != nil {
+					t.Fatalf("declaring returned unexpected error: %v", err)
+				}
+			}
+
+			if player, _ := g.Player(0); player.Life != 21 {
+				t.Errorf("Player(0).Life = %d after a discard by %s, want 21", player.Life, how)
+			}
+		})
+	}
+}

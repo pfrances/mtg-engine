@@ -10,7 +10,7 @@ func helmOfTheHost() *model.OracleCard {
 				if equipped == 0 {
 					return
 				}
-				tokens := ctx.CreateTokenCopies(equipped, func(v *model.CopiableValues) { v.Supertypes &^= model.NewSupertypeSet(model.SupertypeLegendary) })
+				tokens := ctx.CreateTokenCopies(equipped, nonlegendary)
 				ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(tokens), Mods: []model.Mod{
 					model.AddKeywords{Keywords: keywords(model.KeywordHaste)},
 				}})

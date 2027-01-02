@@ -1959,6 +1959,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Conduit of Worlds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Confiscate": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2630,6 +2640,16 @@
 		"vintage": "legal"
 	},
 	"Doctor Doom, King of Latveria": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Doom's Time Platform": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -4539,6 +4559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Helmut Zemo, Mastermind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Herald of Eternal Dawn": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5199,6 +5229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kang Prime": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kang, Suspicious Captain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5649,6 +5689,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Living Laser": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Llanowar Elves": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5700,6 +5750,16 @@
 		"vintage": "legal"
 	},
 	"Loki's Scepter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Loki, the Deceiver": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
