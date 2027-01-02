@@ -866,6 +866,7 @@ func All() []*model.OracleCard {
 		shivanDevastator(),
 		shivanReef(),
 		shoreLeavePlanet(),
+		shurisFabricator(),
 		shuriTheBlackPanther(),
 		shuttlecraftGalileo(),
 		sidequestCatchAFish(),

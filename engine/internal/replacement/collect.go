@@ -64,6 +64,7 @@ type movingObject interface {
 	CastReplacements(id model.ObjectID) []Of[model.ProposedZoneChange] // those it has as the spell it was cast as ([ForSpell])
 	IsCommander(id model.ObjectID) bool                                // 903.3
 	Owner(id model.ObjectID) model.PlayerID
+	CountersOn(id model.ObjectID) model.Counters
 }
 
 // zoneChangeCollecting is what collecting the replacement effects that may apply to a zone change asks.
@@ -113,7 +114,7 @@ func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z mode
 
 // ForZoneChange returns the replacement effects that may apply to the zone change of the object, which would enter in the state enters, in the order the one who chooses
 // is offered them (616.1e): the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it as a spell was cast ([ForSpell]);
-// a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
+// those the rules give a commander (903.9b) and a permanent with finality counters (122.1h); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
 // last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
 //
 // A permanent entering is read as it would exist on the battlefield (614.12, [AsItWouldExist]), in the state it enters in with the counters of the event, with the continuous effects that would then apply:
@@ -147,6 +148,9 @@ func ForZoneChange(w zoneChangeCollecting, g forbidding, id model.ObjectID, ente
 	rs = append(rs, w.CastReplacements(id)...)
 	if w.IsCommander(id) {
 		rs = append(rs, Of[model.ProposedZoneChange]{Replacement: commandZone(), Source: id, You: w.Owner(id)}) // 903.9b
+	}
+	if w.CountersOn(id).Of(model.CounterKindFinality) > 0 {
+		rs = append(rs, Of[model.ProposedZoneChange]{Replacement: finality(), Source: id, You: w.Controller(id)}) // 122.1h
 	}
 	return AppendInForce(rs, before, id, 0)
 }
@@ -200,6 +204,20 @@ func commandZone() model.Replacement[model.ProposedZoneChange] {
 			return m
 		},
 		May: model.ActionReturnToCommandZone,
+	}
+}
+
+// finality is the one replacement effect the finality counters on a permanent create, however many they are (122.1h).
+func finality() model.Replacement[model.ProposedZoneChange] {
+	return model.Replacement[model.ProposedZoneChange]{
+		Text: "If this permanent would be put into a graveyard from the battlefield, exile it instead.",
+		Applies: func(_ model.View, m model.ProposedZoneChange) bool {
+			return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard
+		},
+		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+			m.To = model.ZoneExile
+			return m
+		},
 	}
 }
 

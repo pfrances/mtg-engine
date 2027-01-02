@@ -160,6 +160,7 @@ func All() []*model.OracleCard {
 		serrasEmissary(),
 		unstableMoleculeSuit(),
 		fleecemaneLion(),
+		aetherSpellbomb(),
 	}
 }
 
@@ -2682,6 +2683,23 @@ func fleecemaneLion() *model.OracleCard {
 					Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproof, model.KeywordIndestructible)}},
 				},
 			},
+		},
+	})
+}
+
+func aetherSpellbomb() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Aether Spellbomb",
+		ManaCost: model.ManaCost{Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "{U}, Sacrifice this artifact: Return target creature to its owner's hand.\n{1}, Sacrifice this artifact: Draw a card.",
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}}, SacrificeSelf: true},
+				Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+					func(ctx model.Ctx, targets []model.ObjectID) { ctx.ReturnToHand(targets...) }),
+			},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 1}, SacrificeSelf: true}, Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })},
 		},
 	})
 }

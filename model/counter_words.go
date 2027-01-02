@@ -65,8 +65,10 @@ const (
 	CounterKindPage
 	// CounterKindStory is a story counter, which has no rule of its own (122.1): Staff of the Storyteller's.
 	CounterKindStory
-	// CounterKindStun is a stun counter: the permanent it is on has it removed instead of becoming untapped (122.1d). It is the last kind, where the kinds an effect can put end.
+	// CounterKindStun is a stun counter: the permanent it is on has it removed instead of becoming untapped (122.1d).
 	CounterKindStun
+	// CounterKindFinality is a finality counter: the permanent it is on is exiled instead of being put into a graveyard from the battlefield (122.1h). It is the last kind, where the kinds an effect can put end.
+	CounterKindFinality
 )
 
 // Keyword returns the keyword a keyword counter of the kind gives its object (122.1b); ok is false for any other kind of counter.
@@ -98,7 +100,7 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 		return KeywordVigilance, true
 	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindTime,
 		CounterKindQuest, CounterKindVow, CounterKindPlan, CounterKindSlime,
-		CounterKindGold, CounterKindPage, CounterKindStory, CounterKindStun:
+		CounterKindGold, CounterKindPage, CounterKindStory, CounterKindStun, CounterKindFinality:
 	}
 	return 0, false
 }

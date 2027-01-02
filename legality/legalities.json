@@ -8579,6 +8579,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shuri's Fabricator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shuri, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",

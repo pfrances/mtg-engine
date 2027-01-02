@@ -866,6 +866,7 @@ func generatedNames() []string {
 		"Shivan Devastator",
 		"Shivan Reef",
 		"Shore Leave Planet",
+		"Shuri's Fabricator",
 		"Shuri, the Black Panther",
 		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
@@ -7733,6 +7734,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\n{4}{U}: This land becomes a copy of target creature you control until end of turn, except it isn't legendary and it's a Robot artifact in addition to its other types."}, true
+	case "Shuri's Fabricator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shuri's Fabricator",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "When this artifact enters, create two tapped Vibranium tokens. (They're artifacts with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n{6}, {T}: Return target artifact card from your graveyard to the battlefield with a finality counter on it. Activate only as a sorcery. (If a permanent with a finality counter on it would be put into a graveyard, exile it instead.)"}, true
 	case "Shuri, the Black Panther":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Shuri, the Black Panther",
@@ -16051,6 +16058,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Shore Leave Planet", Layout: "normal",
 			Faces:         []string{"Shore Leave Planet"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Shuri's Fabricator":
+		return printed{
+			Name: "Shuri's Fabricator", Layout: "normal",
+			Faces:     []string{"Shuri's Fabricator"},
+			ManaValue: 4,
 		}, true
 	case "Shuri, the Black Panther":
 		return printed{
