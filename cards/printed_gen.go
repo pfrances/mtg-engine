@@ -533,6 +533,7 @@ func generatedNames() []string {
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
 		"Kalitas, Traitor of Ghet",
+		"Kang Dynasty",
 		"Kang Prime",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
@@ -5165,6 +5166,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Lifelink\nIf a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.\n{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas."}, true
+	case "Kang Dynasty":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kang Dynasty",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — For each opponent, tap up to one target creature that player controls. Goad those creatures. Until your next turn, whenever any of those creatures deals combat damage to a player, draw a card.\nIII — Target creature you control gets +1/+1 until end of turn for each card in your hand and can't be blocked this turn."}, true
 	case "Kang Prime":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kang Prime",
@@ -13816,6 +13824,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Lifelink"},
+		}, true
+	case "Kang Dynasty":
+		return printed{
+			Name: "Kang Dynasty", Layout: "saga",
+			Faces:         []string{"Kang Dynasty"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Goad"},
 		}, true
 	case "Kang Prime":
 		return printed{

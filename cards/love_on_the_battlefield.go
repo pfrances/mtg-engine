@@ -1,10 +1,6 @@
 package cards
 
-import (
-	"slices"
-
-	"mtg-engine/model"
-)
+import "mtg-engine/model"
 
 func loveOnTheBattlefield() *model.OracleCard {
 	exactlyTwo := func(_ model.View, attacks model.List[model.AttackerDeclared]) bool { return attacks.Len() == 2 }
@@ -24,7 +20,7 @@ func thoseCreaturesGainFirstStrike(ctx model.Ctx, attacks model.List[model.Attac
 	}
 	ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: those, Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordFirstStrike)}}})
 	drawACard(ctx)
-	either := where(creature(), func(_ model.View, o model.Object) bool { return slices.Contains(those, o.ID) })
+	either := among(creature(), those)
 	ctx.CreateDelayedTriggerThisCombat(model.WheneverThat(model.DealCombatDamage(model.A(either), model.APlayer()), model.DoThat(func(ctx model.Ctx, dealt model.List[model.CombatDamage]) {
 		for d := range dealt.All {
 			ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, d.Source)

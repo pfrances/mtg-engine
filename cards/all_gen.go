@@ -533,6 +533,7 @@ func All() []*model.OracleCard {
 		kvortClassRaider(),
 		ktingaClassBattleCruiser(),
 		kalitasTraitorOfGhet(),
+		kangDynasty(),
 		kangPrime(),
 		kangSuspiciousCaptain(),
 		kangTemporalTyrant(),

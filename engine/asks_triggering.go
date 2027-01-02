@@ -43,3 +43,5 @@ func (g *asks) CeaseWaitingTriggers() { g.triggers.CeaseWaiting() }
 func (g *asks) EndThisTurnAbilities() { g.triggers.EndThisTurnAbilities() }
 
 func (g *asks) EndThisCombatAbilities() { g.triggers.EndThisCombatAbilities() }
+
+func (g *asks) EndUntilNextTurnAbilities(p model.PlayerID) { g.triggers.EndUntilNextTurnAbilities(p) }

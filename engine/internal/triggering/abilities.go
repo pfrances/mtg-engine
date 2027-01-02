@@ -224,6 +224,11 @@ func (ta *Abilities) CreateDelayedThisCombat(w *world.State, g Asks, source mode
 	ta.createDelayed(w, g, delayedTriggeredAbility{source: source, controller: controller, ability: a, lasts: durationThisCombat})
 }
 
+// CreateDelayedUntilNextTurn is [Abilities.CreateDelayedThisTurn] for the stated duration "until your next turn", until [Abilities.EndUntilNextTurnAbilities] for its controller.
+func (ta *Abilities) CreateDelayedUntilNextTurn(w *world.State, g Asks, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
+	ta.createDelayed(w, g, delayedTriggeredAbility{source: source, controller: controller, ability: a, lasts: durationUntilNextTurn})
+}
+
 func (ta *Abilities) createDelayed(w *world.State, g Asks, d delayedTriggeredAbility) {
 	if !ta.checkDelayed(w, g, d.source, d.ability) {
 		return
@@ -260,6 +265,12 @@ func (ta *Abilities) EndThisTurnAbilities() {
 // EndThisCombatAbilities ends the delayed triggered abilities that last this combat, as the combat phase ends (511.3).
 func (ta *Abilities) EndThisCombatAbilities() {
 	ta.delayed = slices.DeleteFunc(ta.delayed, func(d delayedTriggeredAbility) bool { return d.lasts == durationThisCombat })
+}
+
+// EndUntilNextTurnAbilities ends the delayed triggered abilities that last until the next turn of player p, as it begins (611.2a). Those of a player
+// who has left the game need no ending: none is put on the stack (800.4d).
+func (ta *Abilities) EndUntilNextTurnAbilities(p model.PlayerID) {
+	ta.delayed = slices.DeleteFunc(ta.delayed, func(d delayedTriggeredAbility) bool { return d.lasts == durationUntilNextTurn && d.controller == p })
 }
 
 // checkTriggering tells, if the game checks cards (engine's Checks.Cards), why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
