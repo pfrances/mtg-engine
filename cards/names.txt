@@ -118,6 +118,7 @@ Bountiful Promenade
 Bovine Intervention
 Brainstorm
 Brainsurge
+Brazen Borrower
 Breaching Dragonstorm
 Breath Weapon
 Breeding Pool
@@ -544,6 +545,7 @@ Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kalitas, Traitor of Ghet
+Kami of Ancient Law
 Kang Dynasty
 Kang Prime
 Kang, Suspicious Captain
@@ -675,8 +677,10 @@ Misleading Signpost
 Mister Fantastic
 Mister Fantastic, Reed Richards
 Moan of the Unhallowed
+Moldervine Reclamation
 Molecule Man
 Molten Tributary
+Mona Lisa, Science Geek
 Monologue Tax
 Monstrous Onslaught
 Moonstone, Harsh Mistress
@@ -817,6 +821,7 @@ Reject Imperfection
 Rejuvenating Springs
 Relentless Drednok
 Reliquary Tower
+Remorseful Cleric
 Remote Isle
 Rescue, Pepper Potts
 Research Thief
@@ -918,6 +923,7 @@ Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
 Sins of the Father
+Skinrender
 Skrelv's Hive
 Skrelv, Defector Mite
 Skullclamp
@@ -933,6 +939,7 @@ Solemn Simulacrum
 Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
+Soul Snuffers
 Soul-Guide Lantern
 Soulless One
 Spark Double
@@ -946,6 +953,7 @@ Spire Golem
 Spire of Industry
 Spit Flame
 Spot, Felis catus
+Sram, Senior Edificer
 Staff of the Storyteller
 Starfleet Communicator
 Starnheim Aspirant
@@ -954,6 +962,7 @@ Steady Progress
 Steel Hellkite
 Steel Leaf Champion
 Steel Overseer
+Steelbane Hydra
 Stilt-Man, Towering Terror
 Stonespeaker Crystal
 Stop Cold
@@ -1084,6 +1093,7 @@ Training Center
 Training Grounds
 Tranquil Landscape
 Tranquil Thicket
+Transcendent Envoy
 Transguild Courier
 Transwarp Hub
 Treasure Nabber

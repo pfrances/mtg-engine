@@ -1199,6 +1199,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Brazen Borrower": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Breaching Dragonstorm": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5459,6 +5469,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kami of Ancient Law": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kang Dynasty": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6769,6 +6789,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Moldervine Reclamation": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Molecule Man": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6787,6 +6817,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Mona Lisa, Science Geek": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Monologue Tax": {
@@ -8189,6 +8229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Remorseful Cleric": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Remote Isle": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9199,6 +9249,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Skinrender": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Skrelv's Hive": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9349,6 +9409,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Soul Snuffers": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Soul-Guide Lantern": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9479,6 +9549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sram, Senior Edificer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Staff of the Storyteller": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9550,6 +9630,16 @@
 		"vintage": "legal"
 	},
 	"Steel Overseer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Steelbane Hydra": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -10855,6 +10945,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Transcendent Envoy": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
