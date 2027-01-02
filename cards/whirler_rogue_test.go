@@ -45,12 +45,12 @@ func TestWhirlerRogueTapsTwoArtifactsSoThatACreatureCantBeBlocked(t *testing.T) 
 		t.Fatalf("ActivateAbility(0, Whirler Rogue) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Hill Giant").ID, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: bears}})
 

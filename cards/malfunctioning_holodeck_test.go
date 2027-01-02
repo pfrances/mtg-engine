@@ -64,7 +64,7 @@ func TestMalfunctioningHolodeckExilesNothingOnceItHasLeft(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Malfunctioning Holodeck) returned unexpected error: %v", err)
 	}
-	passRound(g) // the Holodeck resolves; its ability is put on the stack
+	passRound(t, g) // the Holodeck resolves; its ability is put on the stack
 
 	mustCastBeastWithinOnHolodeck(t, g)
 

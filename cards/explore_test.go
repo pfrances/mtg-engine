@@ -22,8 +22,8 @@ func TestExploreLetsYouPlayAnAdditionalLandThisTurnAndDrawsACard(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Explore) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	if got := len(g.Hand(0)); got != 5 {
 		t.Errorf("Hand(0) holds %d cards, want 5: four Forests and the card drawn", got)
@@ -32,7 +32,7 @@ func TestExploreLetsYouPlayAnAdditionalLandThisTurnAndDrawsACard(t *testing.T) {
 		t.Errorf("lands played this turn = %d, want 2", got)
 	}
 	for g.Turn() < 5 || g.Step() != model.StepPrecombatMain {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if got := landsPlayedThisTurn(g); got != 1 {
 		t.Errorf("lands played on the next turn of its controller = %d, want 1", got)
@@ -56,12 +56,12 @@ func TestExploreCastOnAnotherPlayersTurnGivesThatPlayerNoAdditionalLand(t *testi
 			{Card: "Forest", Owner: 1, EnteredUnder: 1},
 		},
 	})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(1, Explore) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 1)
+	mustPass(t, g, 0)
 	if len(g.Stack()) != 0 {
 		t.Fatal("Explore didn't resolve")
 	}

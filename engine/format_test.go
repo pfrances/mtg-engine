@@ -62,7 +62,7 @@ func TestRule704_6c_OnlyACommanderGameHasCommanderDamage(t *testing.T) {
 			g := mustNewGameFrom(t, cfg, decks)
 			engine.DealCommanderDamage(g, 1, commanderOf(g, 0), 21)
 
-			g.PassPriority()
+			mustPass(t, g, 0)
 
 			if got := g.HasLost(1); got != tc.wantLost {
 				t.Errorf("HasLost(1) with 21 combat damage from a commander in format %d = %t, want %t", tc.format, got, tc.wantLost)
@@ -84,7 +84,7 @@ func TestRule704_6c_ACommanderDamageIsIgnoredInAGameWithoutCommanders(t *testing
 	engine.PutCommanderInCommandZone(g, 0, legendary)
 	engine.DealCommanderDamage(g, 1, commanderOf(g, 0), 21)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if g.HasLost(1) {
 		t.Error("HasLost(1) with 21 combat damage from a commander in a game without commanders = true, want false")

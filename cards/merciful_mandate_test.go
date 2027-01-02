@@ -84,17 +84,17 @@ func TestMercifulMandateExilesTheStack(t *testing.T) {
 	if err := g.ActivateAbility(0, mother, 0, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(bears)}}}); err != nil {
 		t.Fatalf("ActivateAbility(0, Mother of Runes) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustTapAll(t, g, 1, "Mountain")
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Modes: []int{0}, Targets: [][]model.Target{{model.TargetObject(bears)}}}); err != nil {
 		t.Fatalf("CastSpell(1, Abrade) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustTapAll(t, g, 0, "Plains")
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Merciful Mandate) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() after Merciful Mandate = %v, want none", names(g, got))

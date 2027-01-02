@@ -223,7 +223,7 @@ func TestRule707_4_TheCopiedTriggeredAbilityTriggers(t *testing.T) {
 	before := g.Life(1)
 	engine.MarkDamage(g, bears, 2)
 	engine.PerformStateBasedActions(g)
-	passAll(g) // the ability goes on the stack as a player would receive priority
+	passAll(t, g) // the ability goes on the stack as a player would receive priority
 	mustResolveStack(t, g)
 
 	if got := before - g.Life(1); got != 1 {

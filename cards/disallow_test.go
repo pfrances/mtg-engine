@@ -41,7 +41,7 @@ func TestDisallowCountersASpellAnActivatedOrATriggeredAbility(t *testing.T) {
 				t.Helper()
 
 				mustCast(t, g, "Wall of Omens")
-				passRound(g)
+				passRound(t, g)
 			},
 			check: func(t *testing.T, g *engine.Game) {
 				t.Helper()

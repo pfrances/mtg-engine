@@ -139,7 +139,7 @@ func mustResolveWithoutPlayers(t *testing.T, chooser engine.Chooser, do func(ctx
 	}
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
 	for len(g.Stack()) > 0 {
-		passRound(g)
+		passRound(t, g)
 	}
 }
 

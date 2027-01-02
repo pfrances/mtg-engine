@@ -21,7 +21,7 @@ func mustAttackBoth(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustPassTo(t, g, g.Turn(), model.StepBeginningOfCombat)
-	passRound(g)
+	passRound(t, g)
 	creatures := g.Permanents(0)
 	attacks := []model.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 2}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {

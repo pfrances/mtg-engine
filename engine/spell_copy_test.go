@@ -20,7 +20,7 @@ func TestRule707_10_ACopyOfASpellHasTheChoicesMadeForItAndIsNotCast(t *testing.T
 	mustCastWith(t, g, 0, "Drain", engine.CastChoices{X: 3, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed, model.ColorRed)
 	drain := g.Stack()[0] // the Watcher's trigger is above it
 	mustCastWith(t, g, 0, "Copy It", engine.CastChoices{Targets: oneEach(model.TargetObject(drain))})
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got, want := g.Life(1), life-6; got != want {
@@ -40,7 +40,7 @@ func TestRule707_10_TheCopyIsItsMakersAndCeasesToExistOnceItLeavesTheStack(t *te
 	g := mustCopyGame(t, drainX(), copyIt(func(ctx model.Ctx, id model.ObjectID) { made = ctx.Object(id) }))
 
 	drain := mustCastWith(t, g, 0, "Drain", engine.CastChoices{X: 0, Targets: oneEach(model.TargetPlayer(1))})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Copy It", engine.CastChoices{Targets: oneEach(model.TargetObject(drain))})
 	mustResolveStack(t, g)
 
@@ -154,9 +154,9 @@ func TestRule800_4b_APlayerWhoHasLeftTheGameCopiesNoSpell(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 	drain := mustCastWith(t, g, 0, "Drain", engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Lose Then Copy", engine.CastChoices{Targets: oneEach(model.TargetObject(drain))})
-	passAll(g)
+	passAll(t, g)
 
 	if made != 0 {
 		t.Errorf("CopySpell by the player who left = %d, want 0", made)
@@ -195,7 +195,7 @@ func TestRule115_1_TheTargetsOfACopyBecomeItsTargets(t *testing.T) {
 	mustCastWith(t, g, 0, "Poke", engine.CastChoices{Targets: oneEach(model.TargetObject(target))})
 	spell := g.Stack()[0] // Shy's trigger is above it
 	mustCastWith(t, g, 0, "Copy It", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))})
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got, want := g.Life(0), life+2; got != want {
@@ -224,10 +224,10 @@ func TestRule400_7_ATargetOfACopyThatNoLongerExistsDoesNotBecomeItsTarget(t *tes
 
 			mustCastWith(t, g, 0, "Poke", engine.CastChoices{Targets: oneEach(model.TargetObject(recruit))})
 			spell := g.Stack()[0] // the Watcher's trigger is above it
-			passRound(g)
+			passRound(t, g)
 			mustCastWith(t, g, 0, "Remove", engine.CastChoices{Targets: oneEach(model.TargetObject(recruit))})
-			passRound(g) // the Watcher's trigger for Remove
-			passRound(g) // Remove
+			passRound(t, g) // the Watcher's trigger for Remove
+			passRound(t, g) // Remove
 			life := g.Life(0)
 			mustCastWith(t, g, 0, "Copy It", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))})
 			mustResolveStack(t, g)

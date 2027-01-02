@@ -20,7 +20,7 @@ func TestSeiferBalambRivalGivesDeathtouchToACreatureTwoCreaturesBlock(t *testing
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Seifer, Balamb Rival", "Grizzly Bears"}, []string{"Hill Giant", "Hill Giant", "Hill Giant"})
-	passRound(g) // Seifer's goad has resolved, as its controller attacks a player
+	passRound(t, g) // Seifer's goad has resolved, as its controller attacks a player
 	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]},
 		model.Block{Blocker: blockers[1], Attacker: attackers[1]}, model.Block{Blocker: blockers[2], Attacker: attackers[1]})
 	mustResolveStack(t, g)

@@ -83,8 +83,7 @@ func (a *agent) refused(n *int, err error) {
 func (a *agent) act(g table, q engine.Question) bool {
 	switch q.Kind {
 	case engine.QuestionKindPriority:
-		a.actOrPass(g, q.Player)
-		return true
+		return a.actOrPass(g, q.Player)
 	case engine.QuestionKindAttackers:
 		return a.declareAttackers(g, q.Player)
 	case engine.QuestionKindBlockers:
@@ -94,16 +93,18 @@ func (a *agent) act(g table, q engine.Question) bool {
 	return false
 }
 
-// actOrPass has the player, who has priority, act as likely as the policy says, or else pass.
-func (a *agent) actOrPass(g table, p model.PlayerID) {
+// actOrPass has the player, who has priority, act as likely as the policy says, or else pass. It reports whether the game can go on from there: a refused act can leave
+// its irreversible mana abilities activated (734.1), which can end the game or have the player leave it (104.3b), and the game then refuses their pass, having moved on.
+func (a *agent) actOrPass(g table, p model.PlayerID) bool {
 	v := g.ViewOf(p)
 	if a.step != v.Step() {
 		a.step, a.failed = v.Step(), map[playable]bool{}
 	}
 	if a.rng.IntN(100) < a.eagerness(v, p) && a.playOrCastOrActivate(g, p) {
-		return
+		return true
 	}
-	g.PassPriority()
+	err := g.PassPriority(p)
+	return err == nil || errors.Is(err, engine.ErrGameOver) || errors.Is(err, engine.ErrLeftGame)
 }
 
 // declareAttackers declares attacks with most creatures the player controls that can attack and have power, and with each creature that must attack, as [engine.PlayerView.MustAttack] says.

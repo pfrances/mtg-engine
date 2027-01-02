@@ -141,7 +141,7 @@ func mustCastFromCommandZone(t *testing.T, g *engine.Game, name string, mana ...
 	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, name), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(%d, %s) with %v returned unexpected error: %v", pairedPlayer, name, mana, err)
 	}
-	passAll(g)
+	passAll(t, g)
 	permanents := g.Permanents(pairedPlayer)
 	return permanents[len(permanents)-1]
 }
@@ -176,7 +176,7 @@ func TestRule702_124d_TheTaxOfEachCommanderOfAPairIsItsOwn(t *testing.T) {
 	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(%d, Rograkh) the second time with {C}{C} returned unexpected error: %v", pairedPlayer, err)
 	}
-	passAll(g)
+	passAll(t, g)
 	mustReturnToCommandZone(t, g, g.Permanents(pairedPlayer)[0], rograkh)
 
 	// Ishai, cast once, costs {2}{W}{U} and {2} more, whatever Rograkh was cast.
@@ -215,7 +215,7 @@ func TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately(t
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, rograkh), 10)
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, ishai), 20)
 
-			g.PassPriority()
+			mustPass(t, g, 0)
 
 			if g.HasLost(opponentOfThePair) {
 				t.Fatalf("HasLost(%d) with 10 combat damage from one of two commanders and 20 from the other = true, want false", opponentOfThePair)
@@ -227,7 +227,7 @@ func TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately(t
 			}
 
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, tc.hit), tc.hitDamage)
-			g.PassPriority()
+			mustPass(t, g, 1)
 
 			if got := g.CommanderDamage(opponentOfThePair, cardNamed(t, g, tc.hit)); got != tc.wantDamage {
 				t.Errorf("CommanderDamage(%d, %s) = %d, want %d", opponentOfThePair, tc.hit, got, tc.wantDamage)
@@ -341,7 +341,7 @@ func TestRule702_124j_PartnerWithSearchesTheLibraryForTheOtherCardWhenItEnters(t
 	handBefore := len(g.Hand(pairedPlayer))
 
 	mustCastFromCommandZone(t, g, sylvia, model.ColorWhite, model.ColorColorless, model.ColorColorless)
-	passAll(g) // the triggered ability resolves
+	passAll(t, g) // the triggered ability resolves
 
 	hand := names(g, g.Hand(pairedPlayer))
 	if len(hand) != handBefore+1 || hand[len(hand)-1] != khorvath {

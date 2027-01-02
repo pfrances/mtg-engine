@@ -132,7 +132,7 @@ func mustPassToPlayer(t *testing.T, g *engine.Game, p model.PlayerID) {
 		if who, ok := engine.PriorityPlayer(g); ok && who == p {
 			return
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	t.Fatalf("player %d never got priority", p)
 }
@@ -155,10 +155,12 @@ func formatCost(c model.Cost) string {
 }
 
 // endStep has players pass until the step is over, so that the priority rounds of mustPassUntil begin with the active player again.
-func endStep(g *engine.Game) {
+func endStep(t *testing.T, g *engine.Game) {
+	t.Helper()
+
 	turn, step := g.Turn(), g.Step()
 	for g.Turn() == turn && g.Step() == step {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 }
 
@@ -336,7 +338,7 @@ func TestRule118_9_AnAlternativeCostOfXLifeIsPaid(t *testing.T) {
 			if got := g.Life(0); got != 38 {
 				t.Errorf("life after casting %s for X life with X 2 = %d, want 38", name, got)
 			}
-			passAll(g)
+			passAll(t, g)
 			if got := g.Life(1); got != 40-spellsX { // Exsanguinate has each opponent lose X life
 				t.Errorf("Life(1) once %s resolves = %d, want %d", name, got, 40-spellsX)
 			}
@@ -439,7 +441,7 @@ func TestRule611_2a_PermissionFromAResolutionUntilTheEndOfYourNextTurn(t *testin
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
 	wantOffers(t, g, "Grizzly Bears") // a creature, on another player's turn
-	endStep(g)
+	endStep(t, g)
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: spellcast.Way{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
 	mustPassUntil(t, g, 6, model.StepUpkeep)
@@ -463,7 +465,7 @@ func TestRule611_2a_UntilTheEndOfYourNextTurnIsTheTurnOfWhoseEffectItIs(t *testi
 		mustPassToPlayer(t, g, 1)
 		wantOffersOf(t, g, 1, "Swords to Plowshares", swords)
 	}
-	endStep(g)
+	endStep(t, g)
 	mustPassUntil(t, g, 7, model.StepUpkeep)
 	mustPassToPlayer(t, g, 1)
 	wantOffersOf(t, g, 1, "Swords to Plowshares") // over at the end of player 1's next turn
@@ -823,13 +825,13 @@ func TestRule601_3_ProhibitionsForAWhile(t *testing.T) {
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // during player 1's turn
-	endStep(g)
+	endStep(t, g)
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	mustCastID(t, g, 2, engine.PutInHand(g, 2, "Silence")[0], engine.CastChoices{}, W)
 	mustResolveStack(t, g)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // player 2 cast Silence
-	endStep(g)
+	endStep(t, g)
 	mustPassUntil(t, g, 4, model.StepUpkeep)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, W)})

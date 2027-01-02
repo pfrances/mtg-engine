@@ -56,7 +56,7 @@ func TestRule800_4a_TheStepEndsWhenThePlayerLeftToPassConcedes(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if p, ok := engine.PriorityPlayer(g); !ok || p != 3 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 3, true", p, ok)
@@ -79,7 +79,7 @@ func TestRule800_4a_TheSpellResolvesWhenThePlayerLeftToPassConcedes(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	mustConcede(t, g, 3)
@@ -101,7 +101,7 @@ func TestRule800_4a_WhatComesBeforeAPriorityHappensBeforeTheSpellResolves(t *tes
 	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 2)
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	mustConcede(t, g, 3)
@@ -173,7 +173,7 @@ func TestConcedeIsRefusedWhileTheGameWaitsForAChoice(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
-	g.PassPriority() // the Cutthroats' abilities wait to be ordered
+	mustPass(t, g, 0) // the Cutthroats' abilities wait to be ordered
 
 	if _, ok := engine.Waiting(g); !ok {
 		t.Fatalf("Waiting() = _, false, want the order of the triggered abilities")
@@ -242,7 +242,7 @@ func TestRule104_1_NothingHappensOnceTheLastOpponentConcedes(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 1, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}}})
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	mustConcede(t, g, 1)
 

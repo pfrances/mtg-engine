@@ -166,8 +166,8 @@ func TestRule122_6_SludgeMonsterPutsASlimeCounterOnTheCreatureItTargets(t *testi
 	angel := engine.PutOntoBattlefield(g, 1, "Serra Angel")
 	mustCastWith(t, g, 0, "Sludge Monster", engine.CastChoices{},
 		model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless, model.ColorColorless)
-	passAll(g) // Sludge Monster resolves, and its ability triggers
-	passAll(g) // the ability resolves
+	passAll(t, g) // Sludge Monster resolves, and its ability triggers
+	passAll(t, g) // the ability resolves
 
 	if got := g.Counters(angel, model.CounterKindSlime); got != 1 {
 		t.Fatalf("Counters(Serra Angel, slime) = %d, want 1", got)
@@ -244,7 +244,7 @@ func TestRule613_1f_TwoPermanentsOfTheSameCardEachHaveTheManaAbilityTheirOwnEffe
 	if got, other := g.ManaInPool(0, model.ColorGreen), g.ManaInPool(0, model.ColorRed); got != 1 || other != 0 {
 		t.Errorf("green, red mana in player 0's pool after tapping the first Pia Nalaar = %d, %d, want 1, 0", got, other)
 	}
-	g.PassPriority() // player 0 passes priority to player 1
+	mustPass(t, g, 0) // player 0 passes priority to player 1
 	if err := g.TapForMana(1, second, engine.ManaChoice{Ability: given, Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(1, the second Pia Nalaar, the ability of any color it was given) returned unexpected error: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestRule613_1f_TwoPermanentsOfTheSameCardEachHaveTheManaAbilityTheirOwnEffe
 	if got := g.ManaInPool(0, model.ColorGreen); got != 1 {
 		t.Errorf("green mana in player 0's pool after tapping the second Pia Nalaar too = %d, want 1", got)
 	}
-	g.PassPriority() // player 1 passes priority to player 2
+	mustPass(t, g, 1) // player 1 passes priority to player 2
 	if err := g.TapForMana(2, third, engine.ManaChoice{Ability: given}); !errors.Is(err, engine.ErrNoManaAbility) {
 		t.Errorf("TapForMana(2, the third Pia Nalaar, a fourth ability) error = %v, want %v: nothing gave it one", err, engine.ErrNoManaAbility)
 	}

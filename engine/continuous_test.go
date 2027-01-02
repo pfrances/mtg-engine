@@ -28,7 +28,7 @@ func TestRule613_4c_EffectModifiesTargetsPowerAndToughness(t *testing.T) {
 	other := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastTestSpell(t, g, targetGetsMinusOne(1), giant)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
 		t.Errorf("Power, Toughness of the targeted Hill Giant = %v, want %v", got, want)
@@ -52,7 +52,7 @@ func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
 			ctx.Damage(ctx.Source(), 3, model.RecipientObject(target))
 		}
 	}), bears)
-	passAll(g)
+	passAll(t, g)
 
 	mustPassUntil(t, g, 1, model.StepEnd)
 	if got, want := [2]int{g.Power(bears), g.Toughness(bears)}, [2]int{4, 4}; got != want {
@@ -80,7 +80,7 @@ func TestRule704_5f_EffectReducingToughnessToZeroKillsCreature(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastTestSpell(t, g, targetGetsMinusOne(2), bears)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
@@ -97,7 +97,7 @@ func TestRule613_4c_CountersAndEffectsAddUp(t *testing.T) {
 	engine.PutCounters(g, giant, model.CounterKindPlusOnePlusOne, 2)
 	mustCastTestSpell(t, g, targetGetsMinusOne(4), giant)
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 1, giant) {
 		t.Fatalf("Permanents(1) = %q, want Hill Giant, at 1/1", permanentNames(g, 1))
@@ -118,7 +118,7 @@ func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.
 	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
 		getsUntilEndOfTurn(ctx, -1, -1, ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
 	}))
-	passAll(g)
+	passAll(t, g)
 
 	later := engine.PutOntoBattlefield(g, 2, "Hill Giant")
 	engine.ExilePermanent(g, flickered)
@@ -151,7 +151,7 @@ func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.
 		getsUntilEndOfTurn(ctx, -1, -1, targets...)
 		ctx.Destroy(targets...)
 	}), giant)
-	passAll(g)
+	passAll(t, g)
 
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
@@ -168,11 +168,11 @@ func TestCloneKeepsContinuousEffectsOfItsOwn(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastTestSpell(t, g, targetGetsMinusOne(1), giant)
-	passAll(g)
+	passAll(t, g)
 	clone := g.Clone()
 
 	mustCastTestSpell(t, clone, targetGetsMinusOne(1), giant)
-	passAll(clone)
+	passAll(t, clone)
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
 		t.Errorf("Power, Toughness of Hill Giant in the original, once the clone gave it -1/-1 = %v, want %v", got, want)
 	}
@@ -201,7 +201,7 @@ func TestRule608_2h_TargetGetsMinusOneForEachPoisonCounterItsControllerHas(t *te
 		}
 	}), giant)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{1, 1}; got != want {
 		t.Errorf("Power, Toughness of Hill Giant, its controller having 2 poison counters = %v, want %v", got, want)

@@ -28,8 +28,8 @@ func TestALanderTokenPutsOneBasicLandOntoTheBattlefield(t *testing.T) {
 	if err := g.ActivateAbility(0, lander, 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, %s, 0) returned unexpected error: %v", mustObject(t, g, lander).Name, err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	if got, want := names(g, g.Library(0)), []string{"Swamp"}; !slices.Equal(got, want) {
 		t.Errorf("Library(0) = %q, want %q", got, want)

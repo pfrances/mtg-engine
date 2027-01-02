@@ -155,7 +155,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutOntoBattlefield(g, 0, "Metastatic Evangel") // its trigger reads the creature entering as it enters (603.10)
 		card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
 		mustCastID(t, g, 0, card, engine.CastChoices{Way: spellcast.Way{Form: model.FormPrototyped}}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
-		passAll(g)
+		passAll(t, g)
 		permanent := lastIn(g.Permanents(0))
 		wantPT(t, g, permanent, 3, 3) // 719.3b
 	})

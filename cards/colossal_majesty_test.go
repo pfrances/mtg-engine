@@ -21,7 +21,7 @@ func TestColossalMajestyDrawsInYourUpkeepWithACreatureWithPower4OrGreater(t *tes
 		s := mainPhase(nil, c.permanents...)
 		s.Step = model.StepUpkeep
 		g := mustGameAt(t, s)
-		g.PassPriority()
+		mustPass(t, g, 0)
 		mustResolveStack(t, g)
 
 		if got := handSize(g); got != c.want {

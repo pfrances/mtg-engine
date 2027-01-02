@@ -54,7 +54,7 @@ func TestRule725_2b_AnAbilityEndingTheCombatPhaseCeasesToExist(t *testing.T) {
 	if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Ender"), 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Ender) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if s, stack, exiled := g.Step(), g.Stack(), g.Exile(); s != model.StepPostcombatMain || len(stack) != 0 || len(exiled) != 0 {
 		t.Errorf("step = %v with %d on the stack and %d in exile, want PostcombatMain with neither", s, len(stack), len(exiled))
@@ -170,6 +170,6 @@ func mustEndCombatWith(t *testing.T, effect func(model.Ctx)) *engine.Game {
 	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, spell), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Test Combat Ender) returned unexpected error: %v", err)
 	}
-	passRound(g) // the spell alone resolves: what it has waiting stays where it is
+	passRound(t, g) // the spell alone resolves: what it has waiting stays where it is
 	return g
 }

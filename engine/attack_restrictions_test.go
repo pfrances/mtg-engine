@@ -45,7 +45,7 @@ func TestRule702_3b_ACreatureThatLostDefenderCanAttack(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, s)
 	wall := model.ObjectID(1)
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(wall)}}}, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	mustReachDeclareAttackers(t, g)
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: wall, Defender: 1})
@@ -72,9 +72,9 @@ func TestRule508_1c_ACreatureCanBeKeptFromAttackingSomePlaneswalkersAlone(t *tes
 		walkers[i].Counters = model.Counters{}.With(model.CounterKindLoyalty, 4)
 	}
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, jace)}, startAt(model.StepPrecombatMain, append([]engine.Permanent{{Card: "Grizzly Bears"}}, walkers...)...))
-	passAll(g) // precombat main
-	passAll(g) // the trigger
-	passAll(g) // beginning of combat
+	passAll(t, g) // precombat main
+	passAll(t, g) // the trigger
+	passAll(t, g) // beginning of combat
 
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1, Planeswalker: 2}}); !errors.Is(err, engine.ErrCantAttack) {
 		t.Errorf("DeclareAttackers at Jace error = %v, want %v", err, engine.ErrCantAttack)

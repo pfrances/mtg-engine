@@ -30,9 +30,9 @@ func mustManaLeakOnBearsIn(t *testing.T, g *engine.Game, lands ...string) []mode
 		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	bears := g.Stack()[0]
-	g.PassPriority() // player 1 receives priority
+	mustPass(t, g, 0) // player 1 receives priority
 	mustCastWith(t, g, 1, "Mana Leak", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorColorless)
-	passAll(g) // Mana Leak resolves
+	passAll(t, g) // Mana Leak resolves
 	return ids
 }
 
@@ -97,7 +97,7 @@ func TestRule117_1d_ManaLeaksCostIsPaidWithManaAbilitiesAsItResolves(t *testing.
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q", got, want)
 	}
-	passAll(g) // Grizzly Bears resolves
+	passAll(t, g) // Grizzly Bears resolves
 	if !slices.Contains(permanentNames(g, 0), "Grizzly Bears") {
 		t.Errorf("Permanents(0) = %q, want Grizzly Bears", permanentNames(g, 0))
 	}
@@ -143,7 +143,7 @@ func TestRule605_3a_ManaLeaksCostIsPaidWithAManaAbilityThatDealsDamage(t *testin
 	if got, want := g.Life(0), g.Life(2)-2; got != want { // player 2 is at the starting life total
 		t.Errorf("Life(0) = %d, want %d: Ancient Tomb deals 2 damage", got, want)
 	}
-	passAll(g) // Grizzly Bears resolves
+	passAll(t, g) // Grizzly Bears resolves
 	if !slices.Contains(permanentNames(g, 0), "Grizzly Bears") {
 		t.Errorf("Permanents(0) = %q, want Grizzly Bears", permanentNames(g, 0))
 	}

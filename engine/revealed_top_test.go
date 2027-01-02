@@ -87,7 +87,7 @@ func TestRule701_20d_ARevealedCardPutBackOnTopIsANewObject(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: reversing, Catalog: mustCatalog(t, twice)}, s)
 	top := topCard(g)
 	mustCastWith(t, g, 0, "Test Reorder Twice", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	wantNewTopCard(t, g, top, "Grizzly Bears")
 }
@@ -114,7 +114,7 @@ func TestRule701_20d_ARevealedCardADiscardArrangedOnTopIsANewObjectOnceShuffled(
 	s.Players[0].Hand = []string{"Forest", "Grizzly Bears"}
 	g := mustStartAt(t, engine.Config{Chooser: reversing, Seed: 2, Catalog: mustCatalog(t, discarder)}, s)
 	mustCastWith(t, g, 0, "Test Discard and Shuffle", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	top, _ := g.Object(topCard(g))
 	if top.Name != arranged.Name {
@@ -142,7 +142,7 @@ func TestRule401_6_ACardRevealedAsAnActEndsIsFollowed(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, caster)}, s)
 	under := g.Library(0)[0]
 	mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	wantNewTopCard(t, g, under, "Forest")
 }

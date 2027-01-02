@@ -27,7 +27,7 @@ func TestScourglassDestroysAllButArtifactsAndLandsOnlyDuringYourUpkeep(t *testin
 		t.Errorf("ActivateAbility() in your main phase = %v, want %v", err, engine.ErrCantActivateNow)
 	}
 	mustPassTo(t, g, 4, model.StepUpkeep)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if err := activate(); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility() in the opponent's upkeep = %v, want %v", err, engine.ErrCantActivateNow)
 	}

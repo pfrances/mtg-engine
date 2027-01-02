@@ -31,7 +31,7 @@ func TestRule701_3a_AnAuraIsAttachedToAnotherObjectItCanEnchant(t *testing.T) {
 	aura := engine.PutOntoBattlefield(g, 1, "Control Magic")
 	mustAttach(t, g, aura, bears)
 	castActOfTreason(t, g, 0, giant)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, giant) {
 		t.Fatalf("Permanents(0) = %q, want Hill Giant under player 0 after Act of Treason", permanentNames(g, 0))
 	}
@@ -57,7 +57,7 @@ func TestRule701_3b_AnAuraDoesntMoveToWhatItCantEnchantNorToWhatItEnchants(t *te
 	aura := engine.PutOntoBattlefield(g, 1, "Control Magic")
 	mustAttach(t, g, aura, bears)
 	castActOfTreason(t, g, 0, bears)
-	passAll(g)
+	passAll(t, g)
 
 	for _, to := range []model.ObjectID{island, bears} {
 		if engine.Attach(g, aura, to) {
@@ -424,7 +424,7 @@ func TestRule603_10a_AnAuraSeesWhatItEnchantedLeave(t *testing.T) {
 	mustResolveStack(t, g)
 	life := g.Life(0)
 	engine.ExilePermanent(g, bears)
-	g.PassPriority() // the triggered ability is put on the stack before player 1 receives priority
+	mustPass(t, g, 0) // the triggered ability is put on the stack before player 1 receives priority
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Last Rites"}) {
 		t.Fatalf("Stack() = %v, want the ability of Last Rites", got)
 	}

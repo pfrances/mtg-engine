@@ -23,7 +23,7 @@ func TestLieutenantSuluExploresWhenHeBecomesTapped(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: sulu, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Lieutenant Sulu) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 	mustResolveStack(t, g)
 
 	if got := names(g, g.Hand(0)); !slices.Equal(got, []string{"Island"}) {
@@ -49,7 +49,7 @@ func TestLieutenantSulusControllerPutsTheCounter(t *testing.T) {
 	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: sulu, Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, Lieutenant Sulu) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 	mustResolveStack(t, g)
 
 	if got := mustObject(t, g, sulu).Counters.Of(model.CounterKindPlusOnePlusOne); got != 2 {
@@ -118,7 +118,7 @@ func TestLieutenantSuluMakesTheTargetCreatureUnblockableThisTurn(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: attackingGiant, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if err := g.DeclareBlockers(1, []model.Block{{Blocker: giant, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Hill Giant blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
@@ -130,7 +130,7 @@ func TestLieutenantSuluMakesTheTargetCreatureUnblockableThisTurn(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) on the next turn returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if err := g.DeclareBlockers(1, []model.Block{{Blocker: giant, Attacker: bears}}); err != nil {
 		t.Errorf("DeclareBlockers(1, Hill Giant blocking Grizzly Bears) on the next turn error = %v, want none", err)

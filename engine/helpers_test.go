@@ -266,10 +266,24 @@ func oneEach(targets ...model.Target) [][]model.Target {
 	return each
 }
 
+// mustLoseAsTheyPass puts player p, who has priority, at 0 life and has them pass, so that they lose before the next player receives priority (704.3, 704.5a).
+// Where [mustLose] only performs the state-based actions, the game goes on from there.
+func mustLoseAsTheyPass(t *testing.T, g *engine.Game, p model.PlayerID) {
+	t.Helper()
+
+	engine.SetLife(g, p, 0)
+	mustPass(t, g, p)
+	if !g.HasLost(p) {
+		t.Fatalf("HasLost(%d) at 0 life = false, want true", p)
+	}
+}
+
 // passAll has every player pass priority once, in turn order.
-func passAll(g *engine.Game) {
+func passAll(tb testing.TB, g *engine.Game) {
+	tb.Helper()
+
 	for range g.PlayerCount() {
-		g.PassPriority()
+		mustPass(tb, g, waitedOn(g))
 	}
 }
 
@@ -300,10 +314,12 @@ func newStockedGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 }
 
 // passRound has every player still in the game pass priority once, which ends the current step.
-func passRound(g *engine.Game) {
+func passRound(tb testing.TB, g *engine.Game) {
+	tb.Helper()
+
 	for p := range model.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
-			g.PassPriority()
+			mustPass(tb, g, waitedOn(g))
 		}
 	}
 }
@@ -320,8 +336,8 @@ func mustNewGameInMainPhaseWith(t *testing.T, chooser engine.Chooser) *engine.Ga
 	t.Helper()
 
 	g := newStockedGameWith(t, chooser)
-	passAll(g) // upkeep
-	passAll(g) // draw
+	passAll(t, g) // upkeep
+	passAll(t, g) // draw
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Fatalf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
@@ -384,7 +400,7 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 			}
 			continue
 		}
-		passRound(g)
+		mustPass(t, g, waitedOn(g))
 	}
 }
 
@@ -433,8 +449,8 @@ func inHand(t *testing.T, g *engine.Game, p model.PlayerID, name string) model.O
 func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	passAll(g) // precombat main
-	passAll(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if got := g.Step(); got != model.StepDeclareAttackers {
 		t.Fatalf("Step() = %v, want %v", got, model.StepDeclareAttackers)
 	}
@@ -582,7 +598,7 @@ func resolveStack(t *testing.T, g *engine.Game) {
 		if len(g.Stack()) == 0 {
 			return
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 	t.Fatalf("Stack() = %v, want it resolved", g.Stack())
 }
@@ -647,7 +663,7 @@ func attackedByBears(t *testing.T) *engine.Game {
 	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: first, Defender: 1}, model.Attack{Attacker: second, Defender: 2})
-	passAll(g)
+	passAll(t, g)
 	return g
 }
 
@@ -663,7 +679,7 @@ func mustOpenDoor(t *testing.T, g *engine.Game, target model.PlayerID) {
 	if err := g.ActivateAbility(0, door, 1, engine.CastChoices{Targets: oneEach(model.TargetPlayer(target))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Door to Nothingness) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 }
 
 // proliferatingEverything chooses every permanent and player a proliferate offers (701.34a).
@@ -695,6 +711,15 @@ func copyIt(after func(ctx model.Ctx, made model.ObjectID)) *model.OracleCard {
 	return instant("Copy It", model.On(model.TargetSpell(model.ObjectFilter{}), func(ctx model.Ctx, spells []model.ObjectID) {
 		after(ctx, ctx.CopySpell(spells[0]))
 	}))
+}
+
+// mustPass has player p, who has priority, pass it (117.3d).
+func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
+	tb.Helper()
+
+	if err := g.PassPriority(p); err != nil {
+		tb.Fatalf("PassPriority(%d) on turn %d, %v returned unexpected error: %v", p, g.Turn(), g.Step(), err)
+	}
 }
 
 // waitedOn returns the player the game waits on, 0 once it is over.

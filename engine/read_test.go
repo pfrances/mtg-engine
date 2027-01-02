@@ -385,7 +385,7 @@ func TestObjectReadsTheSourceTargetsAndCausesOfAbilitiesOnTheStack(t *testing.T)
 		t.Errorf("Object(Drana's ability) source %d, targets %v, modes %v, causes %v, want Drana (%d), the Birds, none", activated.Source, activated.Targets, activated.Modes, activated.Causes, drana)
 	}
 
-	passAll(g) // the ability resolves, the Birds die, and the Cutthroat's ability is put on the stack
+	passAll(t, g) // the ability resolves, the Birds die, and the Cutthroat's ability is put on the stack
 
 	triggered := mustObject(t, g, lastIn(g.Stack()))
 	if triggered.Source != cutthroat || triggered.Targets != nil || len(triggered.Causes) != 1 {
@@ -657,7 +657,7 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 	if got := g.BlockOptions(1); len(got) != 0 {
 		t.Errorf("BlockOptions(1) in the declare attackers step = %+v, want none: blockers are declared in the next step", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if p, ok := engine.DeclaringPlayer(g); !ok || p != 1 || g.Step() != model.StepDeclareBlockers {
 		t.Fatalf("DeclaringPlayer() = %d, %t in step %v, want player 1 declaring blockers", p, ok, g.Step())
 	}
@@ -684,8 +684,8 @@ func TestRule509_1b_BlockOptionsListNoBlockOfACreatureTooFewCanBlock(t *testing.
 			t.Parallel()
 
 			g := newStockedGameFrom(t, engine.Config{Catalog: mustCatalog(t, boggartBrute())})
-			passAll(g) // upkeep
-			passAll(g) // draw
+			passAll(t, g) // upkeep
+			passAll(t, g) // draw
 			brute, attacker := engine.PutOntoBattlefield(g, 0, "Boggart Brute"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			var blockers []model.ObjectID
 			for range tc.blockers {
@@ -693,7 +693,7 @@ func TestRule509_1b_BlockOptionsListNoBlockOfACreatureTooFewCanBlock(t *testing.
 			}
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1}, model.Attack{Attacker: brute, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			var want []model.Block
 			for _, b := range blockers {
@@ -784,7 +784,7 @@ func TestStackListsTheTopObjectLast(t *testing.T) {
 	if got, want := g.Stack(), []model.ObjectID{dragonfire, act}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want Scorching Dragonfire, then Heartless Act", names(g, got))
 	}
-	passAll(g)
+	passAll(t, g)
 	if got, want := g.Stack(), []model.ObjectID{dragonfire}; !slices.Equal(got, want) {
 		t.Errorf("Stack() once a spell resolved = %q, want Scorching Dragonfire alone", names(g, got))
 	}

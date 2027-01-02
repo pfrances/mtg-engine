@@ -439,7 +439,7 @@ func TestRule701_27g_TwoDelayedTriggeredAbilitiesTransformAPermanentOnce(t *test
 	}
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 2, model.StepUpkeep)
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Stack()); got != 2 {
 		t.Fatalf("len(Stack()) = %d, want the two delayed triggered abilities", got)
 	}

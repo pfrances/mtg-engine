@@ -125,7 +125,7 @@ func TestRule110_2a_ARevealLandsControllerRevealsFromTheirOwnHand(t *testing.T) 
 			plains := inHand(t, g, 0, "Plains")
 
 			mustCastWithManaInPool(t, g, 0, "Seize Lands")
-			passAll(g)
+			passAll(t, g)
 
 			if len(asked) != 1 || asked[0].Player != 0 || !slices.Equal(optionObjects(asked[0]), []model.ObjectID{plains}) {
 				t.Fatalf("choices to reveal = %+v, want one of player 0, of their Plains", asked)
@@ -161,7 +161,7 @@ func TestRule614_1c_ARevealLandLeavingTheBattlefieldAsksNothing(t *testing.T) {
 	})
 
 	mustCastWithManaInPool(t, g, 0, "Destroy Lands")
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Port Town") {
 		t.Fatalf("Graveyard(0) = %q, want Port Town destroyed", got)

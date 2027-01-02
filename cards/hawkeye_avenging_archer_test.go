@@ -78,7 +78,7 @@ func TestHawkeyeDrawsNothingForACreatureItDidntDamageThisTurn(t *testing.T) {
 
 		mustActivateAndResolve(t, g, hawkeye, 1, model.TargetObject(giant))
 		mustPassTo(t, g, 4, model.StepUpkeep)
-		g.PassPriority()
+		mustPass(t, g, 1)
 		mustCast(t, g, "Lightning Bolt", model.TargetObject(giant))
 		mustResolveStack(t, g)
 

@@ -33,8 +33,8 @@ func newBenchBoard(b *testing.B) *engine.Game {
 			engine.PutOntoBattlefield(g, p, name)
 		}
 	}
-	passAll(g) // upkeep
-	passAll(g) // draw
+	passAll(b, g) // upkeep
+	passAll(b, g) // draw
 	if got := g.Step(); got != model.StepPrecombatMain {
 		b.Fatalf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
@@ -64,13 +64,13 @@ func BenchmarkCharacteristicsWithEffects(b *testing.B) {
 	g := newBenchBoard(b)
 	mustCastWith(b, g, 0, "Toxic Deluge", engine.CastChoices{X: 1}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 { // the spell, then the triggers of Zulaport Cutthroat
-		passAll(g)
+		passAll(b, g)
 	}
 	engine.GivePoisonCounters(g, 2, 1)
 	engine.GivePoisonCounters(g, 3, 2)
 	mustCastWith(b, g, 0, "Phyresis Outbreak", engine.CastChoices{}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 {
-		passAll(g)
+		passAll(b, g)
 	}
 	var permanents []model.ObjectID
 	for p := range model.PlayerID(g.PlayerCount()) {
@@ -363,10 +363,10 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 			for _, name := range test.blockers {
 				blocking = append(blocking, engine.PutOntoBattlefield(g, 1, name))
 			}
-			passAll(g) // upkeep
-			passAll(g) // draw
-			passAll(g) // precombat main
-			passAll(g) // beginning of combat
+			passAll(b, g) // upkeep
+			passAll(b, g) // draw
+			passAll(b, g) // precombat main
+			passAll(b, g) // beginning of combat
 			if got := g.Step(); got != model.StepDeclareAttackers {
 				b.Fatalf("Step() = %v, want %v", got, model.StepDeclareAttackers)
 			}
@@ -379,7 +379,7 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 				if err := c.DeclareAttackers(0, attacks); err != nil {
 					return err
 				}
-				passAll(c)
+				passAll(b, c)
 				return c.DeclareBlockers(1, blocks)
 			}
 			if err := declare(); err != nil {
@@ -456,11 +456,11 @@ func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 				b.Fatalf("DeclareBlockers(%d, nil) returned unexpected error: %v", p, err)
 			}
 		} else {
-			passRound(g)
+			passRound(b, g)
 		}
 	}
 	for p, ok := engine.PriorityPlayer(g); ok && p != 0; p, ok = engine.PriorityPlayer(g) {
-		g.PassPriority() // the players before player 0 in turn order pass priority
+		mustPass(b, g, waitedOn(g)) // the players before player 0 in turn order pass priority
 	}
 	benchActions(b, g)
 }

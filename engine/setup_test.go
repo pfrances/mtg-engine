@@ -109,7 +109,7 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	}
 	engine.ReturnFromExile(g, g.Exile()[0])
 	engine.ReturnToHand(g, g.Graveyard(0)[0])
-	passAll(g)
+	passAll(t, g)
 	if got := clone.Fingerprint(); got != want {
 		t.Errorf("clone became\n%s, want it as it was:\n%s", got, want)
 	}

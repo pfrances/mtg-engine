@@ -16,7 +16,7 @@ func TestRule302_1_CreatureSpellResolvesOntoTheBattlefield(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorBlue)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := permanentNames(g, 0), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) names = %v, want %v", got, want)
@@ -65,7 +65,7 @@ func TestRule302_6_SummoningSickCreatureCantTapForMana(t *testing.T) {
 
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 	for range 3 { // players 1, 2 and 3 pass, so player 0 has priority
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if err := g.TapForMana(0, elves, engine.ManaChoice{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("TapForMana(0, Llanowar Elves) on player 1's turn error = %v, want %v", err, engine.ErrSummoningSick)
@@ -98,7 +98,7 @@ func mustCastCreature(t *testing.T, g *engine.Game, name string) model.ObjectID 
 
 	p := g.ActivePlayer()
 	mustCastWithManaInPool(t, g, p, name, model.ColorGreen, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 	permanents := g.Permanents(p)
 	if len(permanents) == 0 || g.Name(permanents[len(permanents)-1]) != name {
 		t.Fatalf("Permanents(%d) after %s resolved = %q, want %s last", p, name, names(g, permanents), name)

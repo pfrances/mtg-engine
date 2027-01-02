@@ -65,8 +65,8 @@ func mustFlashInTuvok(t *testing.T, chooser engine.Chooser, step model.Step) *en
 		}
 		mustPassTo(t, g, g.Turn(), step)
 	}
-	g.PassPriority() // player 1
-	g.PassPriority() // player 2
+	mustPass(t, g, 1) // player 1
+	mustPass(t, g, 2) // player 2
 	mustCastFromHandAndResolve(t, g)
 	mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)
 	return g

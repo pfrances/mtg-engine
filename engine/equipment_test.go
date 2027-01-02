@@ -29,7 +29,7 @@ func mustEquip(t *testing.T, g *engine.Game, equipment, creature model.ObjectID,
 	if err := equip(g, equipment, creature, mana...); err != nil {
 		t.Fatalf("ActivateAbility(0, %s, equip %s) returned unexpected error: %v", g.Name(equipment), g.Name(creature), err)
 	}
-	passAll(g)
+	passAll(t, g)
 }
 
 // mustCastBears has player 0 cast Grizzly Bears and the spell resolve, and returns the creature, which came under their control this turn.
@@ -88,8 +88,8 @@ func TestRule702_6a_EquipIsActivatedOnlyAsASorcery(t *testing.T) {
 	if err := equip(g, gear, other); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Lightning Greaves) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
-	passAll(g) // the ability resolves
-	passAll(g) // the main phase ends
+	passAll(t, g) // the ability resolves
+	passAll(t, g) // the main phase ends
 	if err := equip(g, gear, other); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Lightning Greaves) in the beginning of combat step error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
@@ -220,7 +220,7 @@ func TestRule301_5d_ChangingControlOfTheCreatureDoesntUnattachTheEquipment(t *te
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
 	castActOfTreason(t, g, 0, bears)
-	passAll(g)
+	passAll(t, g)
 	mustEquip(t, g, gear, bears)
 
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
@@ -402,7 +402,7 @@ func TestRule702_6a_EquipDoesNothingWhenItsTargetLeavesBeforeItResolves(t *testi
 	if err := equip(g, gear, second); err != nil {
 		t.Fatalf("ActivateAbility(0, Lightning Greaves, equip the second Grizzly Bears) returned unexpected error: %v", err)
 	}
-	g.PassPriority() // player 0 passes priority, and player 1 responds
+	mustPass(t, g, 0) // player 0 passes priority, and player 1 responds
 
 	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(second))}, model.ColorWhite)
 	mustResolveStack(t, g)
@@ -426,7 +426,7 @@ func TestRule301_5c_AnEquipmentThatsACreatureCantBeEquippedByItsOwnAbility(t *te
 	engine.PutOntoBattlefield(g, 1, "March of the Machines")
 
 	if err := equip(g, gear, bears); err == nil {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if got := g.AttachedTo(gear); got != 0 {
@@ -461,7 +461,7 @@ func TestRule702_6c_EquipWithAQualityRestrictsTheTargetNotTheAttachment(t *testi
 	if err := g.ActivateAbility(0, suit, equipAnything, choices); err != nil {
 		t.Fatalf("ActivateAbility(0, equip {4}, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.AttachedTo(suit); got != bears {
 		t.Errorf("AttachedTo(Unstable Molecule Suit) = %d, want Grizzly Bears %d", got, bears)

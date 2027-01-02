@@ -83,7 +83,7 @@ func TestRule708_9_AFaceDownSpellThatResolvesIsNotRevealed(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{}, morphStart(3))
 	spell := mustCastFaceDown(t, g)
-	passAll(g)
+	passAll(t, g)
 
 	wantLookedUnder(t, g, spell, true, false)
 	wantLookedUnder(t, g, g.Permanents(0)[3], true, false)

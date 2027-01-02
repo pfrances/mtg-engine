@@ -31,7 +31,7 @@ func TestSSBotanyBayReturnsTheCreatureCardsYouOwnExiledWithIt(t *testing.T) {
 		t.Fatalf("ActivateAbility(0, S.S. Botany Bay) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.ActivateAbility(1, g.Permanents(1)[0], 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, S.S. Botany Bay) returned unexpected error: %v", err)
 	}

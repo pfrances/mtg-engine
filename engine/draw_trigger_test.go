@@ -67,7 +67,7 @@ func TestRule903_9b_ACommanderNeverPutIntoTheHandIsNotDrawn(t *testing.T) {
 
 	engine.Draw(g, 0)
 
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got := g.Life(1); got != 40 {
@@ -101,7 +101,7 @@ func TestRule603_2_TheCardsDrawnAreCountedAnewEachTurn(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: pingPlayer1()}, pulaskiStart(model.StepUpkeep))
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
-	g.PassPriority()
+	mustPass(t, g, 1)
 
 	mustDrawWithNivMizzet(t, g)
 
@@ -142,7 +142,7 @@ func TestRule603_2_AnOpponentsSecondCardIsNotYours(t *testing.T) {
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 
 	engine.Draw(g, 1)
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got := []int{g.Life(0), g.Life(1)}; got[0] != 20 || got[1] != 20 {
@@ -161,7 +161,7 @@ func TestRule103_5_TheOpeningHandIsDrawnInNoTurn(t *testing.T) {
 
 	engine.Draw(g, 0)
 	engine.Draw(g, 0)
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got := g.Life(0); got != 24 {
@@ -181,7 +181,7 @@ func TestRule603_2_EveryPlayersCardsDrawnAreCountedAnewEachTurn(t *testing.T) {
 	mustPassUntil(t, g, 4, model.StepPrecombatMain) // their draw step's card is their first of turn 4
 
 	engine.Draw(g, 1)
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got := g.Life(1); got != 24 {
@@ -218,7 +218,7 @@ func TestRule903_9b_ACommanderNotDrawnIsNotCounted(t *testing.T) {
 			for range tc.draws {
 				engine.Draw(g, 0)
 			}
-			passAll(g)
+			passAll(t, g)
 			mustResolveStack(t, g)
 
 			if got := g.Life(0); got != tc.life {

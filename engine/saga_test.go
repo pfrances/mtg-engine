@@ -125,7 +125,7 @@ func TestRule715_3c_ASagaWithoutChapterAbilitiesGetsNoLoreCounter(t *testing.T) 
 	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(choco, 0, 1)))
 	saga, _ := hasCardNamed(g, g.Permanents(0), choco)
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(saga))}, model.ColorBlue, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
@@ -191,9 +191,9 @@ func TestRule715_2d_ASagaWithoutChapterAbilitiesIsNotSacrificed(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(choco, 0, 3)))
 	saga, _ := hasCardNamed(g, g.Permanents(0), choco)
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(saga))}, model.ColorBlue, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 	engine.PutCounters(g, saga, model.CounterKindLore, 1)
-	passRound(g)
+	passRound(t, g)
 
 	if _, ok := hasCardNamed(g, g.Permanents(0), choco); !ok {
 		t.Fatalf("Permanents(0) = %q, want Summon: Choco/Mog, a Saga with no chapter ability", permanentNames(g, 0))
@@ -214,7 +214,7 @@ func TestRule704_5s_AnotherSagasChapterAbilityDoesNotKeepASaga(t *testing.T) {
 	other, _ := hasCardNamed(g, g.Permanents(1), reborn)
 
 	engine.PutCounters(g, other, model.CounterKindLore, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if _, ok := hasCardNamed(g, g.Permanents(0), benalia); !ok || !inGraveyard(g, 1, reborn) {
 		t.Errorf("Permanents(0), Graveyard(1) = %q, %q, want History of Benalia kept and The Eldest Reborn sacrificed", permanentNames(g, 0), names(g, g.Graveyard(1)))
@@ -234,7 +234,7 @@ func TestRule704_5s_AnAbilityThatIsNoChapterAbilityDoesNotKeepASaga(t *testing.T
 	}
 
 	engine.PutCounters(g, saga, model.CounterKindLore, 2)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if len(g.Stack()) != 1 || !inGraveyard(g, 0, choco) {
 		t.Errorf("len(Stack()), Graveyard(0) = %d, %q, want the activated ability on the stack and Summon: Choco/Mog sacrificed", len(g.Stack()), names(g, g.Graveyard(0)))
@@ -263,7 +263,7 @@ func TestRule704_3_AnAuraOnASagaThatIsSacrificedIsPutIntoTheGraveyardBeforeAnyon
 	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(choco, 0, 3), engine.Permanent{Card: "Control Magic", AttachedTo: 1}))
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
-	passAll(g)
+	passAll(t, g)
 
 	if !inGraveyard(g, 0, choco) || !inGraveyard(g, 0, "Control Magic") {
 		t.Errorf("Graveyard(0) = %q, want Summon: Choco/Mog and Control Magic", names(g, g.Graveyard(0)))
@@ -302,12 +302,12 @@ func TestRule704_5s_ATriggeredAbilityThatIsNoChapterAbilityDoesNotKeepASaga(t *t
 	s.Step = model.StepBeginningOfCombat
 	g := mustStartAt(t, engine.Config{Chooser: proliferatingEverything()}, s)
 	saga, _ := hasCardNamed(g, g.Permanents(0), choco)
-	mustReachDeclareAttackers(t, g)
+	mustPassUntil(t, g, 3, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: saga, Defender: 1})
 	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, 0}}, model.ColorWhite, model.ColorBlue, model.ColorGreen, model.ColorGreen, model.ColorGreen)
-	passAll(g) // Brokers Confluence resolves, and chapter IV is put on the stack
+	passAll(t, g) // Brokers Confluence resolves, and chapter IV is put on the stack
 
-	passAll(g)
+	passAll(t, g)
 
 	if !inGraveyard(g, 0, choco) || len(g.Stack()) != 1 {
 		t.Errorf("Graveyard(0), len(Stack()) = %q, %d, want Summon: Choco/Mog, 1", names(g, g.Graveyard(0)), len(g.Stack()))
@@ -367,7 +367,7 @@ func TestRule702_155a_ReadAheadSkipsChaptersForTheWholeTurn(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 
 	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorColorless, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Counters(saga, model.CounterKindLore); got != 3 || len(g.Stack()) != 1 {
 		t.Fatalf("lore counters, len(Stack()) = %d, %d, want 3, 1: chapter III", got, len(g.Stack()))
@@ -416,7 +416,7 @@ func TestRule702_155b_TheControllerOfAReadAheadSagaChoosesItsNumber(t *testing.T
 	g := mustStartAt(t, engine.Config{Chooser: choosingLore{n: 3, offered: &offered, asked: &asked}}, s)
 
 	mustCastWith(t, g, 1, song, engine.CastChoices{}, model.ColorWhite, model.ColorColorless, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if asked != 1 || mustLore(t, g, 1, song) != 3 {
 		t.Errorf("player asked, lore counters = %d, %d, want 1, 3", asked, mustLore(t, g, 1, song))
@@ -445,7 +445,7 @@ func TestRule715_2b_ACounterOfAnotherKindTriggersNoChapter(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(song, 0, 2), withLore(choco, 1, 1)))
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
-	passAll(g)
+	passAll(t, g)
 
 	saga, _ := hasCardNamed(g, g.Permanents(1), choco)
 	if got := g.Counters(saga, model.CounterKindPlusOnePlusOne); got != 1 || len(g.Stack()) != 0 {
@@ -468,7 +468,7 @@ func mustCastSaga(t *testing.T, g *engine.Game, name string, mana ...model.Color
 	t.Helper()
 
 	mustCastWith(t, g, 0, name, engine.CastChoices{}, mana...)
-	passAll(g)
+	passAll(t, g)
 	id, ok := hasCardNamed(g, g.Permanents(0), name)
 	if !ok {
 		t.Fatalf("Permanents(0) = %q, want %s", permanentNames(g, 0), name)

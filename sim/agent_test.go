@@ -8,6 +8,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
@@ -47,7 +48,7 @@ func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if q, ok := g.Question(); !ok || q.Kind != engine.QuestionKindPriority || q.Player != 1 {
 		t.Fatalf("Question() = %+v, %t, want player 1 with priority", q, ok)
 	}
@@ -253,7 +254,7 @@ func TestAgentDividesDamage(t *testing.T) {
 					between++
 					targets := mustObject(t, clone, stack[0]).Targets
 					for len(clone.Stack()) > 0 {
-						clone.PassPriority()
+						mustPass(t, clone, waitedOn(clone))
 					}
 					for i, target := range targets {
 						if mustObject(t, clone, target.Object).Damage > 1 {
@@ -354,7 +355,7 @@ func TestAgentNamesAtRandomWhatACostHasItName(t *testing.T) {
 
 			target := mustObject(t, g, g.Stack()[0]).Targets[0].Object
 			for len(g.Stack()) > 0 {
-				g.PassPriority()
+				mustPass(t, g, waitedOn(g))
 			}
 			return strconv.Itoa(mustObject(t, g, target).Damage)
 		}},
@@ -677,7 +678,7 @@ func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testin
 		t.Fatalf("CastSpell(0, Control Magic at Grenzo) returned unexpected error: %v", err)
 	}
 	for g.Step() != model.StepDeclareAttackers { // Control Magic resolves, then the players pass in the main phase and the beginning of combat
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if o, _ := g.Object(grenzo); o.Controller != 0 {
 		t.Fatalf("Object(Grenzo).Controller = %d, want player 0", o.Controller)
@@ -799,7 +800,7 @@ func TestRule701_15b_AgentAttacksWithAGoadedCreatureWithoutPower(t *testing.T) {
 		if q, _ := g.Question(); q.Kind == engine.QuestionKindAttackers || q.Kind == engine.QuestionKindBlockers {
 			t.Fatalf("player %d declares before the goaded Druid's turn", q.Player)
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	var total sim.Stats
@@ -827,7 +828,7 @@ func TestRule508_1c_AgentAttacksNoPlayerItsCreatureCantAttack(t *testing.T) {
 		if q, _ := g.Question(); q.Kind == engine.QuestionKindAttackers || q.Kind == engine.QuestionKindBlockers {
 			t.Fatalf("player %d declares before the turn of player 1", q.Player)
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	var total sim.Stats
@@ -1011,7 +1012,7 @@ func TestRule701_43d_AgentExertsAGoadedAttackerOrNot(t *testing.T) {
 	celebrant := g.Permanents(1)[0]
 	sim.CastOnce(g, 0, castAction(t, g, "Disrupt Decorum"))
 	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	var exerted int
@@ -1019,7 +1020,7 @@ func TestRule701_43d_AgentExertsAGoadedAttackerOrNot(t *testing.T) {
 		turn := g.Clone()
 		playTurn(t, turn, seed)
 		for turn.ActivePlayer() != 1 || turn.Step() != model.StepUpkeep {
-			turn.PassPriority()
+			mustPass(t, turn, waitedOn(turn))
 		}
 		if o, _ := turn.Object(celebrant); o.Tapped {
 			exerted++
@@ -1164,5 +1165,51 @@ func TestAgentCountsTheBlocksItCantPayForApart(t *testing.T) {
 	if total.UnpaidBlocks == 0 || total.RefusedBlocks != 0 || total.FirstRefusal != nil {
 		t.Errorf("over %d seeds: unpaid declarations = %d, refused = %d, first refusal = %v; want some unpaid and none refused",
 			seeds, total.UnpaidBlocks, total.RefusedBlocks, total.FirstRefusal)
+	}
+}
+
+// forgeOnly pays with Battlefield Forge alone, by the last of its mana abilities offered, which deals damage to its controller, and with nothing more once it is tapped.
+type forgeOnly struct{ engine.DefaultChooser }
+
+func (c forgeOnly) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
+	if choice.Purpose.Action != model.ActionActivateMana {
+		return c.DefaultChooser.Choose(v, choice)
+	}
+	for i, option := range slices.Backward(choice.Options) {
+		if p, ok := v.Object(option.Object); ok && p.Name == "Battlefield Forge" {
+			return []int{i}, true
+		}
+	}
+	return nil, true
+}
+
+// TestRule104_3b_TheGameGoesOnWhenAnActRefusedLosesItsPlayerTheGame checks 104.3b, 734.1, 800.4a: player 0, at 1 life, activates Mirage Mirror and pays with Battlefield Forge alone.
+// The activation is reversed but not the mana ability that dealt them damage, so they lose and leave before the agent passes for them; the game goes on, or is over.
+func TestRule104_3b_TheGameGoesOnWhenAnActRefusedLosesItsPlayerTheGame(t *testing.T) {
+	t.Parallel()
+
+	for _, players := range []int{2, 3} {
+		t.Run(strconv.Itoa(players)+" players", func(t *testing.T) {
+			t.Parallel()
+
+			s := engine.Start{Turn: 5, Step: model.StepPrecombatMain, Players: make([]engine.PlayerStart, players), Battlefield: owned(0, "Battlefield Forge", "Forest", "Mirage Mirror")}
+			for p := range s.Players {
+				s.Players[p] = engine.PlayerStart{Life: 20, Library: engine.NewLibrary(times(5, "Island")...)}
+			}
+			s.Players[0].Life = 1
+			start := agentGame(t, s)
+			lost := 0
+			for seed := range uint64(agentSeeds()) {
+				g := start.Clone()
+				g.SetChooser(forgeOnly{})
+				playTurn(t, g, seed)
+				if p, _ := g.Player(0); p.Lost {
+					lost++
+				}
+			}
+			if lost == 0 {
+				t.Errorf("player 0 lost under no seed, want the agent to activate Mirage Mirror under one")
+			}
+		})
 	}
 }

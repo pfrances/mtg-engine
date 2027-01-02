@@ -46,9 +46,11 @@ func cast(t *testing.T, g *engine.Game, p model.PlayerID, name string, chosen en
 }
 
 // resolve has the players pass until the stack is empty.
-func resolve(g *engine.Game) {
+func resolve(t *testing.T, g *engine.Game) {
+	t.Helper()
+
 	for len(g.Stack()) > 0 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 }
 
@@ -86,7 +88,7 @@ func passTo(t *testing.T, g *engine.Game, turn int) {
 				t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 			}
 		default:
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 	}
 }
@@ -182,7 +184,7 @@ func TestRule707_12_ATallyDoesntCountTheCastOfACopy(t *testing.T) {
 	})
 
 	cast(t, g, 0, "Shiko, Paragon of the Way", engine.CastChoices{})
-	resolve(g)
+	resolve(t, g)
 
 	if got := mustPlayer(t, g, 1).Life; got != 17 {
 		t.Fatalf("player 1 has %d life, want 17: the copy of Lightning Bolt cast and resolved", got)
@@ -203,7 +205,7 @@ func TestRule108_3_ATallyCreditsACastByAnotherPlayerToTheOwner(t *testing.T) {
 	})
 
 	cast(t, g, 0, "Hostage Taker", engine.CastChoices{})
-	resolve(g)
+	resolve(t, g)
 	cast(t, g, 0, "Grizzly Bears", engine.CastChoices{})
 
 	players := tally.Players(g)
@@ -289,7 +291,7 @@ func TestRule104_4a_ATallyTellsADrawFromTheLossesBeforeIt(t *testing.T) {
 	if err := g.Concede(2); err != nil {
 		t.Fatalf("Concede(2) returned unexpected error: %v", err)
 	}
-	resolve(g)
+	resolve(t, g)
 
 	if _, won := g.Winner(); !g.IsOver() || won {
 		t.Fatalf("IsOver() = %t, Winner() ok = %t, want a draw", g.IsOver(), won)
@@ -323,7 +325,7 @@ func TestRule104_4c_ATallyTellsTheWinsAndDrawsOfAnEffect(t *testing.T) {
 				Players:     []engine.PlayerStart{{Life: tc.lives[0]}, {Life: tc.lives[1]}},
 				Battlefield: convergence,
 			})
-			resolve(g)
+			resolve(t, g)
 
 			if got := outcomes(tally.Players(g)); !slices.Equal(got, tc.want) {
 				t.Errorf("outcomes = %v, want %v", got, tc.want)
@@ -347,15 +349,15 @@ func TestATallyTellsTheFirstTurnAPlayerCastACardInTheirOwnTurns(t *testing.T) {
 	})
 	bolt := func(p, at model.PlayerID) {
 		cast(t, g, p, "Lightning Bolt", engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(at)}}})
-		resolve(g)
+		resolve(t, g)
 	}
 
 	bolt(0, 1)
 	passTo(t, g, 6)
 	bolt(1, 0)
-	g.PassPriority() // player 0 has priority in player 1's turn
+	mustPass(t, g, 1) // player 0 has priority in player 1's turn
 	bolt(0, 1)
-	g.PassPriority()
+	mustPass(t, g, waitedOn(g))
 	cast(t, g, 0, "Brainstorm", engine.CastChoices{})
 
 	players := tally.Players(g)

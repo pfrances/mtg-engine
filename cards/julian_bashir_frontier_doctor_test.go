@@ -50,8 +50,8 @@ func TestJulianBashirReturnsACreatureCardOfManaValueUpToHisPower(t *testing.T) {
 				},
 			}
 			g := mustGameAt(t, s)
-			passRound(g) // precombat main
-			passRound(g) // beginning of combat
+			passRound(t, g) // precombat main
+			passRound(t, g) // beginning of combat
 
 			julian := mustPermanentNamed(t, g, 0, julianBashir)
 			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: julian.ID, Defender: 1}}); err != nil {

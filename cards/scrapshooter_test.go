@@ -52,8 +52,8 @@ func TestScrapshooterWithoutAGiftNeitherGivesNorDestroys(t *testing.T) {
 	g := mustGameAt(t, spellStart("Scrapshooter", []string{"Forest", "Forest", "Forest"}, opponents("Sol Ring")...))
 
 	mustCast(t, g, "Scrapshooter")
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	mustPermanentNamed(t, g, 0, "Scrapshooter")
 	if got := g.Stack(); len(got) != 0 {

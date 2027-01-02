@@ -160,7 +160,7 @@ func TestAlhammarretsArchiveDoublesADrawInAnOpponentsDrawStep(t *testing.T) {
 	})
 
 	mustPassTo(t, g, 4, model.StepDraw)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastAndResolve(t, g, "Opt")
 
 	if got, want := len(g.Hand(0)), 2; got != want {

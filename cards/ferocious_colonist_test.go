@@ -33,7 +33,7 @@ func TestFerociousColonistCountsNoOpponentOfAnEarlierCombat(t *testing.T) {
 		t.Helper()
 
 		mustPassTo(t, g, g.Turn(), model.StepBeginningOfCombat)
-		passRound(g)
+		passRound(t, g)
 		if err := g.DeclareAttackers(0, attacks); err != nil {
 			t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 		}

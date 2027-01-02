@@ -66,7 +66,7 @@ func TestWarstormSurgeReadsTheCreatureAsItLastExisted(t *testing.T) {
 	g := mustGameChoosingAt(t, targeting{"Craw Giant"}, mainPhase([]string{"Hill Giant", "Lightning Bolt"},
 		with(opponents("Craw Giant"), "Warstorm Surge", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain")...))
 	mustCast(t, g, "Hill Giant")
-	passRound(g) // the spell resolves, and the Surge's ability is put on the stack
+	passRound(t, g) // the spell resolves, and the Surge's ability is put on the stack
 	mustCast(t, g, "Lightning Bolt", model.TargetObject(mustPermanentNamed(t, g, 0, "Hill Giant").ID))
 
 	mustResolveStack(t, g)

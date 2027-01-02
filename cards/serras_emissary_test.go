@@ -29,7 +29,7 @@ func TestSerrasEmissaryProtectsYouAndYourCreaturesFromSpellsOfTheChosenType(t *t
 		"Grizzly Bears":    model.TargetObject(mustPermanentNamed(t, g, 0, "Grizzly Bears").ID),
 		"Serra's Emissary": model.TargetObject(mustPermanentNamed(t, g, 0, "Serra's Emissary").ID),
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	for name, target := range targets {
 		if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{target}}}); err == nil {
@@ -58,7 +58,7 @@ func TestSerrasEmissaryLeavesOpponentsAndTheirCreaturesUnprotected(t *testing.T)
 
 			g := emissaryGame(t, model.CardTypeInstant, "Mountain", "Hill Giant")
 			target := tc.target(t, g)
-			g.PassPriority()
+			mustPass(t, g, 0)
 
 			if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{target}}}); err != nil {
 				t.Errorf("CastSpell(1, Lightning Bolt) returned unexpected error: %v", err)
@@ -129,7 +129,7 @@ func TestSerrasEmissaryLeavesYourCreaturesTargetableByOtherTypes(t *testing.T) {
 
 	g := emissaryGame(t, model.CardTypeCreature, "Mountain")
 	bears := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(bears)}}}); err != nil {
 		t.Errorf("CastSpell(1, Lightning Bolt) at Grizzly Bears returned unexpected error: %v", err)
@@ -143,7 +143,7 @@ func TestSerrasEmissaryThatChoseNoCardTypeGivesNoProtection(t *testing.T) {
 	s := mainPhase(nil, append(permanentsNamed("Serra's Emissary"), opponents("Mountain")...)...)
 	s.Players[1].Hand = []string{"Lightning Bolt"}
 	g := mustGameAt(t, s)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(0)}}}); err != nil {
 		t.Errorf("CastSpell(1, Lightning Bolt) at player 0 returned unexpected error: %v", err)

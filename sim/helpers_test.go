@@ -81,6 +81,21 @@ func owned(p model.PlayerID, names ...string) []engine.Permanent {
 // times returns the name n times.
 func times(n int, name string) []string { return slices.Repeat([]string{name}, n) }
 
+// mustPass has player p, who has priority, pass it (117.3d).
+func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
+	tb.Helper()
+
+	if err := g.PassPriority(p); err != nil {
+		tb.Fatalf("PassPriority(%d) on turn %d, %v returned unexpected error: %v", p, g.Turn(), g.Step(), err)
+	}
+}
+
+// waitedOn returns the player the game waits on; 0 once it is over.
+func waitedOn(g *engine.Game) model.PlayerID {
+	q, _ := g.Question()
+	return q.Player
+}
+
 // mustObject returns what Game.Object reads of the object, which the game has had.
 func mustObject(t *testing.T, g *engine.Game, id model.ObjectID) engine.Object {
 	t.Helper()

@@ -23,13 +23,13 @@ func TestCaptainMarVellGivesFlashOnlyOnceAnOpponentHasCastASpell(t *testing.T) {
 		g := mustGameAt(t, s)
 		if caster == 1 {
 			mustOpponentCastAndResolve(t, g)
-			g.PassPriority()
+			mustPass(t, g, 1)
 			return g
 		}
-		g.PassPriority()
+		mustPass(t, g, 1)
 		mustCast(t, g, "Opt")
 		mustResolveStack(t, g)
-		g.PassPriority()
+		mustPass(t, g, 1)
 		return g
 	}
 

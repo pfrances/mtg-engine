@@ -20,10 +20,10 @@ func TestRule603_2e_APermanentBecomesTappedOnce(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, fallowsage())}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Fallowsage"}))
 
 	engine.Tap(g, 1)
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 	engine.Tap(g, 1)
-	passAll(g)
+	passAll(t, g)
 	mustResolveStack(t, g)
 
 	if got := len(g.Hand(0)); got != 1 {
@@ -144,7 +144,7 @@ func TestRule603_7b_AReversedDeclarationOfAttackersUsesUpNoDelayedAbility(t *tes
 		func() { engine.Tap(g, forest) },
 	} {
 		happens()
-		passAll(g)
+		passAll(t, g)
 		mustResolveStack(t, g)
 	}
 

@@ -22,7 +22,7 @@ func TestRule613_7b_WhatIsLeftOfAnEffectKeepsItsPlaceAmongTheEffects(t *testing.
 	Create(g, mine, 0, model.Next(model.UntilEndOfGame), model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{mine, theirs}, Mod: model.DoesntUntap{}}}})
 	Create(g, mine, 0, model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlocked{}}}})
 	for g.world.Turn.Number() < 2 || g.world.Turn.Step() != model.StepUpkeep {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	stamps := make([]cardtext.Timestamp, g.world.Effects.Count())
@@ -83,7 +83,7 @@ func TestRule603_2c_CountersOfTwoKindsPutAtOnceTriggerOneOrMoreOnce(t *testing.T
 	}))
 
 	counters.PutOn(&g.world, (*asks)(g), 0, id, model.CountersOf(model.CounterKindPlusOnePlusOne, 1).With(model.CounterKindCharge, 1))
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d, want 1", got)

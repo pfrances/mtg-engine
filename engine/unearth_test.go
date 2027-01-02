@@ -79,7 +79,7 @@ func TestRule702_84a_UnearthIsActivatedOnlyAsASorcery(t *testing.T) {
 	s := unearthStart()
 	s.Active = 1
 	g := mustStartAt(t, engine.Config{}, s)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	card := g.Graveyard(0)[0]
 
 	if got := offered(g, 0, card); len(got) != 0 {
@@ -184,7 +184,7 @@ func TestRule702_84a_UnearthLastsBeyondItsCounteredTrigger(t *testing.T) {
 	if o, _ := g.Object(permanent); !o.Keywords.Has(model.KeywordHaste) {
 		t.Errorf("the Thopter has keywords %v in the next turn, want haste", o.Keywords)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastID(t, g, 0, inHand(t, g, 0, deliverance), engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(permanent)}}}, model.ColorGreen)
 	resolveStack(t, g)
 

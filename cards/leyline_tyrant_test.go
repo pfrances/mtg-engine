@@ -77,7 +77,7 @@ func TestLeylineTyrantsControllerDoesntLoseUnspentRedMana(t *testing.T) {
 	if err := g.TapForMana(0, g.Permanents(0)[1], engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Mountain) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.TapForMana(1, g.Permanents(1)[0], engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(1, Mountain) returned unexpected error: %v", err)
 	}

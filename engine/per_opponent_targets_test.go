@@ -50,11 +50,11 @@ func TestRule115_3_ACopysNewTargetsForEachOpponentAreNeverOnePermanentTwice(t *t
 
 	mustCastWith(t, g, 0, "Zap Each", engine.CastChoices{Targets: [][]model.Target{{{Object: ox, Player: 1}, {Object: elk, Player: 2}}}})
 	mustCastWith(t, g, 0, "Copy Anew", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Stack()[0]))})
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	mustCastWith(t, g, 2, "Seize", engine.CastChoices{Targets: oneEach(model.TargetObject(ox))})
-	passRound(g) // Seize resolves
-	passRound(g) // Copy Anew resolves
+	passRound(t, g) // Seize resolves
+	passRound(t, g) // Copy Anew resolves
 
 	copied := g.Stack()[len(g.Stack())-1]
 	want := []model.Target{{Object: ox, Player: 1}, {Object: elk, Player: 2}}
@@ -92,10 +92,10 @@ func TestRule115_3_ACopysNewTargetForAnOpponentLeavesNoOtherOnlyAKeptPermanent(t
 		Division: [][]int{{1, 1, 1}},
 	})
 	mustCastWith(t, g, 0, "Copy Anew", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Stack()[0]))})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Seize", engine.CastChoices{Targets: oneEach(model.TargetObject(elk))})
-	passRound(g) // Seize resolves
-	passRound(g) // Copy Anew resolves
+	passRound(t, g) // Seize resolves
+	passRound(t, g) // Copy Anew resolves
 
 	if want := map[model.ObjectID][]model.ObjectID{yak: {yak, emu}}; !maps.EqualFunc(r.offered, want, slices.Equal) {
 		t.Errorf("offered = %v, want %v", r.offered, want)
@@ -115,7 +115,7 @@ func TestRule601_2d_AnAmountIsDividedAmongAPermanentOfEachOpponent(t *testing.T)
 	card := engine.PutInHand(g, 0, "Spread")[0]
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, card, func(a engine.Action) bool { return a.Way.Form == model.FormNormal }))
-	passAll(g)
+	passAll(t, g)
 
 	if got := [2]int{g.Damage(ox), g.Damage(elk)}; got != [2]int{2, 1} {
 		t.Errorf("damage = %v, want [2 1]", got)

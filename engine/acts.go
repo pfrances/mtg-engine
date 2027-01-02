@@ -104,10 +104,18 @@ func (a playingLand) do(g *Game) error {
 	})
 }
 
-// passing is [Game.PassPriority].
-type passing struct{}
+// passing is [Game.PassPriority], and [Game.Perform] of the pass.
+type passing struct {
+	player model.PlayerID
+}
 
-func (passing) do(g *Game) error {
+func (a passing) do(g *Game) error {
+	if err := g.checkInGame(a.player); err != nil {
+		return fmt.Errorf("passing priority: %w", err)
+	}
+	if !priority.Has(&g.world, (*asks)(g), a.player) {
+		return fmt.Errorf("passing priority: %w", ErrNoPriority)
+	}
 	priority.Pass(&g.world, (*asks)(g))
 	return nil
 }

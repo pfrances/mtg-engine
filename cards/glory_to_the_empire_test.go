@@ -19,7 +19,7 @@ func TestGloryToTheEmpireCreatesAWarriorForEachOpponentAndGivesCreaturesMelee(t 
 	}
 	colonist := g.Permanents(0)[0]
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
-	passRound(g)
+	passRound(t, g)
 	// the tokens have haste, as the Colonist has been around
 	attacks := []model.Attack{{Attacker: tokens[0], Defender: 1}, {Attacker: colonist, Defender: 2}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {

@@ -43,7 +43,7 @@ func TestRule510_2_TheSourceOfDamageIsAsItIsBeforeAnyOfTheCombatDamageIsDealt(t 
 	bears, hunter := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, tenaciousHunter)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1}, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: elf}, model.Block{Blocker: hunter, Attacker: giant})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 

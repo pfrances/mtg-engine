@@ -82,7 +82,7 @@ func TestRule602_2b_TrainingGroundsReducesTheActivationCostsOfCreaturesYouContro
 			engine.PutOntoBattlefield(g, 0, trainingGrounds)
 			id := tc.setup(g)
 			if tc.player != 0 {
-				g.PassPriority() // player 1 receives priority
+				mustPass(t, g, 0) // player 1 receives priority
 			}
 
 			if got := activationCost(t, g, tc.player, id).Mana; got != tc.want {

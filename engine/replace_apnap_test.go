@@ -61,7 +61,7 @@ func TestRule616_1_TheOwnersOfReturnedCommandersChooseInAPNAPOrder(t *testing.T)
 			}
 
 			mustCastWith(t, g, 1, "Evacuation", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-			passAll(g)
+			passAll(t, g)
 
 			if !slices.Equal(asked, tc.want) {
 				t.Errorf("players asked to put their commander into the command zone = %v, want %v", asked, tc.want)
@@ -112,7 +112,7 @@ func TestRule616_1_TheControllersOfProliferatedCreaturesOrderTheirReplacementsIn
 	engine.PutOntoBattlefield(g, 1, "Conclave Mentor")
 
 	mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if want := []ask{{1, ours}, {0, theirs}}; !slices.Equal(asked, want) {
 		t.Errorf("counter replacements ordered (player, creature) = %v, want %v", asked, want)

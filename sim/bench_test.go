@@ -89,7 +89,7 @@ func BenchmarkActionsMidGame(b *testing.B) {
 			if q, _ := g.Question(); q.Kind == engine.QuestionKindPriority && q.Player == g.ActivePlayer() && g.Step() == model.StepPrecombatMain {
 				break
 			}
-			g.PassPriority()
+			mustPass(b, g, waitedOn(g))
 			if q, _ := g.Question(); q.Kind == engine.QuestionKindChoice {
 				b.Fatalf("seed %d: the game waits for a choice, which its default chooser makes at once", seed)
 			}

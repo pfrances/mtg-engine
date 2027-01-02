@@ -35,7 +35,7 @@ func TestTetheredGriffinStaysWhileItsControllerControlsAnEnchantment(t *testing.
 	t.Parallel()
 
 	g := mustGameAt(t, griffinStart(engine.Permanent{Card: "Glorious Anthem"}))
-	passRound(g)
+	passRound(t, g)
 
 	if len(g.Stack()) != 0 {
 		t.Errorf("Stack() = %v, want it empty", names(g, g.Stack()))

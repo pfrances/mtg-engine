@@ -91,7 +91,7 @@ func mustResolveStack(t *testing.T, g *engine.Game) {
 		if len(g.Stack()) == 0 {
 			return
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	t.Fatalf("the stack still holds %v after 20 passes", names(g, g.Stack()))
 }
@@ -144,11 +144,28 @@ func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
 	mustResolveStack(t, g)
 }
 
+// mustPass has player p, who has priority, pass it (117.3d).
+func mustPass(tb testing.TB, g *engine.Game, p model.PlayerID) {
+	tb.Helper()
+
+	if err := g.PassPriority(p); err != nil {
+		tb.Fatalf("PassPriority(%d) on turn %d, %v returned unexpected error: %v", p, g.Turn(), g.Step(), err)
+	}
+}
+
+// waitedOn returns the player the game waits on; 0 once it is over.
+func waitedOn(g *engine.Game) model.PlayerID {
+	q, _ := g.Question()
+	return q.Player
+}
+
 // passRound has every player still in the game pass priority once.
-func passRound(g *engine.Game) {
+func passRound(tb testing.TB, g *engine.Game) {
+	tb.Helper()
+
 	for p := range model.PlayerID(g.PlayerCount()) {
 		if player, _ := g.Player(p); !player.Lost {
-			g.PassPriority()
+			mustPass(tb, g, waitedOn(g))
 		}
 	}
 }
@@ -165,8 +182,8 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name, Owner: 1, EnteredUnder: 1})
 	}
 	g = mustGameAt(t, s)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	attacking, defending = g.Permanents(0), g.Permanents(1)
 	attacks := make([]model.Attack, len(attacking))
 	for i, id := range attacking {
@@ -175,7 +192,7 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 	}
-	passRound(g)
+	passRound(t, g)
 	return g, attacking, defending
 }
 
@@ -219,7 +236,7 @@ func mustPassTo(t *testing.T, g *engine.Game, turn int, step model.Step) {
 		case engine.QuestionKindBlockers:
 			err = g.DeclareBlockers(q.Player, nil)
 		case engine.QuestionKindPriority, engine.QuestionKindChoice:
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 		if err != nil {
 			t.Fatalf("declaring nothing: %v", err)
@@ -326,8 +343,8 @@ func mustHitWith(t *testing.T, chooser engine.Chooser, creatures ...string) *eng
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})
 	}
 	g := mustGameChoosingAt(t, chooser, s)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	var attacks []model.Attack
 	for _, id := range g.Permanents(0) {
 		attacks = append(attacks, model.Attack{Attacker: id, Defender: 1})

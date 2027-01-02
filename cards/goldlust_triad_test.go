@@ -18,7 +18,7 @@ func TestGoldlustTriadCreatesATreasureForEachPlayerItAndItsCopyDamage(t *testing
 	s.Battlefield = s.Battlefield[:1]
 	g := mustGameChoosingAt(t, copyingForEveryone{}, s)
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
-	passRound(g)
+	passRound(t, g)
 	attacks := []model.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)

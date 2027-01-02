@@ -19,7 +19,7 @@ func TestRule111_2_CreatedTokensEnterWithWhatIsSaidOfThem(t *testing.T) {
 	levy := instant("Test Levy", model.Do(func(ctx model.Ctx) { ctx.CreateTokensAs(how, soldier, 1) }))
 	g := newPlayerGame(t, 0, picker{}, levy)
 	mustCastWith(t, g, 0, "Test Levy", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	o, _ := g.Object(mustPermanentNamed(t, g, "Test Soldier Token"))
 	if o.Power != 3 || o.Toughness != 3 {

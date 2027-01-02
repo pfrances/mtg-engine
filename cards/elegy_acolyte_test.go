@@ -163,7 +163,7 @@ func TestElegyAcolyteVoidCountsWarpedSpellsEvenIfCounteredOrByALeavingPlayer(t *
 			t.Fatalf("CastSpell(0, Knight Luminary, warp) returned unexpected error: %v", err)
 		}
 		spell := g.Stack()[0]
-		g.PassPriority()
+		mustPass(t, g, 0)
 		if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(spell)}}}); err != nil {
 			t.Fatalf("CastSpell(1, Counterspell) returned unexpected error: %v", err)
 		}
@@ -190,15 +190,15 @@ func TestElegyAcolyteVoidCountsWarpedSpellsEvenIfCounteredOrByALeavingPlayer(t *
 		s.Players[1].Hand = []string{"Knight Luminary"}
 		g := mustGameAt(t, s)
 
-		g.PassPriority()
+		mustPass(t, g, 0)
 		if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{
 			Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp},
 		}); err != nil {
 			t.Fatalf("CastSpell(1, Knight Luminary, warp) returned unexpected error: %v", err)
 		}
 		spell := g.Stack()[0]
-		g.PassPriority() // 1 passes
-		g.PassPriority() // 2 passes
+		mustPass(t, g, 1) // 1 passes
+		mustPass(t, g, 2) // 2 passes
 		if err := g.CastSpell(0, mustInHand(t, g, "Counterspell"), engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(spell)}}}); err != nil {
 			t.Fatalf("CastSpell(0, Counterspell) returned unexpected error: %v", err)
 		}

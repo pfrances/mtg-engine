@@ -132,7 +132,7 @@ func TestRule613_1f_ChromaticLanternGivesNothingToALandAnOpponentControls(t *tes
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
 	forest := engine.PutOntoBattlefield(g, 1, "Forest")
-	g.PassPriority() // the opponent receives priority, so it may tap for mana
+	mustPass(t, g, 0) // the opponent receives priority, so it may tap for mana
 
 	err := g.TapForMana(1, forest, engine.ManaChoice{Ability: 1, Color: model.ColorBlack})
 	if !errors.Is(err, engine.ErrNoManaAbility) {

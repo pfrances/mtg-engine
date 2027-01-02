@@ -20,7 +20,7 @@ func mustTithesBlockStart(t *testing.T, cfg engine.Config, theirs ...string) *en
 	g := mustStartAt(t, cfg, startAt(model.StepPrecombatMain, battlefield...))
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1}, model.Attack{Attacker: 2, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	if p, ok := engine.DeclaringPlayer(g); !ok || p != 1 {
 		t.Fatalf("DeclaringPlayer() = %d, %t, want the game waiting on player 1", p, ok)
 	}
@@ -64,7 +64,7 @@ func TestRule509_1g_ACreatureSacrificedToPayDoesNotBlock(t *testing.T) {
 	g := mustTithesBlockStart(t, engine.Config{Catalog: mustCatalog(t, thrull)}, "Basal Thrull")
 
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: 3, Attacker: 2})
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := g.Life(1), 20-3-2; got != want {
 		t.Errorf("Life(1) = %d, want %d, the Archangel's and the unblocked Bears' damage", got, want)
@@ -79,7 +79,7 @@ func TestRule611_3a_ACostToBlockLastsAsLongAsItsConditionHolds(t *testing.T) {
 		engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Archangel of Tithes"}, permanentOfPlayer(1, "Grizzly Bears")))
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: 3, Attacker: 1})
 }

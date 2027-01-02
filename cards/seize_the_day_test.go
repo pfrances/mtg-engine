@@ -43,8 +43,8 @@ func TestSeizeTheDayAddsNoCombatOutsideAMainPhase(t *testing.T) {
 	mustResolveStack(t, g)
 
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	if got := g.Step(); got != model.StepPostcombatMain {
 		t.Errorf("Step() after the combat = %v, want %v", got, model.StepPostcombatMain)
 	}

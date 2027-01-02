@@ -16,13 +16,13 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	passAll(g) // player 0 draws from an empty library and loses
+	passAll(t, g) // player 0 draws from an empty library and loses
 
 	if got, ok := engine.PriorityPlayer(g); !ok || got != 1 {
 		t.Fatalf("PriorityPlayer() in the draw step after player 0 lost = %d, %t, want 1, true", got, ok)
 	}
 	for range 3 { // the three players left pass
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() after the three remaining players passed = %v, want %v", got, model.StepPrecombatMain)
@@ -42,7 +42,7 @@ func TestRule800_4k_PlayerWhoLeftTakesNoMoreTurns(t *testing.T) {
 	}
 
 	for g.Turn() < 5 {
-		passRound(g)
+		passRound(t, g)
 	}
 	if got := g.ActivePlayer(); got != 0 {
 		t.Fatalf("ActivePlayer() on turn 5 = %d, want 0", got)
@@ -52,7 +52,7 @@ func TestRule800_4k_PlayerWhoLeftTakesNoMoreTurns(t *testing.T) {
 	}
 
 	for g.Turn() < 6 {
-		passRound(g)
+		passRound(t, g)
 	}
 	if got := g.ActivePlayer(); got != 2 {
 		t.Errorf("ActivePlayer() on turn 6 = %d, want 2: player 1 has left the game", got)
@@ -69,8 +69,11 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	}
 	engine.PutOnTopOfLibrary(g, 0, "Island", "Island")
 
-	for range 4 * 12 { // more than enough steps for players 1, 2 and 3 to reach their draw step
-		passRound(g)
+	for range 4 * 4 * 12 { // more than enough passes for players 1, 2 and 3 to reach their draw step
+		if _, ok := g.Question(); !ok {
+			break
+		}
+		mustPass(t, g, waitedOn(g))
 	}
 
 	winner, ok := g.Winner()
@@ -91,7 +94,7 @@ func TestRule104_4a_TheGameIsADrawWhenAllThePlayersLeftLoseAtOnce(t *testing.T) 
 	engine.SetLife(g, 0, 0)
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if !g.HasLost(0) || !g.HasLost(1) {
 		t.Fatalf("HasLost(0), HasLost(1) at 0 life = %t, %t, want true, true", g.HasLost(0), g.HasLost(1))
@@ -122,7 +125,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedToOrderTheirTriggeredAbilitie
 	}
 	asked = nil
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if winner, ok := g.Winner(); !ok || winner != 1 {
 		t.Fatalf("Winner() after players 0, 2 and 3 lost = %d, %t, want 1, true", winner, ok)
@@ -149,7 +152,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedAboutTheirCommander(t *testin
 	engine.SetLife(g, 0, 0)
 	asked = nil
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if winner, ok := g.Winner(); !ok || winner != 1 {
 		t.Fatalf("Winner() after player 0 lost = %d, %t, want 1, true", winner, ok)
@@ -172,12 +175,12 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	}
 	island := engine.PutOntoBattlefield(g, 0, "Island")
 	hand := engine.PutInHand(g, 0, "Forest", "Opt")
-	passAll(g) // player 0 draws from an empty library and loses
+	passAll(t, g) // player 0 draws from an empty library and loses
 
 	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("TapForMana(0, Island) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
-	passRound(g) // the draw step ends; player 0's main phase goes on without them
+	passRound(t, g) // the draw step ends; player 0's main phase goes on without them
 	if _, err := g.PlayLand(0, hand[0]); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("PlayLand(0, Forest) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
@@ -197,10 +200,10 @@ func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
 	engine.AddMana(g, 1, model.ColorBlue)
 	engine.AddMana(g, 1, model.ColorBlue)
 	engine.SetLife(g, 1, 2)
-	g.PassPriority() // player 0
+	mustPass(t, g, 0) // player 0
 	mustCast(t, g, 1, "Opt")
-	passAll(g) // the first Opt resolves into player 1's graveyard, and player 0 receives priority
-	g.PassPriority()
+	passAll(t, g) // the first Opt resolves into player 1's graveyard, and player 0 receives priority
+	mustPass(t, g, 0)
 	mustCast(t, g, 1, "Opt") // the second Opt stays on the stack
 
 	mustTapForMana(t, g, 1, tomb) // Ancient Tomb deals player 1 their last 2 life
@@ -245,7 +248,7 @@ func TestRule603_6c_APermanentThatLeavesTheGameWithItsOwnerTriggersLeavesTheBatt
 
 	engine.SetLife(g, 1, 0)
 	engine.PerformStateBasedActions(g)
-	g.PassPriority() // the trigger is put onto the stack as a player would receive priority
+	mustPass(t, g, 0) // the trigger is put onto the stack as a player would receive priority
 	mustResolveStack(t, g)
 
 	if got := g.Life(0); got != before+1 {
@@ -491,7 +494,7 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheNabbersEffectThatEndsWithIt
 		engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Treasure Nabber")
 		ring := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Sol Ring")
 		mustTapForMana(t, g, 0, ring)
-		passAll(g)
+		passAll(t, g)
 		if !controls(g, 1, ring) {
 			t.Fatalf("Permanents(1) = %q, want Sol Ring player 1's through the Nabber", permanentNames(g, 1))
 		}
@@ -578,7 +581,7 @@ func TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled(t *testing.T) {
 	engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Hill Giant")
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+	mustPass(t, g, 0) // state-based actions are checked as player 1 would receive priority
 
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) at 0 life = false, want true")
@@ -626,7 +629,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	island := engine.PutOntoBattlefield(g, 0, "Island")
 	hand := engine.PutInHand(g, 0, "Forest", "Opt")
 	for g.ActivePlayer() == 0 || g.Step() != model.StepDraw {
-		passAll(g)
+		passAll(t, g)
 	}
 	if winner, ok := g.Winner(); !ok || winner != 0 {
 		t.Fatalf("Winner() after player 1 drew from an empty library = %d, %t, want 0, true", winner, ok)
@@ -664,9 +667,9 @@ func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
 	engine.SetLife(g, 1, 2)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1}, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: bears})
-	passAll(g) // combat damage: Hill Giant deals player 1 their last 2 life, and Grizzly Bears deal lethal damage to the blocker
+	passAll(t, g) // combat damage: Hill Giant deals player 1 their last 2 life, and Grizzly Bears deal lethal damage to the blocker
 
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) after 3 combat damage at 2 life = false, want true")
@@ -692,7 +695,7 @@ func TestRule704_3_ACreatureThatDiesAsAnotherDoesSeesItDie(t *testing.T) {
 	engine.MarkDamage(g, bears, 2)
 	engine.PutCounters(g, phantom, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	resolveStack(t, g)
 
 	if got, want := g.Life(0), before+1; got != want {
@@ -716,7 +719,7 @@ func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
 	}
 	mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
 	engine.SetLife(g, 0, 0)
-	g.PassPriority() // player 0 loses and leaves
+	mustPass(t, g, 0) // player 0 loses and leaves
 
 	if !g.HasLost(0) {
 		t.Fatal("HasLost(0) = false, want true")
@@ -741,7 +744,7 @@ func TestRule800_4a_AnEffectOfAPlayerWhoLeftThatIsNotControlDoesntEnd(t *testing
 	resolveStack(t, g)
 	wantPower(t, g, bears, 1, 1, "Grizzly Bears under Turn to Frog")
 	engine.SetLife(g, 2, 0)
-	g.PassPriority() // player 2 loses and leaves
+	mustPass(t, g, 0) // player 2 loses and leaves
 
 	if !g.HasLost(2) {
 		t.Fatal("HasLost(2) = false, want true")
@@ -773,9 +776,9 @@ func TestRule800_4c_ACreatureActOfTreasonTookFromAPlayerWhoLeftIsExiledAsItsEffe
 	bears = lastIn(g.Permanents(0))
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	castActOfTreason(t, g, 2, bears)
-	passAll(g)
+	passAll(t, g)
 	engine.SetLife(g, 0, 0)
-	g.PassPriority() // player 0 loses and leaves
+	mustPass(t, g, 2) // player 0 loses and leaves
 	if !g.HasLost(0) || !controls(g, 2, bears) {
 		t.Fatalf("HasLost(0) = %v, Permanents(2) = %q, want player 0 gone and the Grizzly Bears with player 2 until the turn ends", g.HasLost(0), permanentNames(g, 2))
 	}
@@ -929,7 +932,7 @@ func TestRule800_4a_AbilitiesOfEachPlayerWhoLosesAtOnceCeaseToExist(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	zulaport := engine.PutOntoBattlefieldOwnedBy(g, 3, 2, "Zulaport Cutthroat")
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
-	g.PassPriority() // Zulaport Cutthroat dies, and its ability, which player 2 controls, triggers
+	mustPass(t, g, 0) // Zulaport Cutthroat dies, and its ability, which player 2 controls, triggers
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
 	}
@@ -1000,7 +1003,7 @@ func TestRule800_4b_APermanentPhasesInUnderNoPlayerWhoHasLeft(t *testing.T) {
 	}
 
 	for g.Turn() < 5 || g.Step() != model.StepUpkeep {
-		passRound(g)
+		passRound(t, g)
 	}
 
 	if !controls(g, 0, bears) {

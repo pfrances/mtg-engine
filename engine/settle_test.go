@@ -34,7 +34,7 @@ func TestRule302_6_ACreatureControlMagicTakesCantAttackThatTurn(t *testing.T) {
 	g, bears := newSettleGame(t, "Grizzly Bears")
 	blue := model.ColorBlue
 	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, blue, blue, blue, blue)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want Grizzly Bears under player 0", permanentNames(g, 0))
 	}
@@ -65,7 +65,7 @@ func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 	if !controls(g, 1, kellogg) || !controls(g, 1, elves) {
 		t.Fatalf("Permanents(1) = %q, want Kellogg, and the Elves back with player 1 as the effect ended", permanentNames(g, 1))
 	}
-	g.PassPriority() // player 1 receives priority
+	mustPass(t, g, 0) // player 1 receives priority
 	if err := g.TapForMana(1, elves, engine.ManaChoice{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("TapForMana(1, Llanowar Elves) error = %v, want %v: they came back under player 1's control this turn", err, engine.ErrSummoningSick)
 	}
@@ -143,7 +143,7 @@ func TestRule603_10a_AnEquipmentSeesTheCreatureExiledAsAPlayerWhoLeftKeepsItLeav
 	}))
 	mustAttach(t, g, watcher, bears)
 	engine.SetLife(g, 2, 0)
-	g.PassPriority() // player 2 loses and leaves
+	mustPass(t, g, 0) // player 2 loses and leaves
 	before := g.Life(0)
 
 	mustPassUntil(t, g, 2, model.StepUpkeep) // the effect ended in the cleanup step of turn 1

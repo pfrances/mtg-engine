@@ -196,9 +196,9 @@ func mustAttackInALoop(t *testing.T, chooser engine.Chooser, tramplers []loopedT
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, attacks...)
-	passAll(g) // declare attackers
+	passAll(t, g) // declare attackers
 	mustDeclareBlockers(t, g, 0, blocks...)
-	passAll(g) // combat damage
+	passAll(t, g) // combat damage
 	return g, walkers
 }
 

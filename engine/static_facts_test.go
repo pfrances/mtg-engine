@@ -95,7 +95,7 @@ func passToStep(t *testing.T, g *engine.Game, step model.Step) {
 			}
 			continue
 		}
-		passRound(g)
+		passRound(t, g)
 	}
 	t.Fatalf("Step() = %v, want %v", g.Step(), step)
 }

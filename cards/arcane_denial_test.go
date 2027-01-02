@@ -24,7 +24,7 @@ func TestArcaneDenialCountersAndDrawsAtTheNextUpkeep(t *testing.T) {
 		if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 			t.Fatalf("CastSpell(1, Grizzly Bears) returned unexpected error: %v", err)
 		}
-		g.PassPriority()
+		mustPass(t, g, 1)
 		mustCast(t, g, "Arcane Denial", model.TargetObject(g.Stack()[0]))
 		mustResolveStack(t, g)
 
@@ -57,11 +57,11 @@ func TestArcaneDenialDrawsAtTheNextUpkeepWhoseverTurnItIs(t *testing.T) {
 	s.Players[1].Hand = []string{"Opt"}
 	s.Players[1].Library = engine.NewLibrary("Forest", "Forest", "Forest", "Forest")
 	g := mustGameChoosingAt(t, choosingNumberAt{0, new(int)}, s)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(1, Opt) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCast(t, g, "Arcane Denial", model.TargetObject(g.Stack()[0]))
 	mustResolveStack(t, g)
 	before := len(g.Hand(0))

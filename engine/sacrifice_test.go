@@ -21,7 +21,7 @@ func TestVraskasFallHasEachOpponentSacrificeACreatureOrPlaneswalkerAndPoisonsThe
 	giant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
 	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, mine) {
 		t.Errorf("Permanents(0) = %q, want its Grizzly Bears still there", permanentNames(g, 0))
@@ -49,7 +49,7 @@ func TestRule701_21a_DefaultChooserSacrificesTheOldestPermanent(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := permanentNames(g, 1), []string{"Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(1) = %q, want %q: Grizzly Bears entered first", got, want)
@@ -123,11 +123,11 @@ func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 		engine.PutOntoBattlefield(g, p, "Hill Giant")
 	}
-	g.PassPriority() // player 0
-	g.PassPriority() // player 1
+	mustPass(t, g, 0) // player 0
+	mustPass(t, g, 1) // player 1
 	mustCastWithManaInPool(t, g, 2, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
-	passAll(g)
+	passAll(t, g)
 
 	if want := []model.PlayerID{0, 1, 3}; !slices.Equal(players, want) {
 		t.Errorf("players choosing what they sacrifice = %v, want %v", players, want)
@@ -201,7 +201,7 @@ func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 	}
 	ability := lastIn(g.Stack())
 
-	passAll(g)
+	passAll(t, g)
 
 	if want := []model.ObjectID{ability}; !slices.Equal(asked, want) {
 		t.Errorf("objects of the choices to sacrifice = %v, want %v, the ability of Test Altar, %d", asked, want, altar)
@@ -223,7 +223,7 @@ func TestRule603_10a_AnAbilityThatTriggersOnASacrificeSeesItsOwnSourceSacrificed
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Barter in Blood) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 2 {
 		t.Errorf("the stack holds %d abilities, want Mayhem Devil's triggered twice", got)
@@ -245,7 +245,7 @@ func TestRule701_21a_APermanentIsSacrificedByItsControllerWhoeverOwnsIt(t *testi
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Barter in Blood) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 3 {
 		t.Errorf("the stack holds %d abilities, want one for each creature its controller sacrificed and one as Juri dies", got)
@@ -266,7 +266,7 @@ func TestRule603_10a_AnAbilityThatTriggersOnASacrificeReadsThePermanentAsItWasOn
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Barter in Blood) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 2 {
 		t.Errorf("the stack holds %d abilities, want Thraximundar's triggered twice", got)
@@ -287,7 +287,7 @@ func TestRule701_21a_DestroyingAPermanentIsNoSacrifice(t *testing.T) {
 	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(drednok))}); err != nil {
 		t.Fatalf("CastSpell(0, Murder) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %v after a creature was destroyed, want nothing", got)

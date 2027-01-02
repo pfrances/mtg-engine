@@ -26,7 +26,7 @@ func TestDarksteelAngelLetsAnOpponentsCreaturesHaveMinusCounters(t *testing.T) {
 
 	g := mustGameAt(t, mainPhase(nil, engine.Permanent{Card: "Darksteel Angel"}, engine.Permanent{Card: "Devoted Druid", Owner: 1, EnteredUnder: 1}))
 	druid := mustPermanentNamed(t, g, 1, "Devoted Druid").ID
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := g.ActivateAbility(1, druid, 1, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Devoted Druid) returned unexpected error: %v", err)

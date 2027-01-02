@@ -97,7 +97,7 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 		return picks[given-1]
 	}})
 
-	passAll(g)
+	passAll(t, g)
 
 	if len(clones) != len(picks) {
 		t.Fatalf("choices made = %d, want %d", len(clones), len(picks))
@@ -109,8 +109,10 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 			t.Errorf("clone made in choice %d =\n%s, want the game as it was:\n%s", i, got, seen[i])
 		}
 		other := clone.Clone()
-		clone.PassPriority() // nothing, as it waits
-		given = i + 1        // what the chooser goes on choosing, to the clone
+		if err := clone.PassPriority(waitedOn(clone)); !errors.Is(err, engine.ErrWaiting) {
+			t.Errorf("PassPriority() while the clone waits: error = %v, want %v", err, engine.ErrWaiting)
+		}
+		given = i + 1 // what the chooser goes on choosing, to the clone
 		mustChoose(t, clone, picks[i]...)
 		if got := summary(clone); got != want {
 			t.Errorf("clone made in choice %d came to\n%s, want\n%s", i, got, want)
@@ -141,11 +143,11 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 		given++
 		return picks[given-1]
 	}})
-	passAll(atOnce)
+	passAll(t, atOnce)
 	want := summary(atOnce)
 	g := newGamble(t, engine.Declining{})
 	hand := len(g.Hand(0))
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Hand(0)); got != hand+1 {
 		t.Errorf("len(Hand(0)) = %d as the game waits, want %d: the card is drawn", got, hand+1)
 	}
@@ -224,8 +226,8 @@ func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 	if p, ok := engine.PriorityPlayer(g); p != 0 || !ok {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	if got1, got3 := g.PoisonCounters(1), g.PoisonCounters(3); got1 != 1 || got3 != 1 {
 		t.Errorf("PoisonCounters(1), PoisonCounters(3) = %d, %d, want 1, 1", got1, got3)
 	}
@@ -240,14 +242,14 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 	g := mustNewMainPhaseWith(t, engine.Declining{}, sweeper)
 	engine.PutOntoBattlefield(g, 0, "Sweeper")
 	mustPassUntil(t, g, 1, model.StepEnd)
-	passAll(g)
+	passAll(t, g)
 
 	mustChoose(t, g, 1)
 
 	if p, ok := engine.PriorityPlayer(g); p != 0 || !ok || g.Step() != model.StepCleanup || len(g.Stack()) != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t in %v, want player 0 in the cleanup step, the ability on the stack", p, ok, g.Step())
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(1); got != 41 {
 		t.Errorf("Life(1) = %d, want 41", got)
 	}
@@ -271,7 +273,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	between := g.Clone()
 	mustCastWith(t, g, 0, "Gamble", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true, want false")
@@ -280,7 +282,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 		t.Errorf("Choose() in a clone made during a choice: error = %v, want %v", err, engine.ErrNoChoice)
 	}
 	mustCastWith(t, between, 0, "Gamble", engine.CastChoices{})
-	passAll(between)
+	passAll(t, between)
 	if _, ok := engine.Waiting(between); ok {
 		t.Error("Waiting() in a clone made between acts = true, want false")
 	}
@@ -296,13 +298,15 @@ func TestGameTakesNoChoiceWhileItsChooserMakesOne(t *testing.T) {
 			t.Errorf("Choose() error = %v, want %v", err, engine.ErrNoChoice)
 		}
 		before := summary(g)
-		g.PassPriority()
+		if err := g.PassPriority(waitedOn(g)); !errors.Is(err, engine.ErrWaiting) {
+			t.Errorf("PassPriority() error = %v, want %v", err, engine.ErrWaiting)
+		}
 		if got := summary(g); got != before {
 			t.Errorf("the game became\n%s, want it as it was:\n%s", got, before)
 		}
 		return nil
 	}})
-	passAll(g)
+	passAll(t, g)
 }
 
 // TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt checks 701.24a, 701.23b: a library shuffled after a choice waited for is in the order it would be in without waiting, in clones too.
@@ -314,7 +318,7 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 		g := mustNewGameInMainPhaseWith(t, chooser)
 		engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest", "Swamp", "Plains", "Mountain")
 		mustCastWithManaInPool(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
-		passAll(g)
+		passAll(t, g)
 		if want == "" {
 			want = summary(g)
 			continue
@@ -353,7 +357,7 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 	g := mustNewMainPhaseWith(t, countingWaiter(&asked), mourner)
 	first, second := engine.PutOntoBattlefield(g, 0, "Mourner"), engine.PutOntoBattlefield(g, 0, "Mourner")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
-	g.PassPriority() // it dies
+	mustPass(t, g, 0) // it dies
 
 	chosen := []int{1}
 	for range 2 {
@@ -372,7 +376,7 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 	if got, want := slices.Concat(g.Targets(stack[0]), g.Targets(stack[1])), []model.Target{model.TargetPlayer(1), model.TargetPlayer(0)}; !slices.Equal(got, want) {
 		t.Errorf("targets = %v, want %v", got, want)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if got := len(g.Stack()); got != 2 {
 		t.Errorf("len(Stack()) = %d once one player passed, want 2", got)
 	}
@@ -384,7 +388,7 @@ func TestRule603_3b_NobodyIsAskedInVain(t *testing.T) {
 
 	asked := 0
 	g := newGamble(t, countingWaiter(&asked))
-	passAll(g)
+	passAll(t, g)
 
 	if _, ok := engine.Waiting(g); !ok || asked != 0 {
 		t.Errorf("Waiting() = %t, the chooser asked to order abilities %d times, want true, 0", ok, asked)
@@ -411,7 +415,7 @@ func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 		t.Errorf("PlayLand() while the game waits: error = %v, want %v", err, engine.ErrWaiting)
 	}
 	mustChoose(t, g, 1)
-	passAll(g)
+	passAll(t, g)
 
 	if _, err := g.PlayLand(0, lands[1]); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
 		t.Errorf("PlayLand() of a second land: error = %v, want %v", err, engine.ErrLandAlreadyPlayed)
@@ -453,12 +457,12 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 		t.Fatalf("CastSpell() returned unexpected error: %v", err)
 	}
 	mustChoose(t, g, 1)
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	engine.ExilePermanent(g, g.Permanents(0)[1])
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustChoose(t, g, 0) // it goes to the command zone
-	passRound(g)
+	passRound(t, g)
 
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
@@ -472,7 +476,7 @@ func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 
 	g := mustNewAtraxaGameInTurn1(t, engine.Declining{})
 	engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, 1, 1))
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if c, ok := engine.Waiting(g); !ok || c.Player != 1 || c.Purpose.Action != model.ActionReturnToCommandZone || g.Name(c.Object) != atraxa {
 		t.Fatalf("Waiting() = %+v, %t, want player 1's choice about their commander", c, ok)
 	}
@@ -515,7 +519,7 @@ func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 		if got := test.g.ManaInPool(0, test.left); got != 1 {
 			t.Errorf("%s: mana of color %v left = %d, want 1", name, test.left, got)
 		}
-		passAll(test.g)
+		passAll(t, test.g)
 		if got := test.g.Life(0); got != 41 {
 			t.Errorf("%s: Life(0) = %d, want 41", name, got)
 		}
@@ -535,7 +539,7 @@ func TestRule103_8_GameWaitsInTheFirstUpkeep(t *testing.T) {
 	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, first), Chooser: engine.Declining{}}, commanderDecks("First", "First"))
 
 	mustChoose(t, g, 1)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(1); got != 41 {
 		t.Errorf("Life(1) = %d, want 41", got)
@@ -556,7 +560,7 @@ func TestRule608_2d_RepeatedProcessIsWaitedForEachTime(t *testing.T) {
 	if err := g.CastSpell(0, g.Stack()[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell() of a spell on the stack: error = %v, want %v", err, engine.ErrNoPermission)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	mustChoose(t, g, 0)
 	mustChoose(t, g, 0)
@@ -592,7 +596,7 @@ func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 			mustCastWith(t, g, 0, "Outer", engine.CastChoices{})
 			engine.PutOntoBattlefield(g, 0, "Bell")
 			engine.PutInHand(g, 0, "Blank")
-			passAll(g)
+			passAll(t, g)
 			if name == "waiting" {
 				onStack = len(g.Stack())
 				mustChoose(t, g, 0) // to gain life
@@ -605,7 +609,7 @@ func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 			if onStack > 2 {
 				t.Errorf("objects on the stack as the spell that resolves waits = %d, want 2, it and the one cast", onStack)
 			}
-			passAll(g)
+			passAll(t, g)
 			if got0, got1 := g.Life(0), g.Life(1); got0 != 50 || got1 != 39 {
 				t.Errorf("Life(0), Life(1) = %d, %d, want 50, 39", got0, got1)
 			}
@@ -636,10 +640,10 @@ func TestRule608_2f_ChoiceInTheMiddleOfAnEvent(t *testing.T) {
 		}
 		engine.PutOntoBattlefield(g, 0, "Mourner")
 		mustCastWith(t, g, 0, "Purge", engine.CastChoices{})
-		passAll(g)
+		passAll(t, g)
 		if want == "" {
 			want = summary(g)
-			passAll(g)
+			passAll(t, g)
 			if got := g.Life(0); got != 41 {
 				t.Errorf("Life(0) = %d, want 41: two creatures died at once, one of them the Mourner", got)
 			}
@@ -664,12 +668,12 @@ func TestClonesGoOnOnceTheGameHas(t *testing.T) {
 
 			g := newGamble(t, engine.Declining{})
 			engine.KeepEvery(g, every)
-			passAll(g)
+			passAll(t, g)
 			play := func(g *engine.Game) string {
 				for _, chosen := range [][]int{{4}, {1}, {0}, {0, 1}, {1}} {
 					mustChoose(t, g, chosen...)
 				}
-				passAll(g)
+				passAll(t, g)
 				return summary(g)
 			}
 			inChoice, again := g.Clone(), g.Clone()
@@ -677,16 +681,14 @@ func TestClonesGoOnOnceTheGameHas(t *testing.T) {
 
 			play(g)
 			between := g.Clone()
-			passAll(g)
+			passAll(t, g)
 			wantBetween := summary(g)
-			for range 4 {
-				passAll(g)
-			}
+			mustPassUntil(t, g, 2, model.StepUpkeep)
 
 			if got := play(inChoice); got != want {
 				t.Errorf("clone made in a choice came to\n%s, want\n%s", got, want)
 			}
-			passAll(between)
+			passAll(t, between)
 			if got := summary(between); got != wantBetween {
 				t.Errorf("clone made between acts came to\n%s, want\n%s", got, wantBetween)
 			}
@@ -725,18 +727,18 @@ func TestCloneActsOnItsOwn(t *testing.T) {
 		cast(g, id)
 	}
 	for range 3 {
-		passAll(g)
+		passAll(t, g)
 	}
 	engine.KeepEvery(g, 100) // so that the game and its clone do again the same acts first
 	for range 2 {            // to the next main phase, to have an odd number of acts
-		passAll(g)
+		passAll(t, g)
 	}
 
 	clone := g.Clone()
 	cast(g, hand[3])
 	cast(clone, hand[4])
-	passAll(g)
-	passAll(clone)
+	passAll(t, g)
+	passAll(t, clone)
 	mustChoose(t, g, 0)
 	mustChoose(t, clone, 0)
 
@@ -785,7 +787,7 @@ func TestChooseSaysAnEffectIsntDeterministic(t *testing.T) {
 			}
 			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			mustCastWith(t, g, 0, "Fickle", engine.CastChoices{})
-			passAll(g)
+			passAll(t, g)
 
 			if err := g.Choose(waitedOn(g), []int{0}); !errors.Is(err, engine.ErrNotDeterministic) {
 				t.Errorf("Choose() error = %v, want %v", err, engine.ErrNotDeterministic)
@@ -815,7 +817,7 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 	}
 	ability := g.Stack()[0]
 	hand := len(g.Hand(0))
-	passAll(g)
+	passAll(t, g)
 	if c, ok := engine.Waiting(g); !ok || c.Object != ability || c.Player != 0 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice for the ability", c, ok)
 	}
@@ -836,12 +838,26 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 	}
 }
 
+// actOnQuestion has the player the game waits on pass, or declare nothing. It returns the error, so that a goroutine can call it.
+func actOnQuestion(g *engine.Game) error {
+	q, _ := g.Question()
+	switch q.Kind {
+	case engine.QuestionKindAttackers:
+		return g.DeclareAttackers(q.Player, nil)
+	case engine.QuestionKindBlockers:
+		return g.DeclareBlockers(q.Player, nil)
+	case engine.QuestionKindPriority, engine.QuestionKindChoice: // a choice is refused
+		return g.PassPriority(q.Player)
+	}
+	return nil
+}
+
 // TestClonesGoOnConcurrently checks that clones made in a choice, which share what the game kept, can go on in goroutines of their own, as the game does, to the same.
 func TestClonesGoOnConcurrently(t *testing.T) {
 	t.Parallel()
 
 	g := newGamble(t, engine.Declining{})
-	passAll(g)
+	passAll(t, g)
 	games := []*engine.Game{g, g.Clone(), g.Clone(), g.Clone()}
 	var came [4]string
 	var all sync.WaitGroup
@@ -852,9 +868,12 @@ func TestClonesGoOnConcurrently(t *testing.T) {
 					t.Errorf("Choose(%v) returned unexpected error: %v", chosen, err)
 				}
 			}
-			for range 10 { // the game is kept again meanwhile
-				passAll(game.Clone())
-				passAll(game)
+			for range 20 { // the game is kept again meanwhile
+				for _, g := range []*engine.Game{game.Clone(), game} {
+					if err := actOnQuestion(g); err != nil {
+						t.Errorf("going on: %v", err)
+					}
+				}
 			}
 			came[i] = summary(game)
 		})
@@ -924,7 +943,7 @@ func TestActsKeepWhatTheyWereGiven(t *testing.T) {
 			attacker, blocker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			passToDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 			blocks := []model.Block{{Blocker: blocker, Attacker: attacker}}
 			mustDeclareBlockers(t, g, 1, blocks...)
 			blocks[0] = model.Block{}
@@ -936,7 +955,7 @@ func TestActsKeepWhatTheyWereGiven(t *testing.T) {
 			g := mustNewMainPhaseWith(t, nil)
 			engine.KeepEvery(g, 20) // so that the game kept is older than the act whose slice is changed
 			act(t, g)
-			g.PassPriority()
+			mustPass(t, g, 0)
 		})
 	}
 }
@@ -949,7 +968,7 @@ func passToDeclareAttackers(t *testing.T, g *engine.Game) {
 		if _, ok := engine.DeclaringPlayer(g); ok {
 			return
 		}
-		passAll(g)
+		passAll(t, g)
 	}
 	t.Fatalf("Step() = %v, want the game waiting for attackers", g.Step())
 }

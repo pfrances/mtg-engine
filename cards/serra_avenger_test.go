@@ -77,7 +77,7 @@ func TestSerraAvengerMayBeCastDuringAnOpponentsTurn(t *testing.T) {
 	t.Parallel()
 
 	g := avengerAt(t, 4, 1, 2, "Vedalken Orrery")
-	g.PassPriority()
+	mustPass(t, g, 1)
 
 	mustCastAndResolve(t, g, "Serra Avenger")
 }

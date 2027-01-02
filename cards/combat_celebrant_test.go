@@ -24,8 +24,8 @@ func TestCombatCelebrantExertedUntapsTheOtherCreaturesAndAddsACombatPhase(t *tes
 		t.Error("Object(Combat Celebrant).Tapped = false, want it to stay tapped, as only the others untap")
 	}
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Fatalf("Step() after the combat = %v, want the beginning of the added combat", got)
 	}

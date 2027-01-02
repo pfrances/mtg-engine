@@ -18,7 +18,7 @@ func TestRule603_3_TriggeredAbilityGoesOnTheStackBeforePriority(t *testing.T) {
 	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // state-based actions: Zulaport Cutthroat dies as player 1 would receive priority
+	mustPass(t, g, 0) // state-based actions: Zulaport Cutthroat dies as player 1 would receive priority
 
 	stack := g.Stack()
 	if len(stack) != 1 {
@@ -43,9 +43,9 @@ func TestRule608_2n_TriggeredAbilityResolvesThenCeasesToExist(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
-	g.PassPriority() // Zulaport Cutthroat dies, and its ability triggers
+	mustPass(t, g, 0) // Zulaport Cutthroat dies, and its ability triggers
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %q, want empty", got)
@@ -74,13 +74,13 @@ func TestRule603_10a_DiesTriggersLookBackInTime(t *testing.T) {
 	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 2)
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // both creatures die simultaneously
+	mustPass(t, g, 0) // both creatures die simultaneously
 
 	if got := len(g.Stack()); got != 2 {
 		t.Fatalf("len(Stack()) = %d, want 2: Zulaport Cutthroat's ability triggers for both deaths", got)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	if got := g.Life(1); got != 38 {
 		t.Errorf("Life(1) after both abilities resolved = %d, want 38", got)
 	}
@@ -97,7 +97,7 @@ func TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder(t *testing.T) {
 	engine.PutCounters(g, nonactive, model.CounterKindMinusOneMinusOne, 1)
 	engine.PutCounters(g, active, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // both die simultaneously
+	mustPass(t, g, 0) // both die simultaneously
 
 	var sources []model.ObjectID
 	for _, id := range g.Stack() {
@@ -128,7 +128,7 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.
 	engine.PutCounters(g, cutthroats[0], model.CounterKindMinusOneMinusOne, 1)
 	engine.PutCounters(g, cutthroats[2], model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // one of each player's dies; players 0 then 1 order their two abilities
+	mustPass(t, g, 0) // one of each player's dies; players 0 then 1 order their two abilities
 
 	if len(clones) != 2 {
 		t.Fatalf("triggered abilities ordered %d times, want 2", len(clones))
@@ -216,7 +216,7 @@ func TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose(t *tes
 			engine.PutCounters(g, zulaports[0], model.CounterKindMinusOneMinusOne, 1)
 			engine.PutCounters(g, zulaports[1], model.CounterKindMinusOneMinusOne, 1)
 
-			g.PassPriority() // both die simultaneously, and each one's ability triggers twice
+			mustPass(t, g, 0) // both die simultaneously, and each one's ability triggers twice
 
 			var sources []model.ObjectID
 			for _, id := range g.Stack() {
@@ -241,13 +241,13 @@ func TestRule800_4a_AbilitiesThePlayerControlsCeaseToExist(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	zulaport := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Zulaport Cutthroat")
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
-	g.PassPriority() // Zulaport Cutthroat dies, and its ability, which player 1 controls, triggers
+	mustPass(t, g, 0) // Zulaport Cutthroat dies, and its ability, which player 1 controls, triggers
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
 	}
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority() // player 1 loses as state-based actions are checked
+	mustPass(t, g, 1) // player 1 loses as state-based actions are checked
 
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) at 0 life = false, want true")
@@ -270,7 +270,7 @@ func TestRule800_4a_AbilityTriggeringAsItsControllerLeavesCeasesToExist(t *testi
 	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority() // Zulaport Cutthroat dies as player 1 loses
+	mustPass(t, g, 0) // Zulaport Cutthroat dies as player 1 loses
 
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) at 0 life = false, want true")
@@ -315,8 +315,8 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 	engine.GivePoisonCounters(g, 1, 1)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bird, Defender: 1})
-	passAll(g) // declare attackers
-	passAll(g) // declare blockers: nobody could block
+	passAll(t, g) // declare attackers
+	passAll(t, g) // declare blockers: nobody could block
 
 	var sources []model.ObjectID
 	for _, id := range g.Stack() {
@@ -325,7 +325,7 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 	if want := []model.ObjectID{bird}; !slices.Equal(sources, want) {
 		t.Fatalf("sources of Stack() after combat damage = %v, want %v", sources, want)
 	}
-	passAll(g) // the ability resolves
+	passAll(t, g) // the ability resolves
 	if got := g.PoisonCounters(1); got != 2 {
 		t.Errorf("PoisonCounters(1) = %d, want 2", got)
 	}
@@ -357,7 +357,7 @@ func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T
 	if got, want := g.Targets(stack[1]), []model.Target{model.TargetPlayer(3)}; !slices.Equal(got, want) {
 		t.Errorf("Targets(the ability) = %v, want %v", got, want)
 	}
-	passAll(g) // the ability resolves
+	passAll(t, g) // the ability resolves
 	if got := g.PoisonCounters(3); got != 1 {
 		t.Errorf("PoisonCounters(3) = %d, want 1", got)
 	}
@@ -374,7 +374,7 @@ func TestRule109_2_CreatureSpellBecomingATargetIsntACreature(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorBlue)
 
@@ -450,7 +450,7 @@ func TestRule734_1_ARefusedCastKeepsWhatTriggeredBeforeIt(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Mountain")
 	engine.PutInHand(g, 0, "Blank")
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Stack()), []string{"Zulaport Cutthroat"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q: the ability that triggered before the refused cast", got, want)
@@ -491,10 +491,10 @@ func TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCr
 		}
 		return nil
 	}}, reflecting)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Reflecting Guest", engine.CastChoices{})
-	passAll(g) // the spell resolves, and its enters ability goes on the stack
-	passAll(g) // which creates the reflexive one
+	passAll(t, g) // the spell resolves, and its enters ability goes on the stack
+	passAll(t, g) // which creates the reflexive one
 
 	if len(waiting) != 1 || waiting[0].Ability != -1 || waiting[0].Condition != "when you do" {
 		t.Errorf("Triggered() = %+v as it waited, want one, with Ability -1 and Condition %q", waiting, "when you do")
@@ -519,7 +519,7 @@ func TestAReflexiveTriggeringThatIsNoneTriggersNothing(t *testing.T) {
 	g := mustNewMainPhaseWith(t, nil, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.Trigger(model.ReflexiveTriggering{}) })))
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %q, want empty", got)
@@ -538,7 +538,7 @@ func TestADelayedTriggeredAbilityThatIsNoneIsNotCreated(t *testing.T) {
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	mustPassUntil(t, g, 1, model.StepEnd)
 
@@ -557,7 +557,7 @@ func TestRule603_7b_ADelayedTriggeredAbilityTriggersOnceForEventsThatHappenAtOnc
 	g := mustNewMainPhaseWith(t, nil, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(watch) })))
 	one, two := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	engine.Simultaneously(g, func() {
 		engine.PutIntoGraveyard(g, one)

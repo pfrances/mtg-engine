@@ -17,7 +17,7 @@ func TestFrostBreathOutlastsItsCastersUntapStep(t *testing.T) {
 	g := mustGameAt(t, s)
 	bears := g.Permanents(1)[0]
 	mustPassTo(t, g, 4, model.StepPrecombatMain)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCast(t, g, "Frost Breath", model.TargetObject(bears))
 	mustResolveStack(t, g)
 

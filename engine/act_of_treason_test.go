@@ -27,7 +27,7 @@ func TestRule611_2a_ActOfTreasonGainsControlUntilEndOfTurnUntapsAndGivesHaste(t 
 	engine.Tap(g, bears)
 
 	castActOfTreason(t, g, 0, bears)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, bears) || isTapped(g, bears) {
 		t.Fatalf("Permanents(0) = %q, tapped = %v, want an untapped Grizzly Bears under player 0", permanentNames(g, 0), isTapped(g, bears))
@@ -55,13 +55,13 @@ func TestRule302_6_ACreatureActOfTreasonTookIsSickForItsOwnerUntilTheirNextTurn(
 	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	castActOfTreason(t, g, 1, elves)
-	passAll(g)
+	passAll(t, g)
 	if !controls(g, 1, elves) {
 		t.Fatalf("Permanents(1) = %q, want Llanowar Elves under player 1", permanentNames(g, 1))
 	}
 
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
-	g.PassPriority() // player 2, then player 0 has priority
+	mustPass(t, g, 2) // player 2, then player 0 has priority
 
 	if !controls(g, 0, elves) {
 		t.Fatalf("Permanents(0) = %q, want Llanowar Elves back with player 0", permanentNames(g, 0))

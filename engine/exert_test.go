@@ -34,9 +34,9 @@ func TestRule701_43b_TheExertersUntapStepEndsTheExertOfAPermanentTheyDontControl
 	aura := g.Permanents(1)[1]
 	mustPassUntil(t, g, 6, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 0})
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastWith(t, g, 0, "Naturalize", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(aura)}}}, model.ColorGreen, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 	if o, _ := g.Object(celebrant); o.Controller != 0 || !isTapped(g, celebrant) {
 		t.Fatalf("Combat Celebrant is controlled by %d and tapped: %t, want player 0 and tapped", o.Controller, isTapped(g, celebrant))
 	}
@@ -109,7 +109,7 @@ func mustExertAndGiveAway(t *testing.T, card *model.OracleCard, permanents ...en
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	mustCastWith(t, g, 1, "Control Magic", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(celebrant)}}},
 		model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	return g, celebrant
 }
 

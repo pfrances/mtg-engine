@@ -17,8 +17,8 @@ func mustEquipAndAttack(t *testing.T, g *engine.Game, equip int) {
 		t.Fatalf("ActivateAbility(0, equipment) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: creature, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, equipped creature) returned unexpected error: %v", err)
 	}

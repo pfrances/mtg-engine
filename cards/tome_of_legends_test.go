@@ -74,7 +74,7 @@ func TestTomeOfLegendsGetsAPageCounterAsYourCommanderAttacks(t *testing.T) {
 			g := mustGameOfFormatAt(t, model.FormatCommander, leavingCommandersWhereTheyGo{}, s)
 
 			mustDeclareAttackersOf(t, g, tc.player, model.Attack{Attacker: g.Permanents(tc.player)[len(g.Permanents(tc.player))-1], Defender: 1 - tc.player})
-			passRound(g)
+			passRound(t, g)
 			mustResolveStack(t, g)
 
 			if got := mustPermanentNamed(t, g, 0, "Tome of Legends").Counters.Of(model.CounterKindPage); got != tc.pages {

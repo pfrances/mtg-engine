@@ -17,9 +17,9 @@ func TestRule508_4_ACreaturePutAttackingStaysAttackingThroughTheDeclaration(t *t
 	asked := 0
 	g := newPlayerGame(t, 0, attackingChooser(2, false, &asked), ambush())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
-	passAll(g) // beginning of combat
+	passAll(t, g) // beginning of combat
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
@@ -35,7 +35,7 @@ func TestRule508_8_ACreaturePutAttackingHasTheCombatDamageStepHappen(t *testing.
 
 	asked := 0
 	g := newPlayerGame(t, 0, attackingChooser(2, false, &asked), ambush())
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
@@ -53,7 +53,7 @@ func TestRule508_4d_ACreaturePutAttackingOnceBlockersAreDeclaredIsUnblocked(t *t
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g) // declare attackers
+	passAll(t, g) // declare attackers
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
@@ -69,7 +69,7 @@ func TestRule508_4_ACreaturePutAttackingCanAttackAPlaneswalker(t *testing.T) {
 	asked := 0
 	g := newPlayerGame(t, 0, attackingChooser(3, true, &asked), ambush(), jaceBeleren())
 	walker := putWalker(g, 3, jace, 5)
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
@@ -88,7 +88,7 @@ func TestRule509_3g_ACreaturePutAttackingTriggersAsItIsNotBlocked(t *testing.T) 
 	})
 	asked := 0
 	g := newPlayerGame(t, 0, attackingChooser(2, false, &asked), ambush(), prowler)
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	engine.PutInHand(g, 0, "Test Prowler")
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
@@ -150,10 +150,10 @@ func TestRule508_4_ACreaturePutAttackingIsNotDeclared(t *testing.T) {
 	tally := instant("Test Tally", model.Do(func(ctx model.Ctx) { ctx.GainLife(ctx.PlayersAttackedThisTurn(ctx.You()), ctx.You()) }))
 	g := newPlayerGame(t, 0, attackingChooser(2, false, &asked), ambush(), raider, tally)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	engine.PutInHand(g, 0, "Test Raider")
 	mustResolveAmbush(t, g, 0, "Test Ambush")
-	passAll(g) // beginning of combat
+	passAll(t, g) // beginning of combat
 
 	put := mustPermanentNamed(t, g, "Test Raider")
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: put, Defender: 1}}); err == nil {
@@ -174,7 +174,7 @@ func TestRule508_4_ACreaturePutAttackingAttacksEvenIfItsControllerChoosesNothing
 
 	nothing := picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{} }}
 	g := newPlayerGame(t, 0, nothing, ambush())
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
@@ -199,7 +199,7 @@ func TestRule613_1_AnAttackingFilterAppliesToACreaturePutAttacking(t *testing.T)
 	}}
 	g := newPlayerGame(t, 0, looking, ambush())
 	engine.PutCardOntoBattlefield(g, 0, banner)
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 
 	o, _ := g.Object(mustPermanentNamed(t, g, "Grizzly Bears"))
@@ -258,10 +258,10 @@ func mustResolveAmbush(t *testing.T, g *engine.Game, p model.PlayerID, name stri
 
 	engine.PutInHand(g, p, "Grizzly Bears")
 	for q := g.ActivePlayer(); q != p; q = (q + 1) % model.PlayerID(g.PlayerCount()) {
-		g.PassPriority()
+		mustPass(t, g, 0)
 	}
 	mustCastWith(t, g, p, name, engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 }
 
 func lives(g *engine.Game) []int {

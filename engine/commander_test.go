@@ -80,7 +80,7 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 			t.Errorf("ManaInPool(0, %v) after paying {W}{U}{B}{G} = %d, want 0", c, got)
 		}
 	}
-	passAll(g)
+	passAll(t, g)
 	if got, want := permanentNames(g, 0), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) after the commander resolved = %q, want %q", got, want)
 	}
@@ -151,7 +151,7 @@ func TestRule903_9a_CommanderInExileReturnsToTheCommandZone(t *testing.T) {
 	commander := mustCastCommander(t, g)
 	engine.ExilePermanent(g, commander)
 
-	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+	mustPass(t, g, 0) // state-based actions are checked as player 1 would receive priority
 
 	if got, want := names(g, g.CommandZone(0)), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("CommandZone(0) after the commander was exiled = %q, want %q", got, want)
@@ -170,7 +170,7 @@ func TestRule903_9b_CommanderReturnedToHandGoesToTheCommandZone(t *testing.T) {
 	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
 
 	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(model.TargetObject(commander))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("CommandZone(1) after Sink into Stupor returned the commander = %q, want %q", got, want)
@@ -198,7 +198,7 @@ func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
 	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
 
 	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(model.TargetObject(commander))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if len(asked) != 1 || asked[0].Player != 1 {
 		t.Errorf("choices to put the commander into the command zone = %+v, want one, for player 1", asked)
@@ -506,7 +506,7 @@ func mustCastCommander(t *testing.T, g *engine.Game) model.ObjectID {
 	if err := g.CastSpell(p, g.CommandZone(p)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(%d) returned unexpected error: %v", p, err)
 	}
-	passAll(g)
+	passAll(t, g)
 	permanents := g.Permanents(p)
 	if len(permanents) == 0 {
 		t.Fatalf("Permanents(%d) after the commander resolved = %q, want the commander last", p, names(g, permanents))
@@ -522,9 +522,9 @@ func mustLoseInCombat(t *testing.T, g *engine.Game, creature model.ObjectID) {
 	spiders := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: creature, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: spiders[0], Attacker: creature}, model.Block{Blocker: spiders[1], Attacker: creature})
-	passAll(g)
+	passAll(t, g)
 	if got := g.Step(); got != model.StepCombatDamage {
 		t.Fatalf("Step() after blocking = %v, want %v", got, model.StepCombatDamage)
 	}
@@ -594,7 +594,7 @@ func TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone(t
 	engine.PutCommanderOntoBattlefield(g, 0, 1)
 	engine.SetLife(g, 1, 0)
 
-	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+	mustPass(t, g, 0) // state-based actions are checked as player 1 would receive priority
 
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) at 0 life = false, want true")
@@ -629,7 +629,7 @@ func TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority(t *testing.T) {
 	if err := g.CastSpell(1, avacyn, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("CastSpell(1, Archangel Avacyn) without priority = %v, want %v", err, engine.ErrNoPriority)
 	}
-	g.PassPriority() // player 1 has priority
+	mustPass(t, g, 0) // player 1 has priority
 	if err := g.CastSpell(1, avacyn, engine.CastChoices{}); err != nil {
 		t.Errorf("CastSpell(1, Archangel Avacyn) with priority in player 0's turn returned unexpected error: %v", err)
 	}

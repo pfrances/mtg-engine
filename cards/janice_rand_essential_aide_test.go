@@ -29,8 +29,8 @@ func TestJaniceRandPutsACounterOnAnAttackingCommanderAndALandOntoTheBattlefield(
 	g := mustGameOfFormatAt(t, model.FormatCommander, nil, janiceStart("Tobias Andrion", "Janice Rand, Essential Aide", "Tobias Andrion"))
 	andrion := mustPermanentNamed(t, g, 0, "Tobias Andrion").ID
 
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: andrion, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}

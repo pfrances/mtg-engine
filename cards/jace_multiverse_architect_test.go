@@ -178,7 +178,7 @@ func TestJaceKeepsTheCreaturesFromAttackingThatTurnAlone(t *testing.T) {
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(1)}}}); err != nil {
 		t.Fatalf("CastSpell(1, Time Warp) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 	mustDeclareAttackersOf(t, g, 1)
 	mustPassTo(t, g, 5, model.StepDeclareAttackers)

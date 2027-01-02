@@ -51,7 +51,7 @@ func TestRule502_3_GrimMonolithDoesntUntapDuringItsControllersUntapStep(t *testi
 	if err := g.ActivateAbility(0, monolith, grimMonolithsUntap, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Grim Monolith, {4}) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	if isTapped(g, monolith) {
 		t.Error("Grim Monolith is tapped after its {4} ability resolves, want untapped")
 	}
@@ -66,7 +66,7 @@ func TestRule502_3_StopColdKeepsTheEnchantedPermanentTapped(t *testing.T) {
 	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
 	engine.Tap(g, elves)
 	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(model.TargetObject(elves))}, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	if !isTapped(g, elves) {
@@ -75,7 +75,7 @@ func TestRule502_3_StopColdKeepsTheEnchantedPermanentTapped(t *testing.T) {
 
 	aura := g.Permanents(0)[len(g.Permanents(0))-1]
 	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(model.TargetObject(aura))}, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 	if !isTapped(g, elves) {
 		t.Error("Llanowar Elves is untapped once Stop Cold is destroyed, before the next untap step, want tapped")
 	}
@@ -93,8 +93,8 @@ func TestRule701_26a_StopColdTapsTheEnchantedPermanent(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
-	passAll(g) // Stop Cold resolves and its trigger goes on the stack
-	passAll(g) // the trigger resolves
+	passAll(t, g) // Stop Cold resolves and its trigger goes on the stack
+	passAll(t, g) // the trigger resolves
 
 	if !isTapped(g, bears) {
 		t.Error("Grizzly Bears enchanted by Stop Cold is untapped once its trigger resolved, want tapped")

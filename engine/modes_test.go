@@ -83,7 +83,7 @@ func TestRule601_2b_ModeIsChosenAsTheSpellIsCast(t *testing.T) {
 			if got := g.Modes(g.Stack()[0]); !slices.Equal(got, test.modes) {
 				t.Errorf("Modes() = %v, want %v", got, test.modes)
 			}
-			passAll(g)
+			passAll(t, g)
 			if got := g.Life(0); got != 41 || !controls(g, 1, bears) {
 				t.Errorf("Life(0) = %d, creature still there %t, want 41, true", got, controls(g, 1, bears))
 			}
@@ -124,7 +124,7 @@ func TestRule608_2g_ASpellIsCastWithNoModeChosenDuringAResolution(t *testing.T) 
 
 	g, card := castingFromGraveyard(t, choosingNoMode(), upToOneGain())
 	mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
-	passAll(g) // the Test Caster resolves
+	passAll(t, g) // the Test Caster resolves
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Charm"}) || slices.Contains(g.Graveyard(0), card) {
 		t.Fatalf("Stack() = %q, want the Charm, out of the graveyard", got)
@@ -132,7 +132,7 @@ func TestRule608_2g_ASpellIsCastWithNoModeChosenDuringAResolution(t *testing.T) 
 	if got := g.Modes(g.Stack()[0]); len(got) != 0 {
 		t.Errorf("Modes() = %v, want none", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(0); got != 40 {
 		t.Errorf("Life(0) = %d, want 40", got)
 	}
@@ -199,7 +199,7 @@ func TestRule700_2a_NoModeThatCanBeChosen(t *testing.T) {
 				g, _ := castingFromGraveyard(t, rec, test.effect)
 				if during {
 					mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
-					passAll(g) // the Test Caster resolves
+					passAll(t, g) // the Test Caster resolves
 				} else {
 					err := g.Perform(0, mustListed(t, g, engine.ActionKindCast, engine.PutInHand(g, 0, "Charm")[0]))
 					if test.cast != (err == nil) {
@@ -238,7 +238,7 @@ func TestRule700_2a_NothingIsChosenForASpellWithTooFewModes(t *testing.T) {
 	card = g.Graveyard(0)[0]
 
 	mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
-	passAll(g) // the Test Caster resolves
+	passAll(t, g) // the Test Caster resolves
 
 	if slices.ContainsFunc(rec.choices, func(c choices.Choice) bool { return c.Purpose.Action == model.ActionSacrifice }) {
 		t.Error("a sacrifice was asked, want none")
@@ -267,9 +267,9 @@ func TestRule700_2d_ModesChosenMoreThanOnce(t *testing.T) {
 		t.Errorf("CastSpell(Again) with modes out of order: error = %v, want %v", err, engine.ErrIllegalModes)
 	}
 	mustCastWith(t, g, 0, "Again", engine.CastChoices{Modes: []int{0, 0, 1}, Targets: oneEach(bears, bears)})
-	passAll(g)
+	passAll(t, g)
 	mustCastWith(t, g, 0, "Again", engine.CastChoices{Modes: []int{0, 0, 0}, Targets: oneEach(bears, giant, giant)})
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Counters(bears.Object, model.CounterKindPlusOnePlusOne); got != 4 {
 		t.Errorf("counters on the Bears = %d, want 4: two put, then one more by proliferating, then one put", got)
@@ -378,7 +378,7 @@ func TestRule115_3_UpToSoManyTargets(t *testing.T) {
 			if test.leaves {
 				engine.ExilePermanent(g, permanents[0])
 			}
-			passAll(g)
+			passAll(t, g)
 			if got := g.Life(0); got != test.life {
 				t.Errorf("Life(0) = %d, want %d", got, test.life)
 			}
@@ -412,7 +412,7 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 	engine.SetLife(g, 2, 0) // they leave the game
 
 	for len(g.Stack()) > 0 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	if got := g.Life(0); got != 42 {
@@ -443,7 +443,7 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 
 	for target, want := range map[model.Target]model.Recipient{model.TargetObject(bears): model.RecipientObject(bears), model.TargetPlayer(1): model.RecipientPlayer(1)} {
 		mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(target)})
-		passAll(g)
+		passAll(t, g)
 		if !slices.Equal(hit, []model.Recipient{want}) {
 			t.Errorf("targets = %v, want %v", hit, want)
 		}
@@ -459,14 +459,14 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 		t.Errorf("CastSpell(Raise, a card in exile) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	mustCastWith(t, g, 0, "Raise", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Graveyard(1)[0]))})
-	passAll(g)
+	passAll(t, g)
 	if got, want := permanentNames(g, 0), []string{"Grizzly Bears", "Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) = %q, want %q", got, want)
 	}
 
 	engine.PutOntoBattlefield(g, 0, "Stifler")
 	mustCastWith(t, g, 0, "Progress", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Stack()); got != 0 {
 		t.Errorf("len(Stack()) = %d, want 0: the ability can't target itself", got)
 	}
@@ -496,7 +496,7 @@ func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
 		t.Errorf("CastSpell() with X = 2: error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	mustCastWith(t, g, 0, "Zap", engine.CastChoices{X: 3, Targets: oneEach(model.TargetObject(giant))})
-	passAll(g)
+	passAll(t, g)
 
 	if controls(g, 1, giant) {
 		t.Error("the Hill Giant is still there, want it destroyed")
@@ -518,7 +518,7 @@ func TestRule608_2c_WhatHappenedThisWay(t *testing.T) {
 	mustCastWith(t, g, 0, "Destroy All", engine.CastChoices{})
 	hand := len(g.Hand(0))
 
-	passAll(g)
+	passAll(t, g)
 
 	if drawn, life := len(g.Hand(0))-hand, g.Life(0); drawn != 2 || life != 42 {
 		t.Errorf("drawn %d, Life(0) %d, want 2, 42: one has indestructible", drawn, life)
@@ -546,7 +546,7 @@ func TestRule118_12_IfYouDoIsAboutTheChoice(t *testing.T) {
 			mustCastWith(t, g, 0, "Bargain", engine.CastChoices{})
 			hand := len(g.Hand(0))
 
-			passAll(g)
+			passAll(t, g)
 
 			if drawn, life := len(g.Hand(0))-hand, g.Life(0); drawn != test.want || life != test.life-test.want {
 				t.Errorf("drawn %d, Life(0) %d, want %d, %d", drawn, life, test.want, test.life-test.want)
@@ -582,12 +582,12 @@ func TestRule603_12_WhenYouDo(t *testing.T) {
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastWith(t, g, 0, "Offering", engine.CastChoices{})
 
-	passAll(g)
+	passAll(t, g)
 
 	if len(g.Stack()) != 2 || modes != 2 || targets != 2 {
 		t.Fatalf("len(Stack()) = %d, modes chosen %d times, targets %d times, want 2 each", len(g.Stack()), modes, targets)
 	}
-	passAll(g)
+	passAll(t, g)
 	if controls(g, 1, giant) {
 		t.Error("the Hill Giant targeted is still there, want it destroyed")
 	}
@@ -621,7 +621,7 @@ func TestRule608_2d_ChoicesOfAResolution(t *testing.T) {
 	}
 	mustCastWith(t, g, 0, "Ask", engine.CastChoices{})
 
-	passAll(g)
+	passAll(t, g)
 
 	if want := []any{1, model.PlayerID(1), 7, model.ColorGreen, 1, true, true}; !slices.Equal(got, want) {
 		t.Errorf("chosen = %v, want %v", got, want)
@@ -649,7 +649,7 @@ func TestRule601_2c_AsManyTargetsAsTheTextSays(t *testing.T) {
 	mustCastWith(t, g, 0, "Charm", choices)
 
 	choices.Modes[0], choices.Targets[0][0] = 1, giant
-	passAll(g)
+	passAll(t, g)
 
 	if controls(g, 1, bears.Object) || !controls(g, 1, giant.Object) {
 		t.Errorf("Permanents(1) = %q, want the Bears destroyed", permanentNames(g, 1))
@@ -695,7 +695,7 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 			mustPassUntil(t, g, 1, model.StepPostcombatMain)
 
 			for len(g.Stack()) > 0 {
-				passAll(g)
+				passAll(t, g)
 			}
 
 			if got := g.Life(0); got != test.life {
@@ -718,7 +718,7 @@ func TestRule701_6a_CounteredAbilityGoesNowhere(t *testing.T) {
 	ability := g.Stack()[1]
 	mustCastWith(t, g, 0, "Stifle", engine.CastChoices{Targets: oneEach(model.TargetObject(ability))})
 
-	passAll(g)
+	passAll(t, g)
 
 	if want := []model.LeftZone{{Object: ability, From: model.ZoneStack}}; !slices.Equal(countered, want) {
 		t.Errorf("countered = %+v, want %+v", countered, want)
@@ -763,7 +763,7 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 			mustCastWith(t, g, 0, "Tax", engine.CastChoices{})
 
 			for len(g.Stack()) > 0 {
-				g.PassPriority()
+				mustPass(t, g, waitedOn(g))
 			}
 
 			if !slices.EqualFunc(asked, test.want, func(a, b choices.Choice) bool { return a.Player == b.Player && a.Purpose == b.Purpose }) {
@@ -794,11 +794,11 @@ func TestRule101_4_PlayersAreInAPNAPOrder(t *testing.T) {
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 3, model.StepPrecombatMain) // player 2's turn
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 2)
+	mustPass(t, g, 3)
 	mustCastWith(t, g, 0, "Each", engine.CastChoices{})
 
-	passAll(g)
+	passAll(t, g)
 
 	if want := []model.PlayerID{2, 3, 1, 2, 3, 0, 1}; !slices.Equal(asked, want) {
 		t.Errorf("players who choose = %v, want %v", asked, want)
@@ -827,7 +827,7 @@ func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing
 	engine.PutOntoBattlefield(g, 1, "Mourner")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 
-	g.PassPriority() // it dies
+	mustPass(t, g, 0) // it dies
 
 	want := []string{
 		"0 false 4 [Watcher] 2",                 // its target, player 1's two abilities waiting
@@ -880,7 +880,7 @@ func TestRule800_4a_AbilityOfAPlayerWhoLeftIsntPutOnTheStack(t *testing.T) {
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 	engine.GivePoisonCounters(g, 1, 10)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := g.Triggered(); len(got) > 0 || len(g.Stack()) > 0 {
 		t.Errorf("Triggered() = %+v, Stack() = %v, want none", got, g.Stack())
@@ -924,7 +924,7 @@ func TestRule603_12_EachReflexiveAbilityIsItsOwn(t *testing.T) {
 	mustCastWith(t, g, 0, "Fling", engine.CastChoices{})
 
 	for range 3 {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if want := []choices.Option{{Kind: choices.OptionKindObject, Object: bears[0]}, {Kind: choices.OptionKindObject, Object: bears[1]}}; !slices.Equal(offered, want) {
@@ -974,7 +974,7 @@ func TestRule601_2c_XTargets(t *testing.T) {
 			if !errors.Is(err, test.want) {
 				t.Fatalf("CastSpell() error = %v, want %v", err, test.want)
 			}
-			passAll(g)
+			passAll(t, g)
 			if got, want := g.Life(0), 40+test.targets; err == nil && got != want {
 				t.Errorf("Life(0) = %d, want %d", got, want)
 			}
@@ -1003,7 +1003,7 @@ func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
 
 	mustAttackUnblocked(t, g, model.Attack{Attacker: id, Defender: 1})
 	mustDealCombatDamage(t, g)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(0); !slices.Equal(most, []int{2}) || got != 42 {
 		t.Errorf("most targets = %v, Life(0) = %d, want [2], 42", most, got)
@@ -1034,7 +1034,7 @@ func TestRule700_2_NumberOfModesDependsOnTheGame(t *testing.T) {
 	mustCastWith(t, g, 0, "Will", engine.CastChoices{Modes: []int{0, 1}})
 	engine.ExilePermanent(g, ring)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(0); got != 51 {
 		t.Errorf("Life(0) = %d, want 51", got)
@@ -1063,13 +1063,13 @@ func TestRule603_3b_ReflexiveAbilitiesAreOrdered(t *testing.T) {
 
 			g := mustNewMainPhaseWith(t, picker{pick: test.pick}, reckoning)
 			mustCastWith(t, g, 0, "Reckoning", engine.CastChoices{})
-			passAll(g)
-			passAll(g)
+			passAll(t, g)
+			passAll(t, g)
 
 			if got := g.Life(0); got != test.want {
 				t.Errorf("Life(0) = %d, want %d", got, test.want)
 			}
-			passAll(g)
+			passAll(t, g)
 			if got := g.Life(0); got != 51 {
 				t.Errorf("Life(0) = %d, want 51", got)
 			}

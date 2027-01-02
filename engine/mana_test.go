@@ -59,7 +59,7 @@ func TestRule500_5_ManaPoolEmptiesAtEndOfStep(t *testing.T) {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
 	}
 
-	passAll(g) // the precombat main phase ends
+	passAll(t, g) // the precombat main phase ends
 
 	if got := g.ManaInPool(0, model.ColorBlue); got != 0 {
 		t.Errorf("ManaInPool(0, %v) after the main phase ended = %d, want 0", model.ColorBlue, got)
@@ -77,14 +77,14 @@ func TestRule502_3_ActivePlayerUntapsTheirPermanents(t *testing.T) {
 	}
 
 	for g.ActivePlayer() == 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 	if tapped, ok := g.IsTapped(island); !tapped || !ok {
 		t.Fatalf("IsTapped(Island) on player 1's turn = %t, %t, want true, true: player 1's untap step doesn't untap player 0's permanents", tapped, ok)
 	}
 
 	for g.ActivePlayer() != 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 	if tapped, ok := g.IsTapped(island); tapped || !ok {
 		t.Errorf("IsTapped(Island) on player 0's next turn = %t, %t, want false, true", tapped, ok)
@@ -97,7 +97,7 @@ func TestRule605_3a_ManaAbilitiesNeedPriority(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
-	g.PassPriority() // player 1 has priority
+	mustPass(t, g, 0) // player 1 has priority
 
 	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("TapForMana(0, Island) without priority error = %v, want %v", err, engine.ErrNoPriority)
@@ -115,13 +115,13 @@ func TestRule117_4_ActivatingAManaAbilityRestartsThePasses(t *testing.T) {
 	g := newStockedGame(t)
 	forest := engine.PutOntoBattlefield(g, 1, "Forest")
 
-	g.PassPriority() // player 0 passes in their upkeep
+	mustPass(t, g, 0) // player 0 passes in their upkeep
 	if err := g.TapForMana(1, forest, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(1, Forest) returned unexpected error: %v", err)
 	}
-	g.PassPriority() // player 1
-	g.PassPriority() // player 2
-	g.PassPriority() // player 3
+	mustPass(t, g, 1) // player 1
+	mustPass(t, g, 2) // player 2
+	mustPass(t, g, 3) // player 3
 
 	if got := g.Step(); got != model.StepUpkeep {
 		t.Errorf("Step() = %v, want %v: player 0 hasn't passed since player 1 acted", got, model.StepUpkeep)
@@ -137,7 +137,7 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
-	passAll(g) // Sol Ring resolves
+	passAll(t, g) // Sol Ring resolves
 	solRing := mustFindPermanent(t, g, 0, "Sol Ring")
 
 	if err := g.TapForMana(0, solRing, engine.ManaChoice{}); err != nil {

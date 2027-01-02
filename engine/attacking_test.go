@@ -45,7 +45,7 @@ func TestRule508_1k_ACreatureIsAttackingUntilTheCombatPhaseEnds(t *testing.T) {
 	if got := g.Power(bears); got != 3 {
 		t.Errorf("Power(Grizzly Bears) = %d in the end of combat step, want 3: it is still attacking", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Power(bears); got != 2 {
 		t.Errorf("Power(Grizzly Bears) = %d after combat, want 2: no creature is attacking", got)
 	}
@@ -58,7 +58,7 @@ func TestRule506_4_AnAttackerThatChangesControllersIsNoLongerAttacking(t *testin
 
 	g, bears := newAttackedUnderOriflamme(t)
 	engine.Create(g, bears, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if got := g.Power(bears); got != 2 {
 		t.Errorf("Power(Grizzly Bears) = %d under player 2's control, want 2: it left combat", got)
 	}

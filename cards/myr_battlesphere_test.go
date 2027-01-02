@@ -83,7 +83,7 @@ func TestMyrBattlesphereStillDamagesWhatItWasAttackingAsItLeft(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: sphere, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Myr Battlesphere) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(sphere)}}}); err != nil {
 		t.Fatalf("CastSpell(1, Swords to Plowshares) returned unexpected error: %v", err)
 	}

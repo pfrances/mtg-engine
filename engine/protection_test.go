@@ -170,7 +170,7 @@ func mustGiveProtection(t *testing.T, g *engine.Game, p model.PlayerID, mother, 
 	if err := g.ActivateAbility(p, mother, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(to))}); err != nil {
 		t.Fatalf("ActivateAbility(%d, Mother of Runes) returned unexpected error: %v", p, err)
 	}
-	passAll(g)
+	passAll(t, g)
 }
 
 // TestRule702_16b_AProtectedCreatureCantBeTargetedByASpellWithTheQuality checks 702.16b: Swords to Plowshares is white, so it can't target Black Knight,
@@ -186,7 +186,7 @@ func TestRule702_16b_AProtectedCreatureCantBeTargetedByASpellWithTheQuality(t *t
 			knight := engine.PutOntoBattlefield(g, 0, blackKnight)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			if caster == 1 {
-				g.PassPriority()
+				mustPass(t, g, 0)
 			}
 			if !engine.HasKeyword(g, knight, model.KeywordProtection) {
 				t.Errorf("HasKeyword(Black Knight, KeywordProtection) = false, want true (702.1)")
@@ -237,9 +237,9 @@ func TestRule702_16b_ATargetThatGainsProtectionIsIllegalAsTheSpellResolves(t *te
 	g := mustProtectionGame(t, choosing(B))
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mother := engine.PutOntoBattlefield(g, 0, motherOfRunes)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Murder", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, B, B, B)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustGiveProtection(t, g, 0, mother, bears)
 	resolveStack(t, g)
 
@@ -439,8 +439,8 @@ func TestRule601_2a_ASpellCastByCascadeIsTargetedAsWhatItIsCastAs(t *testing.T) 
 	engine.PutOnTopOfLibrary(g, 0, "Bonecrusher Giant")
 
 	mustCastWith(t, g, 0, "Bloodbraid Elf", engine.CastChoices{}, R, G, model.ColorColorless, model.ColorColorless)
-	passAll(g) // the cascade trigger resolves, casting Stomp
-	passAll(g) // Stomp resolves
+	passAll(t, g) // the cascade trigger resolves, casting Stomp
+	passAll(t, g) // Stomp resolves
 
 	if got := g.Damage(bears); got != 2 {
 		t.Errorf("Damage(Grizzly Bears) = %d, want 2", got)
@@ -494,7 +494,7 @@ func TestRule702_16f_ProtectionRestrictsOnlyTheBlockingOfItsPermanent(t *testing
 	mother := engine.PutOntoBattlefield(g, 1, motherOfRunes)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: knight, Defender: 1}, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: mother, Attacker: bears})
 }
@@ -510,7 +510,7 @@ func TestRule702_16f_AProtectedAttackerCantBeBlockedByACreatureWithTheQuality(t 
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: knight, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 
 	err := g.DeclareBlockers(1, []model.Block{{Blocker: mother, Attacker: knight}})
 	if !errors.Is(err, engine.ErrCantBlock) {
@@ -529,7 +529,7 @@ func TestRule702_16e_DamageFromASourceWithTheQualityIsPrevented(t *testing.T) {
 	knight := engine.PutOntoBattlefield(g, 1, blackKnight)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: knight, Attacker: attacker})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
@@ -551,7 +551,7 @@ func TestRule702_16e_DamageFromASourceWithoutTheQualityIsDealt(t *testing.T) {
 	knight := engine.PutOntoBattlefield(g, 1, blackKnight)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: knight, Attacker: giant})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
@@ -574,7 +574,7 @@ func TestRule702_16e_AGrantedProtectionPreventsDamage(t *testing.T) {
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: giant})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
@@ -593,7 +593,7 @@ func TestRule702_16e_ProtectionPreventsOnlyTheDamageDealtToItsPermanent(t *testi
 	engine.PutOntoBattlefield(g, 1, blackKnight)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1)
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 

@@ -85,8 +85,8 @@ func TestHughFirstOfMany_ASpellWithXIsReplicated(t *testing.T) {
 	if got, want := tappedPermanents(g), 7; got != want {
 		t.Errorf("tapped %d lands, want %d, {2}{2} and {2}{U} once", got, want)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	var values []int
 	for _, id := range g.Stack() {

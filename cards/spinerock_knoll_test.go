@@ -89,7 +89,7 @@ func TestSpinerockKnollCountsNoDamageDealtToItsController(t *testing.T) {
 	mustDeclareAttackersOf(t, g, 1,
 		model.Attack{Attacker: g.Permanents(1)[0], Defender: 0}, model.Attack{Attacker: g.Permanents(1)[1], Defender: 0})
 	mustPassTo(t, g, 6, model.StepPostcombatMain)
-	g.PassPriority() // player 1's, the active player
+	mustPass(t, g, 1) // player 1's, the active player
 
 	mustActivateHideaway(t, g, "Spinerock Knoll")
 
@@ -107,7 +107,7 @@ func TestSpinerockKnollCountsTheDamageOfThisTurnOnly(t *testing.T) {
 	g := mustHideAwayUnder(t, nil, "Spinerock Knoll", "Hill Giant", []engine.PlayerStart{{Life: 20}, {Life: 20}}, battlefield)
 	mustAttackWith(t, g, creatures, []model.PlayerID{1, 1})
 	mustPassTo(t, g, 6, model.StepPrecombatMain)
-	g.PassPriority() // player 1's, the active player
+	mustPass(t, g, 1) // player 1's, the active player
 
 	mustActivateHideaway(t, g, "Spinerock Knoll")
 

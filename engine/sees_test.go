@@ -22,12 +22,12 @@ func TestRule603_6a_WhenThisEnters(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, "Herald", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Life(0); got != 41 {
 		t.Errorf("Life(0) = %d, want 41", got)
 	}
@@ -57,7 +57,7 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 	lands := len(g.Hand(0)) - 2 // what they drew enters too
 
 	mustCastWith(t, g, 0, "Welcome", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := len(g.Stack()), 2*(1+lands); got != want {
 		t.Errorf("len(Stack()) = %d, want %d: each Greeter sees the other, and each land, enter", got, want)
@@ -144,7 +144,7 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 						engine.ExilePermanent(g, watcherID)
 					}
 				})
-				g.PassPriority()
+				mustPass(t, g, 0)
 
 				if got := len(g.Stack()); got != tc.want[source] {
 					t.Errorf("source %s: len(Stack()) = %d, want %d", source, got, tc.want[source])
@@ -164,7 +164,7 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 			engine.ExilePermanent(g, other)
 			engine.ExilePermanent(g, entered)
 		})
-		g.PassPriority()
+		mustPass(t, g, 0)
 
 		if got := len(g.Stack()); got != 0 {
 			t.Errorf("len(Stack()) = %d, want 0", got)
@@ -198,7 +198,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 	ids = append(engine.PutInHand(g, 0, "Counterspell"), bears)
 
 	mustCastWith(t, g, 0, "Misuse", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if !slices.Contains(names(g, g.Hand(0)), "Counterspell") || !controls(g, 1, bears) {
 		t.Errorf("Hand(0) = %q, Permanents(1) = %q, want Counterspell and Grizzly Bears still there", names(g, g.Hand(0)), permanentNames(g, 1))
@@ -249,7 +249,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			ability: model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
-				g.PassPriority()
+				mustPass(t, g, 0)
 				mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 			},
 			want: 1, // the spell itself
@@ -276,7 +276,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, "Watcher")
 			tc.do(t, g)
 			if g.Step() == model.StepPrecombatMain && len(g.Stack()) == 0 {
-				g.PassPriority()
+				mustPass(t, g, 0)
 			}
 
 			if got := len(g.Stack()); got != tc.want {

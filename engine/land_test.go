@@ -59,7 +59,7 @@ func TestRule305_2_LandDropComesBackEachTurn(t *testing.T) {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
 	}
 	for g.Turn() < 5 || g.Step() != model.StepPrecombatMain {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if _, err := g.PlayLand(0, inHand(t, g, 0, "Island")); err != nil {
@@ -77,20 +77,22 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
-		{name: "other_players_turn", player: 1, setup: func(_ *testing.T, g *engine.Game) {
-			passAll(g)
-			passAll(g)
-			g.PassPriority() // player 1 has priority in player 0's main phase
+		{name: "other_players_turn", player: 1, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(t, g)
+			passAll(t, g)
+			mustPass(t, g, 0) // player 1 has priority in player 0's main phase
 		}},
-		{name: "without_priority", player: 0, setup: func(_ *testing.T, g *engine.Game) {
-			passAll(g)
-			passAll(g)
-			g.PassPriority() // player 0 passed in their main phase
+		{name: "without_priority", player: 0, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(t, g)
+			passAll(t, g)
+			mustPass(t, g, 0) // player 0 passed in their main phase
 		}},
 		{name: "with_a_spell_on_the_stack", player: 0, setup: func(t *testing.T, g *engine.Game) {
 			t.Helper()
-			passAll(g)
-			passAll(g)
+			passAll(t, g)
+			passAll(t, g)
 			mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 		}},
 	}

@@ -725,7 +725,7 @@ func TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController(t *testing.T) {
 	}
 	vaults := PutInHand(g, 0, "Open the Vaults")[0]
 	for g.world.Turn.Step() != model.StepPrecombatMain {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	for range 6 {
 		AddMana(g, 0, model.ColorWhite)
@@ -734,7 +734,7 @@ func TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController(t *testing.T) {
 		t.Fatalf("CastSpell(Open the Vaults) returned unexpected error: %v", err)
 	}
 	for range g.PlayerCount() {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 
 	if in := g.Graveyard(1); !slices.Contains(in, aura) {

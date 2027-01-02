@@ -16,7 +16,7 @@ func TestRule504_1_ActivePlayerDrawsInDrawStep_EvenOnFirstTurn(t *testing.T) {
 	g := mustNewGame(t, 4)
 	engine.PutOnTopOfLibrary(g, 0, "Forest", "Island")
 
-	passAll(g) // upkeep ends, the draw step begins
+	passAll(t, g) // upkeep ends, the draw step begins
 
 	if got := g.Step(); got != model.StepDraw {
 		t.Fatalf("Step() = %v, want %v", got, model.StepDraw)
@@ -38,7 +38,7 @@ func TestRule704_5b_DrawingFromAnEmptyLibraryLoses(t *testing.T) {
 
 	g := mustNewGame(t, 4)
 
-	passAll(g) // player 0 draws from an empty library
+	passAll(t, g) // player 0 draws from an empty library
 
 	if !g.HasLost(0) {
 		t.Errorf("HasLost(0) after drawing from an empty library = false, want true")
@@ -55,7 +55,7 @@ func TestRule103_8a_TwoPlayerStarterSkipsFirstDraw(t *testing.T) {
 	g := mustNewGame(t, 2)
 	engine.PutOnTopOfLibrary(g, 0, "Island")
 
-	passAll(g) // upkeep ends
+	passAll(t, g) // upkeep ends
 
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() after the starting player's first upkeep = %v, want %v", got, model.StepPrecombatMain)

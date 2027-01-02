@@ -70,7 +70,7 @@ func TestRhonasBlocksOnlyWithAnotherCreatureWithPower4OrGreater(t *testing.T) {
 		if err := g.DeclareAttackers(1, []model.Attack{{Attacker: attacker, Defender: 0}}); err != nil {
 			t.Fatalf("DeclareAttackers(1, Grizzly Bears) returned unexpected error: %v", err)
 		}
-		passRound(g)
+		passRound(t, g)
 
 		err := g.DeclareBlockers(0, []model.Block{{Blocker: mustPermanentNamed(t, g, 0, "Rhonas the Indomitable").ID, Attacker: attacker}})
 
@@ -90,7 +90,7 @@ func TestRhonasCountsTheCreaturesOfItsController(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Rhonas the Indomitable").ID, Attacker: attacker}})
 	if err != nil {

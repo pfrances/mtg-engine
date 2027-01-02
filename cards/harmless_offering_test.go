@@ -76,7 +76,7 @@ func TestHarmlessOfferingPhasesInUnderTheOpponent(t *testing.T) {
 		t.Errorf("Object(%d) = phased out %t under player %d, want phased out under player 1", bears, o.PhasedOut, o.Controller)
 	}
 	for g.ActivePlayer() != 1 || g.Step() != model.StepUpkeep {
-		passRound(g)
+		passRound(t, g)
 	}
 
 	if got, want := bearsControllers(g), []model.PlayerID{1}; !slices.Equal(got, want) {

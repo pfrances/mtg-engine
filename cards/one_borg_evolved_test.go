@@ -26,7 +26,7 @@ func TestOneBorgEvolvedGivesArtifactCreaturesItsKeywords(t *testing.T) {
 		}
 	}
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(subadjunct)}}}); err != nil {
 		t.Fatalf("CastSpell(1, Swords to Plowshares) returned unexpected error: %v", err)
 	}

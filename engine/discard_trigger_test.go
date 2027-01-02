@@ -59,7 +59,7 @@ func TestRule603_2c_OneOrMoreCardsDiscardedAtOnceTriggerItOnce(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(Careful Study) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("%d objects on the stack after the discard, want Marauding Mako's ability", got)
 	}
@@ -104,7 +104,7 @@ func TestRule514_1_ACardDiscardedForHandSizeIsDiscarded(t *testing.T) {
 		Battlefield: []engine.Permanent{{Card: "Megrim"}},
 	})
 
-	passAll(g)
+	passAll(t, g)
 	if got := g.Step(); got != model.StepCleanup || len(g.Stack()) != 1 {
 		t.Fatalf("step %v with %d objects on the stack, want Megrim's ability in the cleanup step", got, len(g.Stack()))
 	}
@@ -290,7 +290,7 @@ func TestRule603_4_ADiscardTriggerCountsTheCardThatTriggersIt(t *testing.T) {
 				case engine.QuestionKindBlockers:
 					err = g.DeclareBlockers(q.Player, nil)
 				case engine.QuestionKindPriority, engine.QuestionKindChoice:
-					g.PassPriority()
+					mustPass(t, g, waitedOn(g))
 				}
 				if err != nil {
 					t.Fatalf("declaring returned unexpected error: %v", err)

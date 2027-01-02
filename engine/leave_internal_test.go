@@ -42,7 +42,7 @@ func TestRule603_10a_WhatLeavesWithItsOwnerSeesTheRestLeaveEvenWithNoBracketArou
 		t.Fatalf("CastSpell(Lunarch Veteran for its disturb cost) returned unexpected error: %v", err)
 	}
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	phantom := g.Permanents(0)[0]
 	for _, id := range []model.ObjectID{phantom, PutOntoBattlefield(g, 0, "Grizzly Bears")} {

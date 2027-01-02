@@ -39,7 +39,7 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepCombatDamage)
-			passAll(g) // the ability, if it triggered, resolves
+			passAll(t, g) // the ability, if it triggered, resolves
 
 			if got := g.PoisonCounters(1); got != tc.want {
 				t.Errorf("PoisonCounters(1) = %d, want %d", got, tc.want)
@@ -71,7 +71,7 @@ func TestRule602_2_NecrogenRotpriestGivesDeathtouchToATargetCreatureWithToxic(t 
 	if err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(venerated))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Necrogen Rotpriest, targeting Venerated Rotpriest) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if !engine.HasKeyword(g, venerated, model.KeywordDeathtouch) {
 		t.Errorf("Venerated Rotpriest has no deathtouch after the ability resolved, want it")

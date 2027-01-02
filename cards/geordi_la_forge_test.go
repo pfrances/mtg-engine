@@ -48,12 +48,12 @@ func mustGeordiAttack(t *testing.T, other string) (g *engine.Game, geordi, block
 		},
 	})
 	geordi, blocker = mustPermanentNamed(t, g, 0, "Geordi La Forge, Innovator").ID, mustPermanentNamed(t, g, 1, "Grizzly Bears").ID
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	attacks := []model.Attack{{Attacker: geordi, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, Geordi La Forge) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 	return g, geordi, blocker
 }

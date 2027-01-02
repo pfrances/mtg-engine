@@ -273,8 +273,7 @@ func TestRule702_26n_PermanentPhasedOutUnderAPlayerWhoLeftPhasesInAfterTheirTurn
 	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 	mustPhaseOut(t, g, bears)
-	engine.SetLife(g, 0, 0)
-	engine.PerformStateBasedActions(g)
+	mustLoseAsTheyPass(t, g, 0)
 	if !g.HasLost(0) || !g.IsPhasedOut(bears) {
 		t.Fatalf("HasLost(0) = %t, IsPhasedOut(Grizzly Bears) = %t, want player 0 gone and the Grizzly Bears still phased out", g.HasLost(0), g.IsPhasedOut(bears))
 	}

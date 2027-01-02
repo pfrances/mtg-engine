@@ -35,7 +35,7 @@ func TestRule704_5j_TheRestOfTwoLegendaryPermanentsWithTheSameNameGoToTheGraveya
 	second := engine.PutOntoBattlefield(g, 0, tobias)
 	keep = second
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, second) || controls(g, 0, first) {
 		t.Errorf("Permanents(0) = %v, want only the second Tobias Andrion, the one chosen", g.Permanents(0))
@@ -56,7 +56,7 @@ func TestRule704_5j_TheChoiceIsTheirs(t *testing.T) {
 	second := engine.PutOntoBattlefield(g, 0, tobias)
 	keep = first
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, first) || controls(g, 0, second) {
 		t.Errorf("Permanents(0) = %v, want only the first Tobias Andrion, the one chosen", g.Permanents(0))
@@ -83,7 +83,7 @@ func TestRule704_5j_AllOfThreeAreOneChoice(t *testing.T) {
 	})
 	keep = first
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Permanents(0); !slices.Equal(got, []model.ObjectID{first}) {
 		t.Errorf("Permanents(0) = %v, want only %d, the one chosen", got, first)
@@ -101,7 +101,7 @@ func TestRule704_5j_PermanentsOfDifferentPlayersStay(t *testing.T) {
 	mine := engine.PutOntoBattlefield(g, 0, tobias)
 	theirs := engine.PutOntoBattlefield(g, 1, tobias)
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, mine) || !controls(g, 1, theirs) {
 		t.Errorf("Permanents = %v and %v, want a Tobias Andrion each", g.Permanents(0), g.Permanents(1))
@@ -118,7 +118,7 @@ func TestRule704_5j_TheRestGoToTheirOwnersGraveyards(t *testing.T) {
 	taken := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, tobias)
 	keep = mine
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Graveyard(1)), []string{tobias}; !slices.Equal(got, want) || controls(g, 0, taken) {
 		t.Errorf("Graveyard(1) = %q, want %q, the one player 1 owns and 0 controls", got, want)
@@ -154,7 +154,7 @@ func TestRule704_5j_ATokenAndACardWithTheSameNameAreSubjectToTheLegendRule(t *te
 	token := engine.PutTokenCopyOntoBattlefield(g, 0, tobias)
 	keep = card
 
-	passAll(g)
+	passAll(t, g)
 
 	if controls(g, 0, token) || !controls(g, 0, card) {
 		t.Errorf("Permanents(0) = %v, want only the card, the one chosen", g.Permanents(0))
@@ -172,7 +172,7 @@ func TestRule704_5j_IndestructiblePermanentsArePutIntoTheGraveyardNotDestroyed(t
 	second := engine.PutOntoBattlefield(g, 0, avacynHope)
 	keep = first
 
-	passAll(g)
+	passAll(t, g)
 
 	if !engine.HasKeyword(g, first, model.KeywordIndestructible) {
 		t.Fatal("HasKeyword(indestructible) = false for the one kept, want it")
@@ -196,7 +196,7 @@ func TestRule704_5j_OneIsKeptOfThree(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, tobias)
 	keep = middle
 
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := g.Permanents(0), []model.ObjectID{middle}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) = %v, want only %v, the one chosen", got, want)
@@ -214,7 +214,7 @@ func TestRule704_5j_LegendaryPermanentsWithDifferentNamesStay(t *testing.T) {
 	one := engine.PutOntoBattlefield(g, 0, tobias)
 	other := engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, one) || !controls(g, 0, other) {
 		t.Errorf("Permanents(0) = %v, want both legendary permanents", g.Permanents(0))
@@ -229,7 +229,7 @@ func TestRule704_5j_PermanentsThatAreNotLegendaryStay(t *testing.T) {
 	one := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 0, one) || !controls(g, 0, other) {
 		t.Errorf("Permanents(0) = %v, want both Grizzly Bears", g.Permanents(0))

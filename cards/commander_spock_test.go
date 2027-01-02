@@ -93,7 +93,7 @@ func TestCommanderSpockOffersTheSpellOfALandCardWithAnAdventure(t *testing.T) {
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Commander Spock) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if got, want := names(g, g.Stack()), []string{"Reactor Raid"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)

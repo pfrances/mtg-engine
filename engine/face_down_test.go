@@ -17,7 +17,7 @@ func TestRule305_1_APermanentIsNotPlayedAsALand(t *testing.T) {
 	forest := engine.PutOntoBattlefield(g, 0, "Forest")
 
 	mustCastWith(t, g, 0, "Test Replay", engine.CastChoices{Targets: oneEach(model.TargetObject(forest))})
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Permanents(0); !slices.Equal(got, []model.ObjectID{forest}) {
 		t.Errorf("Permanents(0) = %v, want the same Forest, %d", got, forest)
@@ -51,7 +51,7 @@ func TestRule406_3_ACardPutElsewhereThanExileIsNotFaceDown(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
 	mustCastWith(t, g, 0, "Test Hide", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Hand(0)); !slices.Contains(got, "Grizzly Bears") {
 		t.Errorf("Hand(0) = %q, want the Grizzly Bears", got)
@@ -73,7 +73,7 @@ func TestRule406_3a_AFaceDownCardIsNotCastByAnotherPermission(t *testing.T) {
 	g := newPlayerGame(t, 0, nil, stow)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustCastWith(t, g, 0, "Test Stow", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
-	passAll(g)
+	passAll(t, g)
 
 	if err := g.CastSpell(0, hidden[0], engine.CastChoices{}); err == nil {
 		t.Error("CastSpell(0, the hidden card) returned no error, want one")

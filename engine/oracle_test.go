@@ -21,9 +21,9 @@ func mustAttackUnblocked(t *testing.T, g *engine.Game, attacks ...model.Attack) 
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, attacks...)
 	for len(g.Stack()) > 0 {
-		passRound(g) // what attacking triggered
+		passRound(t, g) // what attacking triggered
 	}
-	passRound(g)
+	passRound(t, g)
 	for {
 		p, ok := engine.DeclaringPlayer(g)
 		if !ok {
@@ -38,7 +38,7 @@ func mustDealCombatDamage(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	for g.Step() == model.StepDeclareBlockers {
-		passRound(g)
+		passRound(t, g)
 	}
 	if got := g.Step(); got != model.StepCombatDamage {
 		t.Fatalf("Step() = %v, want %v", got, model.StepCombatDamage)
@@ -61,8 +61,8 @@ func TestRule603_2c_AbilityTriggersOnceForEachOccurrence(t *testing.T) {
 	if got := len(g.Stack()); got != 2 {
 		t.Fatalf("len(Stack()) = %d, want 2: one for each creature with deathtouch", got)
 	}
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 	for p, want := range []int{0, 2, 2, 0} {
 		if got := g.PoisonCounters(model.PlayerID(p)); got != want {
 			t.Errorf("PoisonCounters(%d) = %d, want %d", p, got, want)
@@ -88,7 +88,7 @@ func TestRule603_2c_OneOrMoreTriggersOnce(t *testing.T) {
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.PoisonCounters(0); got != 1 {
 		t.Errorf("PoisonCounters(0) = %d, want 1", got)
 	}
@@ -117,7 +117,7 @@ func TestRule603_4_InterveningIfKeepsTheAbilityFromTriggering(t *testing.T) {
 			if got := len(g.Stack()); got != test.want {
 				t.Fatalf("len(Stack()) = %d, want %d", got, test.want)
 			}
-			passAll(g)
+			passAll(t, g)
 			if got := len(g.Hand(0)) - hand; got != test.want {
 				t.Errorf("cards drawn by player 0 = %d, want %d", got, test.want)
 			}
@@ -138,7 +138,7 @@ func TestRule603_4_InterveningIfIsCheckedAgainOnResolution(t *testing.T) {
 	hand := len(g.Hand(0))
 
 	engine.GivePoisonCounters(g, 2, -1)
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 0 {
 		t.Fatalf("len(Stack()) = %d, want 0", got)
@@ -156,18 +156,18 @@ func TestRule113_6m_AbilityFunctionsInTheGraveyard(t *testing.T) {
 	hybrid := engine.PutOntoBattlefield(g, 0, "Voidwing Hybrid")
 	onBattlefield := engine.PutOntoBattlefield(g, 0, "Voidwing Hybrid")
 	engine.PutCounters(g, hybrid, model.CounterKindMinusOneMinusOne, 1)
-	g.PassPriority() // it dies
+	mustPass(t, g, 0) // it dies
 	for range 3 {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 
 	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g) // proliferate
+	passAll(t, g) // proliferate
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: only the Voidwing Hybrid in the graveyard triggers", got)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Hand(0)); !slices.Contains(got, "Voidwing Hybrid") {
 		t.Errorf("Hand(0) = %q, want it to hold Voidwing Hybrid", got)
@@ -186,11 +186,11 @@ func TestRule109_5_YouIsTheControllerOfEachSource(t *testing.T) {
 	theirs := engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
 	engine.PutCounters(g, theirs, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: only player 1's creature died", got)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	for p, want := range []int{39, 41, 39, 39} {
 		if got := g.Life(model.PlayerID(p)); got != want {
@@ -237,12 +237,12 @@ func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Gravewatcher")
 	engine.PutCounters(g, dying, model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // it dies
+	mustPass(t, g, 0) // it dies
 
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: only the Gravewatcher still on the battlefield triggers", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	for p, want := range []int{40, 41} {
 		if got := g.Life(model.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
@@ -267,15 +267,15 @@ func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 	attacker := engine.PutOntoBattlefield(g, 0, "Bully")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Bully")
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1}, model.Attack{Attacker: attacker, Defender: 2})
 
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	for p, want := range []int{40, 40, 39} {
 		if got := g.Life(model.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
@@ -302,11 +302,11 @@ func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
 	mustDeclareAttackers(t, g, model.Attack{Attacker: second, Defender: 2}, model.Attack{Attacker: first, Defender: 1})
 
 	clone := g.Clone()
-	passAll(clone)
+	passAll(t, clone)
 	if got1, got2 := clone.Life(1), clone.Life(2); got1 != 39 || got2 != 40 {
 		t.Errorf("Life(1), Life(2) = %d, %d once one ability resolved, want 39, 40: the one about the last attacker resolves first", got1, got2)
 	}
-	passAll(clone)
+	passAll(t, clone)
 	if got := clone.Life(2); got != 39 {
 		t.Errorf("Life(2) = %d, want 39", got)
 	}
@@ -361,7 +361,7 @@ func TestRule701_34a_ProliferatingIsSeenOnceDone(t *testing.T) {
 	engine.GivePoisonCounters(g, 1, 1)
 
 	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d, want 1: player 1 has two poison counters once player 0 has proliferated", got)
@@ -563,7 +563,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{X: 3}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue,
 		model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	if seen.Kind != model.ObjectKindSpell || seen.Zone != model.ZoneStack || seen.X != 3 || seen.ManaValue() != 8 {
 		t.Errorf("spell = kind %v, zone %v, X %d, mana value %d, want a spell on the stack with X 3 and mana value 8", seen.Kind, seen.Zone, seen.X, seen.ManaValue())
 	}
@@ -571,11 +571,11 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Targeted")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
 	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	if ability.Kind != model.ObjectKindAbility || ability.Controller != 0 || ability.ManaValue() != 0 {
 		t.Errorf("ability = kind %v, controller %d, mana value %d, want an ability player 0 controls, of mana value 0", ability.Kind, ability.Controller, ability.ManaValue())
 	}
-	passAll(g)
+	passAll(t, g)
 
 	taken := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
 	engine.PutCounters(g, taken, model.CounterKindPlusOnePlusOne, 2)
@@ -585,7 +585,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	inGraveyard := g.Graveyard(0)[0] // the Probe
 	ids = []model.ObjectID{taken, token, gone, inGraveyard, 0, 9999, -1}
 	mustCastWith(t, g, 0, "Look", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	tests := []struct {
 		name              string
@@ -632,7 +632,7 @@ func TestRule608_2f_AnActionOnSeveralObjectsIsOneEvent(t *testing.T) {
 	ids = []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Watcher"), engine.PutOntoBattlefield(g, 1, "Watcher")}
 
 	mustCastWith(t, g, 0, "Banish", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Stack()); got != 4 {
 		t.Errorf("len(Stack()) = %d, want 4: each Watcher sees both leave", got)
@@ -668,10 +668,10 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 	id := engine.PutOntoBattlefield(g, 0, "Reckless")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
 	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	hand := len(g.Hand(0))
 
-	passAll(g) // the ability of Reckless
+	passAll(t, g) // the ability of Reckless
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d, want 1: the ability of Pointer is still there", got)
@@ -703,9 +703,9 @@ func TestRule603_10_WhatEnteredInTheEventDoesNotLookBack(t *testing.T) {
 	engine.PutInGraveyard(g, 1, "Ghoul")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Ghoul"), model.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // it dies
+	mustPass(t, g, 0) // it dies
 	for len(g.Stack()) > 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if got0, got1 := g.Life(0), g.Life(1); got0 != 40 || got1 != 41 {
@@ -731,7 +731,7 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 	blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: attacker})
 	mustDealCombatDamage(t, g)
 
@@ -855,7 +855,7 @@ func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) 
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
 	mustCastWith(t, g, 0, "Banish", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(0); got != 41 {
 		t.Errorf("Life(0) = %d, want 41", got)
@@ -891,7 +891,7 @@ func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
 	mustCastWith(t, g, 0, "Twice", engine.CastChoices{Modes: []int{0, 1}, Targets: oneEach(
 		model.TargetObject(bears), model.TargetObject(bears), model.TargetPlayer(1), model.TargetPlayer(1),
 	)})
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Power(bears); got != 4 {
 		t.Errorf("Power() = %d, want 4", got)
@@ -921,12 +921,12 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 
 	mustCastWith(t, g, 0, "Hydra", engine.CastChoices{X: 3}, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 	for len(g.Stack()) > 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 	engine.ReturnFromExile(g, exiled(g, 0, "Hydra"))
-	g.PassPriority()
+	mustPass(t, g, 0)
 	for len(g.Stack()) > 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if got0, got1 := g.Life(0), g.Life(1); got0 != 43 || got1 != 40 {
@@ -951,7 +951,7 @@ func TestRule719_3b_PrototypedPermanentEntersPrototyped(t *testing.T) {
 	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
 	mustCastID(t, g, 0, card, engine.CastChoices{Way: spellcast.Way{Form: model.FormPrototyped}}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 {
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if got := g.Life(0); got != life+1 {
@@ -990,7 +990,7 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 	engine.SetLife(g, 3, 0)
 	mustCastWith(t, g, 0, "Ask", engine.CastChoices{})
 	for len(g.Stack()) > 0 {
-		passRound(g)
+		passRound(t, g)
 	}
 
 	if want := []model.PlayerID{0, 1, 2, 0, 1}; !slices.Equal(asked, want) {

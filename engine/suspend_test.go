@@ -110,8 +110,8 @@ func TestRule702_62a_OnlyRemovingTheLastTimeCounterOffersTheCast(t *testing.T) {
 			}})
 
 			mustPassUntil(t, g, 5, model.StepUpkeep)
-			g.PassPriority()
-			g.PassPriority()
+			mustPass(t, g, 0)
+			mustPass(t, g, 1)
 
 			if got := g.Stack(); len(got) != 0 {
 				t.Errorf("Stack() once the removal resolved = %v, want it empty", names(g, got))
@@ -179,7 +179,7 @@ func TestRule116_2f_SuspendingAsksForPriority(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{}, suspendStart(model.StepPrecombatMain))
 	card := g.Hand(0)[0]
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := suspend(g, card); !errors.Is(err, engine.ErrNoPriority) {
 		t.Fatalf("suspend returned %v, want %v", err, engine.ErrNoPriority)
@@ -258,15 +258,15 @@ func TestRule117_3c_APlayerWhoSuspendsACardReceivesPriorityAndThePassesBeforeItC
 	start := suspendStart(model.StepPrecombatMain)
 	start.Battlefield = append(start.Battlefield, engine.Permanent{Card: "Plains", Owner: 1, EnteredUnder: 1})
 	g := mustStartAt(t, engine.Config{}, start)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.TapForMana(1, g.Permanents(1)[0], engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(1) = %v, want nil", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if err := suspend(g, g.Hand(0)[0]); err != nil {
 		t.Fatalf("suspend = %v, want nil", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 || g.Step() != model.StepPrecombatMain {
 		t.Errorf("PriorityPlayer() = %d, %t in %v, want player 1 in the precombat main phase", p, ok, g.Step())

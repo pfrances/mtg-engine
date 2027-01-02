@@ -60,7 +60,7 @@ func TestRule601_2b_PerformingACastAsksXAmongThoseAllowed(t *testing.T) {
 	if got := chooser.about(model.ActionChooseX).Object; got != stroke {
 		t.Errorf("X was asked about %d, want the spell's card %d", got, stroke)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	want := []choices.Option{{Kind: choices.OptionKindNumber, Number: 0}, {Kind: choices.OptionKindNumber, Number: 2}, {Kind: choices.OptionKindNumber, Number: 4}, {Kind: choices.OptionKindNumber, Number: 6}}
 	if got := chooser.about(model.ActionChooseX).Options; !slices.Equal(got, want) {
@@ -95,7 +95,7 @@ func TestRule601_2c_PerformingACastAsksTheTargetsAndWhatItsAdditionalCostNames(t
 	if got := chooser.about(model.ActionSacrifice).Object; got != oblivion {
 		t.Errorf("the sacrifice was asked about %d, want the spell's card %d", got, oblivion)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if got := permanentNames(g, 0); !slices.Equal(got, []string{"Swamp", "Grizzly Bears"}) {
 		t.Errorf("Permanents(0) = %q, want the Hill Giant sacrificed", got)
@@ -118,7 +118,7 @@ func TestRule601_2b_PerformingAModalCastAsksItsModes(t *testing.T) {
 	g := mustPerformStart(t, mustCatalog(t), chooser, []string{"Hope Charm"}, []string{"Plains", "Grizzly Bears"}, nil)
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(1); got != 22 {
 		t.Errorf("Life(1) = %d, want 22: the life mode, targeting player 1", got)
@@ -133,7 +133,7 @@ func TestRule601_2a_PerformingACastUsesTheListedWay(t *testing.T) {
 
 	free := mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0], func(a engine.Action) bool { return a.Cost.Mana.ManaValue() == 0 })
 	mustPerform(t, g, free)
-	passAll(g)
+	passAll(t, g)
 
 	for _, id := range g.Permanents(0) {
 		if tapped, _ := g.IsTapped(id); tapped {
@@ -162,7 +162,7 @@ func TestRule602_2b_PerformingAnActivationAsksXAndTargets(t *testing.T) {
 	theirs = g.Permanents(1)[0]
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindActivate, drana))
-	passAll(g)
+	passAll(t, g)
 
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) = %q, want the Bears dead of -0/-2", got)
@@ -227,8 +227,8 @@ func TestPerformAsksNothingOfAPlayerWhoMayNotBegin(t *testing.T) {
 			t.Errorf("Perform of %s error = %v, want %v", tc.name, err, tc.want)
 		}
 	}
-	g.PassPriority() // player 0 has priority again
-	g.PassPriority()
+	mustPass(t, g, 1) // player 0 has priority again
+	mustPass(t, g, 0)
 	if err := g.Perform(7, engine.Action{Kind: engine.ActionKindPass}); !errors.Is(err, engine.ErrUnknownPlayer) {
 		t.Errorf("Perform(7, pass) error = %v, want %v", err, engine.ErrUnknownPlayer)
 	}
@@ -383,7 +383,7 @@ func TestRule601_2c_TheTargetsAskedAreThoseOfTheXAnnounced(t *testing.T) {
 	g := mustPerformStart(t, mustCatalog(t, icyBlast()), chooser, []string{"Icy Blast"}, []string{"Island", "Island", "Island"}, []string{"Grizzly Bears", "Hill Giant", "Darksteel Myr"})
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
-	passAll(g)
+	passAll(t, g)
 
 	if got := chooser.about(model.ActionTarget).Least; got != 2 {
 		t.Errorf("targets asked: at least %d, want 2", got)
@@ -445,7 +445,7 @@ func TestRule602_2b_PerformingAModalActivationAsksItsMode(t *testing.T) {
 	g := mustPerformStart(t, mustCatalog(t, goblinCratermaker()), chooser, nil, []string{"Goblin Cratermaker", "Forest"}, []string{"Lightning Greaves"})
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindActivate, g.Permanents(0)[0]))
-	passAll(g)
+	passAll(t, g)
 
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) = %q, want the Greaves destroyed by the second mode", got)
@@ -615,7 +615,7 @@ func TestRule605_3a_AProhibitedOrUnentitledManaAbilityIsRefusedUnasked(t *testin
 	if err := g.Perform(0, birds); !errors.Is(err, engine.ErrCantActivate) {
 		t.Errorf("Perform of a prohibited mana ability error = %v, want %v", err, engine.ErrCantActivate)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.Perform(0, birds); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("Perform of a mana ability without priority error = %v, want %v", err, engine.ErrNoPriority)
 	}
@@ -656,7 +656,7 @@ func TestRule602_5a_APerformedActivationOfASickCreatureAsksNothing(t *testing.T)
 	chooser := &asked{}
 	g := mustPerformStart(t, mustCatalog(t, prodigalSorcerer()), chooser, []string{"Prodigal Sorcerer"}, []string{"Island", "Island", "Island"}, nil)
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
-	passAll(g)
+	passAll(t, g)
 	chooser.choices = nil // the lands tapped to cast it
 
 	err := g.Perform(0, mustListed(t, g, engine.ActionKindActivate, lastPermanent(g)))

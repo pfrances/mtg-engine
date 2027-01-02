@@ -52,7 +52,7 @@ func TestRule702_12b_AGrizzlyBearsWithoutACounterIsDestroyed(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
 	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 
 	if controls(g, 1, bears) {
 		t.Errorf("player 1 controls Grizzly Bears after Assassin's Trophy, without a counter")
@@ -68,7 +68,7 @@ func TestRule702_12b_AnIndestructibleCounterKeepsThePermanentFromBeingDestroyed(
 	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
 	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 1, bears) {
 		t.Errorf("player 1 doesn't control Grizzly Bears after Assassin's Trophy, with the counter")
@@ -86,7 +86,7 @@ func TestRule704_5g_AnIndestructibleCounterKeepsThePermanentFromDyingOfLethalDam
 	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
 	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(model.TargetObject(dreadmaw), model.TargetObject(bears))}, model.ColorGreen, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 
 	if !controls(g, 1, bears) {
 		t.Errorf("player 1 doesn't control Grizzly Bears after 6 damage with an indestructible counter")
@@ -105,7 +105,7 @@ func TestRule122_1b_RemovingTheKeywordCounterLosesTheKeyword(t *testing.T) {
 	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
 	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Counters(bears, model.CounterKindIndestructible); got != 0 {
 		t.Fatalf("Counters(Grizzly Bears, indestructible) = %d, want 0", got)
@@ -215,7 +215,7 @@ func TestRule122_1b_RemovingSomeOfTheKeywordCountersKeepsTheKeyword(t *testing.T
 	engine.PutCounters(g, dominus, model.CounterKindIndestructible, 4)
 
 	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(dominus))}, model.ColorBlack, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Counters(dominus, model.CounterKindIndestructible); got != 1 {
 		t.Fatalf("Counters(Tekuthal, indestructible) = %d, want 1", got)
@@ -237,7 +237,7 @@ func TestRule613_7c_RemovingACounterLeavesTheOthersOfItsKindTheirTimestamp(t *te
 	engine.PutCounters(g, dominus, model.CounterKindIndestructible, 1)
 
 	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(dominus))}, model.ColorBlack, model.ColorColorless)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Counters(dominus, model.CounterKindIndestructible); got != 1 {
 		t.Fatalf("Counters(Tekuthal, indestructible) = %d, want 1", got)
@@ -277,7 +277,7 @@ func TestRule122_1b_EachKindOfKeywordCounterGivesItsKeyword(t *testing.T) {
 			clone := g.Clone()
 
 			mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorColorless)
-			passAll(g)
+			passAll(t, g)
 
 			if engine.HasKeyword(g, bears, tc.lost) {
 				t.Errorf("Grizzly Bears has %v with no counter of its kind left", tc.lost)

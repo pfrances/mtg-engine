@@ -19,7 +19,7 @@ func TestLaunchMishapCountersACreatureSpellAndCreatesAThopter(t *testing.T) {
 		if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
 			t.Fatalf("CastSpell(1, %s) returned unexpected error: %v", spell, err)
 		}
-		g.PassPriority() // player 1
+		mustPass(t, g, 1) // player 1
 
 		err := g.CastSpell(0, g.Hand(0)[0], targetingObject(g.Stack()[0]))
 

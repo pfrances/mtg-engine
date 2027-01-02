@@ -24,8 +24,8 @@ func TestCaptainJanewayDrawsAndCreatesAnOfficerOnceForAllOfficersThatHit(t *test
 		s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary("Island", "Island")}, {Life: 20}}}
 		s.Battlefield = append(permanentsNamed(c.attackers[0], c.attackers[1]), c.others...)
 		g := mustGameAt(t, s)
-		passRound(g) // precombat main
-		passRound(g) // beginning of combat
+		passRound(t, g) // precombat main
+		passRound(t, g) // beginning of combat
 		var attacks []model.Attack
 		for _, name := range c.attackers {
 			attacks = append(attacks, model.Attack{Attacker: mustPermanentNamed(t, g, 0, name).ID, Defender: 1})
@@ -61,13 +61,13 @@ func TestCaptainJanewayCantBeBlockedAfterTappingACreature(t *testing.T) {
 		t.Fatalf("ActivateAbility(0, Captain Janeway) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	attacks := []model.Attack{{Attacker: janeway, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: janeway}})
 

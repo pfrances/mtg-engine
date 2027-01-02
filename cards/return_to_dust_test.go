@@ -78,7 +78,7 @@ func TestReturnToDustHasOneTargetOutsideItsCastersMainPhase(t *testing.T) {
 
 			g := mustGameAt(t, start)
 			if start.Active != 0 {
-				g.PassPriority()
+				mustPass(t, g, 1)
 			}
 
 			if err := castReturnToDust(t, g, "Sol Ring", "Mind Stone"); err == nil {

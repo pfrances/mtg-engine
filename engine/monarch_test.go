@@ -35,14 +35,14 @@ func mustCrown(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 
 	for q, ok := engine.PriorityPlayer(g); ok && q != p; q, ok = engine.PriorityPlayer(g) {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	for _, id := range g.Permanents(p) {
 		if g.Name(id) == "Test Crown" {
 			if err := g.ActivateAbility(p, id, 0, engine.CastChoices{}); err != nil {
 				t.Fatalf("ActivateAbility(%d, Test Crown) returned unexpected error: %v", p, err)
 			}
-			passRound(g)
+			passRound(t, g)
 			return
 		}
 	}
@@ -96,7 +96,7 @@ func TestRule800_4a_APlayerWhoHasLeftDoesntBecomeTheMonarch(t *testing.T) {
 	if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Tribute"), 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Tribute) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	wantMonarch(t, g, 0)
 }
@@ -109,7 +109,7 @@ func TestRule726_2_TheMonarchDrawsACardAtTheBeginningOfTheirEndStep(t *testing.T
 	mustCrown(t, g, 0)
 	hand := len(g.Hand(0))
 	mustPassUntil(t, g, g.Turn(), model.StepEnd)
-	passAll(g)
+	passAll(t, g)
 
 	if got := len(g.Hand(0)); got != hand+1 {
 		t.Errorf("len(Hand(0)) after the monarch's end step = %d, want %d", got, hand+1)
@@ -128,7 +128,7 @@ func TestRule726_2_TheMonarchDrawsNothingAtAnotherPlayersEndStep(t *testing.T) {
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() at the end step of the other player = %v, want nothing", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Hand(1)); got != hand {
 		t.Errorf("len(Hand(1)) after another player's end step = %d, want %d", got, hand)
 	}
@@ -143,7 +143,7 @@ func TestRule726_2_TheCardIsDrawnByWhoWasTheMonarchAsTheAbilityTriggered(t *test
 	first, second := len(g.Hand(0)), len(g.Hand(1))
 	mustPassUntil(t, g, g.Turn(), model.StepEnd)
 	mustCrown(t, g, 1)
-	passAll(g)
+	passAll(t, g)
 
 	if got, other := len(g.Hand(0)), len(g.Hand(1)); got != first+1 || other != second {
 		t.Errorf("len(Hand(0)), len(Hand(1)) = %d, %d, want %d, %d", got, other, first+1, second)
@@ -159,7 +159,7 @@ func TestRule726_2_CombatDamageToTheMonarchMakesTheAttackersControllerTheMonarch
 	mustCrown(t, g, 1)
 	mustAttackUnblocked(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1})
 	mustDealCombatDamage(t, g)
-	passAll(g)
+	passAll(t, g)
 
 	wantMonarch(t, g, 0)
 }
@@ -203,7 +203,7 @@ func mustThieve(t *testing.T, g *engine.Game, ability int, creature model.Object
 	if err := g.ActivateAbility(2, mustPermanentNamed(t, g, "Test Thief"), ability, choices); err != nil {
 		t.Fatalf("ActivateAbility(2, Test Thief, %d) returned unexpected error: %v", ability, err)
 	}
-	passRound(g)
+	passRound(t, g)
 }
 
 // TestRule726_2_TheCreaturesControllerAsTheAbilityResolvesBecomesTheMonarch checks 726.2 and 608.2h: the creature changes controllers with the ability on the stack.
@@ -213,7 +213,7 @@ func TestRule726_2_TheCreaturesControllerAsTheAbilityResolvesBecomesTheMonarch(t
 	g, bears := mustHaveTheCrownAbilityWaiting(t)
 	mustThieve(t, g, 0, bears)
 	wantMonarch(t, g, 1)
-	passAll(g)
+	passAll(t, g)
 
 	wantMonarch(t, g, 2)
 }
@@ -226,7 +226,7 @@ func TestRule726_2_ACreatureThatHasLeftCrownsTheControllerItLastHad(t *testing.T
 	mustThieve(t, g, 0, bears)
 	mustThieve(t, g, 1, bears)
 	wantMonarch(t, g, 1)
-	passAll(g)
+	passAll(t, g)
 
 	wantMonarch(t, g, 2)
 }
@@ -259,7 +259,7 @@ func TestRule726_2_DamageThatIsNotCombatDamageLeavesTheMonarchAsTheyAre(t *testi
 	if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Pinger"), 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Pinger) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if got := g.Life(1); got != 19 || len(g.Stack()) != 0 {
 		t.Fatalf("Life(1) = %d and Stack() = %v, want 19 and nothing", got, g.Stack())
@@ -276,7 +276,7 @@ func TestRule800_4a_AnAttackersControllerWhoHasLeftDoesntBecomeTheMonarch(t *tes
 	mustAttackUnblocked(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1})
 	mustDealCombatDamage(t, g)
 	mustConcede(t, g, 0)
-	passAll(g)
+	passAll(t, g)
 
 	wantMonarch(t, g, 1)
 }

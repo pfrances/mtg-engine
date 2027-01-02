@@ -61,7 +61,7 @@ func TestAnointedProcessionDoublesTheTokenOfMyriad(t *testing.T) {
 	s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: engine.NewLibrary("Island")})
 	g := mustGameChoosingAt(t, copyingForEveryone{}, s)
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
-	passRound(g)
+	passRound(t, g)
 	attacks := []model.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)

@@ -48,7 +48,7 @@ func TestRule712_6e_ATriggeredAbilityOfTheBackFaceTriggersOnceItIsUp(t *testing.
 	life := g.Life(0)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.ExilePermanent(g, bears)
-	g.PassPriority() // the trigger goes on the stack
+	mustPass(t, g, 0) // the trigger goes on the stack
 	mustResolveStack(t, g)
 	if got, want := g.Life(0), life+1; got != want {
 		t.Errorf("Life(0) = %d, want %d", got, want)

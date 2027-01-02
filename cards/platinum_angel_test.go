@@ -20,7 +20,7 @@ func TestPlatinumAngelKeepsItsControllerInTheGameAndItsOpponentsFromWinning(t *t
 		},
 	})
 
-	passRound(g)
+	passRound(t, g)
 
 	if mustPlayer(t, g, 1).Lost || !mustPlayer(t, g, 2).Lost || g.IsOver() {
 		t.Errorf("Player(1).Lost, Player(2).Lost, IsOver() = %t, %t, %t, want false, true, false", mustPlayer(t, g, 1).Lost, mustPlayer(t, g, 2).Lost, g.IsOver())

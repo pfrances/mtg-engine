@@ -21,7 +21,7 @@ func TestVenserCopiesAnOpponentsSpellTwice(t *testing.T) {
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(0)}}}); err != nil {
 		t.Fatalf("CastSpell(1, Lightning Bolt) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 1)
 
 	mustCast(t, g, "Venser, Fervent Forger")
 	mustResolveStack(t, g)

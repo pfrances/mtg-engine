@@ -62,7 +62,7 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyAsASorcery(t *testing.T) {
 		t.Errorf("Actions(1) offers %d abilities of Jace Beleren with a spell on the stack, want none", len(got))
 	}
 	resolveStack(t, g)
-	passAll(g) // precombat main
+	passAll(t, g) // precombat main
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Fatalf("Step() = %v, want %v", got, model.StepBeginningOfCombat)
 	}

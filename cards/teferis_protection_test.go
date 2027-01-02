@@ -88,7 +88,7 @@ func mustTeferisProtectionGame(t *testing.T, active model.PlayerID) *engine.Game
 	}
 	g := mustGameAt(t, s)
 	if active != 0 {
-		g.PassPriority()
+		mustPass(t, g, 1)
 	}
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Teferi's Protection) returned unexpected error: %v", err)
@@ -105,7 +105,7 @@ func mustPassRoundsUntil(t *testing.T, g *engine.Game, p model.PlayerID) {
 		if g.ActivePlayer() == p {
 			return
 		}
-		passRound(g)
+		passRound(t, g)
 	}
 	t.Fatalf("the turn of player %d didn't begin", p)
 }

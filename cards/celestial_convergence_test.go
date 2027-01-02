@@ -37,7 +37,7 @@ func TestCelestialConvergenceEndsTheGameAsItsLastOmenCounterIsRemoved(t *testing
 				Battlefield: []engine.Permanent{{Card: "Celestial Convergence", Counters: model.CountersOf(model.CounterKindOmen, tc.omens)}},
 			})
 
-			passRound(g)
+			passRound(t, g)
 
 			if winner, won := g.Winner(); g.IsOver() != tc.over || won != tc.won || winner != tc.winner {
 				t.Errorf("IsOver(), Winner() = %t, %d, %t, want %t, %d, %t", g.IsOver(), winner, won, tc.over, tc.winner, tc.won)

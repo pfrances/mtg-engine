@@ -48,7 +48,7 @@ func TestRule506_4_ControlMagicMovedByAuraGraftTakesBothCreaturesOutOfCombat(t *
 	g, bears, avacyn, controlMagic := newAuraGraftGame(t, 2)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: avacyn, Defender: 0})
-	g.PassPriority() // player 2 receives priority
+	mustPass(t, g, 1) // player 2 receives priority
 
 	castAuraGraft(t, g, 2, controlMagic)
 	mustResolveStack(t, g)
@@ -212,7 +212,7 @@ func TestRule800_4c_TheCreatureHostageTakerCastIsExiledWhenControlMagicLeavesIt(
 	controlMagic := engine.PutOntoBattlefield(g, 2, "Control Magic")
 	mustAttach(t, g, controlMagic, bears)
 	engine.SetLife(g, 0, 0)
-	g.PassPriority() // player 0 loses and leaves
+	mustPass(t, g, 0) // player 0 loses and leaves
 	if !g.HasLost(0) || !controls(g, 2, bears) {
 		t.Fatalf("HasLost(0) = %v, Permanents(2) = %q, want player 0 gone and the Grizzly Bears with player 2, who control Control Magic", g.HasLost(0), permanentNames(g, 2))
 	}

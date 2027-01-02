@@ -158,7 +158,7 @@ func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T)
 	}}, [2]int{3, 3})
 	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	castActOfTreason(t, g, activePlayer, bears)
-	passAll(g)
+	passAll(t, g)
 	fillHand(g, activePlayer, 9)
 	if !controls(g, activePlayer, bears) {
 		t.Fatalf("Permanents(1) = %q, want Grizzly Bears stolen", permanentNames(g, activePlayer))
@@ -187,7 +187,7 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 		if _, ok := engine.Waiting(g); ok {
 			break
 		}
-		passRound(g)
+		passRound(t, g)
 	}
 	c, ok := engine.Waiting(g)
 	if !ok || c.Player != activePlayer || c.Purpose.Action != model.ActionDiscard || g.Step() != model.StepCleanup {
@@ -382,7 +382,7 @@ func TestRule514_3a_AStateBasedActionInTheCleanupStepGivesPriority(t *testing.T)
 	engine.PutOntoBattlefield(g, 1, tobias)
 
 	mustPassUntil(t, g, g.Turn(), model.StepEnd)
-	passAll(g)
+	passAll(t, g)
 
 	if p, ok := engine.PriorityPlayer(g); g.Step() != model.StepCleanup || !ok || p != 0 {
 		t.Errorf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, model.StepCleanup)
@@ -402,7 +402,7 @@ func TestRule514_3a_AnotherCleanupStepFollowsOneWithPriority(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, tobias)
 	turn := g.Turn()
 	mustPassUntil(t, g, turn, model.StepEnd)
-	passAll(g)
+	passAll(t, g)
 
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)

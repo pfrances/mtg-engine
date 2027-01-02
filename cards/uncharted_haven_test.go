@@ -30,7 +30,7 @@ func TestUnchartedHavenAddsTheColorChosenWhichExoticOrchardCanAddToo(t *testing.
 			if o, _ := g.Object(mustPermanentNamed(t, g, 0, "Uncharted Haven").ID); !o.Tapped {
 				t.Error("Uncharted Haven Tapped = false, want true")
 			}
-			g.PassPriority()
+			mustPass(t, g, 0)
 
 			err := g.TapForMana(1, mustPermanentNamed(t, g, 1, "Exotic Orchard").ID, engine.ManaChoice{Color: tc.color})
 			if (err == nil) != (tc.want == 1) {

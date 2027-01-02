@@ -37,7 +37,7 @@ func mustResolveSkrelv(t *testing.T, color model.Color, creature string) (*engin
 	if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 		t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 	}
-	passAll(g) // the ability resolves
+	passAll(t, g) // the ability resolves
 	return g, target
 }
 
@@ -103,7 +103,7 @@ func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 		if err := g.ActivateAbility(0, second, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); err != nil {
 			t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 		}
-		passAll(g) // the ability resolves
+		passAll(t, g) // the ability resolves
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: rotpriest, Defender: 1})
@@ -209,7 +209,7 @@ func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 		if err := g.ActivateAbility(0, skrelvID, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 			t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 		}
-		passAll(g) // the ability resolves
+		passAll(t, g) // the ability resolves
 	}
 	resolveSkrelv()
 	engine.Create(g, target, 0, model.UntilEndOfTurn, model.Continuous{
@@ -255,7 +255,7 @@ func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *te
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1}) // so player 1 has a declaration to make
-			passAll(g)
+			passAll(t, g)
 
 			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 			if !errors.Is(err, tc.wantErr) {
@@ -288,7 +288,7 @@ func TestRule509_1b_TwoEffectsThatMakeACreatureUnblockableByColorsStopBothColors
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 			if !errors.Is(err, tc.wantErr) {
@@ -310,13 +310,13 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			mustPassUntil(t, g, g.PlayerCount()+1, model.StepDeclareAttackers) // player 0 again
 			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			if blocked {
 				mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: target})
 			} else {
 				mustDeclareBlockers(t, g, 1)
-				passAll(g) // combat damage
+				passAll(t, g) // combat damage
 				if got := g.PoisonCounters(1); got != 0 {
 					t.Errorf("PoisonCounters(1) = %d, want 0: toxic 1 ended", got)
 				}
@@ -370,7 +370,7 @@ func TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBl
 		other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		mustReachDeclareAttackers(t, g)
 		mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
-		passAll(g)
+		passAll(t, g)
 
 		err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 		if !errors.Is(err, engine.ErrCantBlock) {
@@ -408,12 +408,12 @@ func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *tes
 			for range 5 {
 				treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, model.TreasureToken()))
 			}
-			g.PassPriority() // player 1 passes, and player 0 receives priority
+			mustPass(t, g, 1) // player 1 passes, and player 0 receives priority
 			engine.AddMana(g, 0, W)
 			if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 				t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 			}
-			passAll(g) // the ability resolves
+			passAll(t, g) // the ability resolves
 
 			err := g.ActivateAbility(1, kellogg, kelloggGainsControl, engine.CastChoices{Targets: oneEach(model.TargetObject(target)), Paid: treasures})
 			if !errors.Is(err, tc.wantErr) {
@@ -445,7 +445,7 @@ func TestRule509_1b_SkrelvsRestrictionStopsMulticolorBlockersOfTheColorOnly(t *t
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
-			passAll(g)
+			passAll(t, g)
 
 			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 			if !errors.Is(err, tc.wantErr) {

@@ -258,7 +258,7 @@ func TestRule401_5_TheControllerOfTheStaticIsItsYou(t *testing.T) {
 			if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
 				t.Fatalf("CastSpell(1, Act of Treason) returned unexpected error: %v", err)
 			}
-			passAll(g)
+			passAll(t, g)
 
 			wantTopCards(t, g, g.ViewOf(1), 1, true)
 			wantTopCards(t, g, g.ViewOf(1), 0, tc.others)
@@ -467,7 +467,7 @@ func TestRule401_5_TheNewTopCardIsSeenOnceASpellCastWhileResolvingIsCast(t *test
 	for _, land := range g.Permanents(0)[1:] {
 		mustTapForMana(t, g, 0, land)
 	}
-	passAll(g)
+	passAll(t, g)
 
 	if want := []model.Action{model.ActionPayMana, model.ActionDraw}; !slices.Equal(asked, want) {
 		t.Errorf("asked for %v once the top card was cast, want %v", asked, want)
@@ -543,7 +543,7 @@ func TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone(t *testing.T) {
 		}
 	}
 	mustCastWith(t, g, 0, "Mind Rot", engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
-	passAll(g)
+	passAll(t, g)
 
 	asked, _ := g.Question()
 	if asked.Player != 1 || len(asked.Choice.Options) != 3 {

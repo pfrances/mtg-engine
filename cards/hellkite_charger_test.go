@@ -71,7 +71,7 @@ func combatsFrom(t *testing.T, g *engine.Game) int {
 		case engine.QuestionKindBlockers:
 			err = g.DeclareBlockers(q.Player, nil)
 		case engine.QuestionKindPriority, engine.QuestionKindChoice:
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 		if err != nil {
 			t.Fatalf("declaring nothing: %v", err)

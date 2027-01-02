@@ -25,8 +25,8 @@ func TestMisleadingSignpostReselectsWhomAnAttackingCreatureAttacks(t *testing.T)
 		mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
 		mustDeclareAttackersOf(t, g, 1, model.Attack{Attacker: g.Permanents(1)[0], Defender: 0})
 		mustPassTo(t, g, g.Turn(), test.step)
-		g.PassPriority() // player 1
-		g.PassPriority() // player 2
+		mustPass(t, g, 1) // player 1
+		mustPass(t, g, 2) // player 2
 
 		mustCastFromHandAndResolve(t, g)
 		mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)

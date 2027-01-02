@@ -46,7 +46,7 @@ func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) 
 	// Unreplayable, so that the Ctx kept is the game's own: an act done again from the game last kept would have Probe keep the one of that other game.
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe, matoya), Chooser: chooser, Unreplayable: true}, start)
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 	if kept == nil {
 		t.Fatal("Probe didn't resolve")
 	}
@@ -89,7 +89,7 @@ func TestACtxWhoseResolutionIsOverSeesNoBlockers(t *testing.T) {
 	mustReachDeclareAttackers(t, g)
 	attacker, blocker := g.Permanents(0)[0], g.Permanents(1)[0]
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: attacker})
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
 	resolveStack(t, g)
@@ -222,7 +222,7 @@ func TestACtxWhoseResolutionIsOverTellsNoActivePlayer(t *testing.T) {
 	start.Players[0].Hand = []string{"Probe"}
 	// Unreplayable, so that the Ctx kept is the game's own.
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe), Unreplayable: true}, start)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
 	resolveStack(t, g)
 

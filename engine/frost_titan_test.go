@@ -32,7 +32,7 @@ func newFrostTitanGame(t *testing.T, titans int) (*engine.Game, model.ObjectID) 
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, attacks...)
 	for range titans {
-		passAll(g) // each trigger resolves
+		passAll(t, g) // each trigger resolves
 	}
 	if !isTapped(g, giant) {
 		t.Fatalf("IsTapped(Hill Giant) = false after Frost Titan's trigger resolved, want true")
@@ -129,7 +129,7 @@ func TestRule118_12a_FrostTitanCountersASpellAnOpponentTargetsItWithUnlessItsCon
 	titan := engine.PutOntoBattlefield(g, 0, "Frost Titan")
 	engine.PutOntoBattlefield(g, 1, "Island")
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	g.PassPriority() // player 1 has priority
+	mustPass(t, g, 0) // player 1 has priority
 
 	mustCastWith(t, g, 1, "Dismember", engine.CastChoices{Targets: oneEach(model.TargetObject(titan))})
 	resolveStack(t, g)

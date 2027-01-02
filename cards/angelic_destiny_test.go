@@ -80,7 +80,7 @@ func TestAngelicDestinyStaysAsAnotherCreatureDies(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], choices); err != nil {
 		t.Fatalf("CastSpell(Abrade) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if got := countNamed(g, 1, "Hill Giant"); got != 0 {
 		t.Fatalf("player 1 controls %d Hill Giants, want it dead", got)

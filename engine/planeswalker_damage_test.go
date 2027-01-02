@@ -56,7 +56,7 @@ func TestRule120_3c_DamageDealtToAPlaneswalkerThatIsntACreatureOnlyRemovesLoyalt
 	bears, agent := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Blighted Agent")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1}, model.Attack{Attacker: bears, Defender: 1, Planeswalker: walker}, model.Attack{Attacker: agent, Defender: 1, Planeswalker: walker})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: giant})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
@@ -126,7 +126,7 @@ func TestRule120_3c_DamageDealtToACreaturePlaneswalkerRemovesLoyaltyCountersAndI
 	g := newPlayerGame(t, 0, nil, kaitoCard(), lightningStrikeCard())
 	walker := putWalker(g, 0, kaito, 4)
 
-	g.PassPriority() // player 0, whose turn it is, passes priority to player 1
+	mustPass(t, g, 0) // player 0, whose turn it is, passes priority to player 1
 	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(model.TargetObject(walker))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 
@@ -216,7 +216,7 @@ func attackWithKaitoBlockedBy(t *testing.T, g *engine.Game, blockers []string) m
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: walker, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, blocks...)
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 	return walker

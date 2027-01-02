@@ -56,8 +56,8 @@ func TestProfessionalFaceBreakerExiledCardCantBePlayedAfterTheTurn(t *testing.T)
 		Players:     []engine.PlayerStart{{Life: 20, Library: engine.NewLibrary(library...)}, {Life: 20, Library: engine.NewLibrary(library...)}},
 		Battlefield: []engine.Permanent{{Card: "Professional Face-Breaker"}},
 	})
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	breaker := g.Permanents(0)[0]
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: breaker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Professional Face-Breaker) returned unexpected error: %v", err)

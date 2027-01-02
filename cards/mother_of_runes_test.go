@@ -23,8 +23,8 @@ func TestMotherOfRunesGivesProtectionFromTheChosenColor(t *testing.T) {
 	if err := g.ActivateAbility(0, mother, 0, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(bears)}}}); err != nil {
 		t.Fatalf("ActivateAbility(0, Mother of Runes) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
-	g.PassPriority()
+	mustPass(t, g, 0)
+	mustPass(t, g, 1)
 
 	if got, want := targetNames(g, g.Hand(0)[0]), []string{"Mother of Runes"}; !slices.Equal(got, want) {
 		t.Errorf("targets of Swords to Plowshares = %q, want %q", got, want)

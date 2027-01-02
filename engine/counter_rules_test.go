@@ -185,7 +185,7 @@ func TestRule606_4_DevotedDruidUntapsItselfByPuttingACounterOnItself(t *testing.
 			if err := g.ActivateAbility(0, druid, devotedDruidUntaps, engine.CastChoices{}); err != nil {
 				t.Fatalf("ActivateAbility(0, Devoted Druid) returned unexpected error: %v", err)
 			}
-			passAll(g) // the ability resolves
+			passAll(t, g) // the ability resolves
 			if tapped, _ := g.IsTapped(druid); tapped {
 				t.Error("IsTapped(Devoted Druid) = true after its ability resolved, want it untapped")
 			}

@@ -68,7 +68,7 @@ func TestScourgeOfValkasCountsTheDragonsAsItResolves(t *testing.T) {
 	g := mustGameChoosingAt(t, targeting{"Charix, the Raging Isle"}, mainPhase([]string{"Rapacious Dragon", "Lightning Bolt"},
 		slices.Concat(lands("Mountain", 6), permanentsNamed("Scourge of Valkas", "Shimmer Dragon"), opponents("Charix, the Raging Isle"))...))
 	mustCast(t, g, "Rapacious Dragon")
-	passRound(g) // the spell resolves, and both abilities are put on the stack
+	passRound(t, g) // the spell resolves, and both abilities are put on the stack
 	mustCast(t, g, "Lightning Bolt", model.TargetObject(mustPermanentNamed(t, g, 0, "Rapacious Dragon").ID))
 
 	mustResolveStack(t, g)

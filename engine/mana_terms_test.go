@@ -201,7 +201,7 @@ func TestRule106_6_ASpellRestrictedManaCantPayTakesTheManaItCan(t *testing.T) {
 
 	mustCastCard(t, g, testOrder(model.Generic(1), model.Do(func(model.Ctx) {})))
 	mustResolveStack(t, g)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 		t.Errorf("ManaInPool(0, Colorless) in the next step = %d, want 0", got)
@@ -214,7 +214,7 @@ func TestRule500_5_RestrictedManaEmptiesAsTheStepEnds(t *testing.T) {
 
 	g := gameWithReliquary(t, nil, true)
 
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 		t.Errorf("ManaInPool(0, Colorless) in the next step = %d, want 0", got)

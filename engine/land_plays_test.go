@@ -94,7 +94,7 @@ func TestRule305_2b_NoMoreLandsOnceTheEffectIsGone(t *testing.T) {
 		t.Fatalf("playLands(0, 2) returned unexpected error: %v", err)
 	}
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(azusa))}, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if offered, err := tryOneMoreLand(g, 0); offered || !errors.Is(err, engine.ErrLandAlreadyPlayed) {
 		t.Errorf("one more Forest for player 0: offered %t, PlayLand error %v, want not offered, %v", offered, err, engine.ErrLandAlreadyPlayed)
@@ -109,7 +109,7 @@ func TestRule613_11_TheAdditionalLandIsOfWhoeverControlsAzusa(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	azusa := engine.PutOntoBattlefield(g, 1, "Azusa, Lost but Seeking")
 	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(azusa))}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if err := playLands(g, 0, 3); err != nil {
 		t.Fatalf("playLands(0, 3) returned unexpected error: %v", err)
@@ -140,7 +140,7 @@ func TestRule611_2_ExploreAllowsOneMoreLandUntilTheTurnEnds(t *testing.T) {
 	}
 	for range 2 {
 		mustCastWithManaInPool(t, g, 0, "Explore", model.ColorGreen, model.ColorGreen)
-		passAll(g)
+		passAll(t, g)
 	}
 
 	if err := playLands(g, 0, 2); err != nil {

@@ -42,7 +42,7 @@ func TestRule602_2_OnlyTheEmblemsControllerActivatesItsAbility(t *testing.T) {
 	g := mustEmblemGame(t, karn())
 	emblem := mustGetKarnEmblem(t, g)
 	engine.PutOntoBattlefield(g, 1, "Lightning Greaves")
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if got := offered(g, 1, emblem); len(got) != 0 {
 		t.Errorf("Actions(1) offers %v for the emblem of player 0, want nothing", got)

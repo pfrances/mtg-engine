@@ -150,7 +150,7 @@ func TestPavelChekovsCardIsNotDrawn(t *testing.T) {
 	g := chekovAt(t, &chekovChoices{}, "Opt", []string{"Grizzly Bears", "Swamp"}, "Niv-Mizzet, the Firemind")
 
 	mustCast(t, g, "Opt")
-	passRound(g)
+	passRound(t, g)
 
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %v, want empty: nothing was drawn", names(g, got))

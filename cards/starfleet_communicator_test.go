@@ -102,8 +102,8 @@ func mustAttackWithACommunicator(t *testing.T, c engine.Chooser) *engine.Game {
 			{Card: "Lightning Greaves", AttachedTo: 4},      // no Communicator
 		},
 	})
-	passRound(g) // precombat main
-	passRound(g) // beginning of combat
+	passRound(t, g) // precombat main
+	passRound(t, g) // beginning of combat
 	mustAttack(t, g, g.Permanents(0)[0])
 	mustResolveStack(t, g)
 	return g

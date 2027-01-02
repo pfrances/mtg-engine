@@ -16,7 +16,7 @@ func TestRule700_2_HopeCharmGivesTargetPlayerTwoLife(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 
 	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Life(1); got != 42 {
 		t.Errorf("Life(1) = %d, want 42 after Hope Charm", got)
@@ -39,7 +39,7 @@ func TestRule700_2_HopeCharmDestroysTargetAura(t *testing.T) {
 	}
 
 	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(model.TargetObject(stopCold))}, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 
 	if controls(g, 0, stopCold) {
 		t.Errorf("Stop Cold is on the battlefield after Hope Charm destroyed it, want it in the graveyard")

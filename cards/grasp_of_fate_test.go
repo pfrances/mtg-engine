@@ -48,8 +48,8 @@ func TestGraspOfFateLeavesAPermanentThatAnotherOpponentTookControlOf(t *testing.
 			engine.Permanent{Card: "Llanowar Elves", Owner: 2, EnteredUnder: 2}),
 	})
 	mustCast(t, g, "Grasp of Fate")
-	passRound(g) // Grasp of Fate resolves, and its ability goes on the stack
-	g.PassPriority()
+	passRound(t, g) // Grasp of Fate resolves, and its ability goes on the stack
+	mustPass(t, g, 0)
 	elves := model.TargetObject(mustPermanentNamed(t, g, 2, "Llanowar Elves").ID)
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Modes: []int{2}, Targets: [][]model.Target{{elves}}}); err != nil {
 		t.Fatalf("CastSpell(1, Archmage's Charm) returned unexpected error: %v", err)

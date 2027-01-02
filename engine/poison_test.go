@@ -16,7 +16,7 @@ func TestRule704_5c_TenPoisonCountersLose(t *testing.T) {
 	engine.GivePoisonCounters(g, 1, 10)
 	engine.GivePoisonCounters(g, 2, 9)
 
-	passAll(g) // the draw step begins, and state-based actions are checked
+	passAll(t, g) // the draw step begins, and state-based actions are checked
 
 	if got := g.PoisonCounters(1); got != 10 {
 		t.Errorf("PoisonCounters(1) = %d, want 10", got)
@@ -58,7 +58,7 @@ func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) 
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: giant, Attacker: elf})
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
@@ -82,9 +82,9 @@ func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
 	blocker := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: elf})
-	passAll(g)
+	passAll(t, g)
 
 	for p := range model.PlayerID(2) {
 		if got, want := names(g, g.Graveyard(p)), []string{"Glistener Elf"}; !slices.Equal(got, want) {

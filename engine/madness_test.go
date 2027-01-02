@@ -27,7 +27,7 @@ func TestRule702_35a_ACardWithMadnessIsDiscardedIntoExileAndCast(t *testing.T) {
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.Target{Player: 0})}); err != nil {
 		t.Fatalf("CastSpell(Mind Rot) returned unexpected error: %v", err)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := len(g.Stack()); got != 2 {
 		t.Fatalf("%d objects on the stack after the discard, want one madness ability for each Fiery Temper", got)
 	}
@@ -113,7 +113,7 @@ func TestRule702_35a_ACardDiscardedForHandSizeIsCastForItsMadnessCost(t *testing
 		return nil
 	}}}, s)
 
-	passAll(g)
+	passAll(t, g)
 	resolveStack(t, g)
 
 	if !onBattlefield(g, 0, "Arrogant Wurm") {

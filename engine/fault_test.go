@@ -34,7 +34,7 @@ func TestFaultOutlivesAChoiceAndAClone(t *testing.T) {
 	}
 	passUntilAChoice := func() {
 		for q, ok := g.Question(); ok && q.Kind == engine.QuestionKindPriority && g.Turn() < 6; q, ok = g.Question() {
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 	}
 	passUntilAChoice() // player 1's, on turn 4

@@ -19,7 +19,7 @@ func TestRule701_23a_PathToExileLetsItsTargetsControllerSearchForABasicLand(t *t
 	before := g.LibrarySize(1)
 
 	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
-	passAll(g)
+	passAll(t, g)
 
 	if got, want := names(g, g.Exile()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Exile() = %q, want %q", got, want)
@@ -58,7 +58,7 @@ func TestRule701_23a_FarseekFindsOnlyALandOfTheSubtypesNamed(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Swamp", "Forest")
 
 	mustCastWithManaInPool(t, g, 0, "Farseek", model.ColorGreen, model.ColorGreen)
-	passAll(g)
+	passAll(t, g)
 
 	lands := g.Permanents(0)
 	if got, want := names(g, lands), []string{"Swamp"}; !slices.Equal(got, want) {
@@ -82,7 +82,7 @@ func TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped(t *testin
 			engine.PutOnTopOfLibrary(g, 0, "Forest", "Island")
 
 			mustCastWithManaInPool(t, g, 0, card, model.ColorGreen, model.ColorGreen)
-			passAll(g)
+			passAll(t, g)
 
 			lands := g.Permanents(0)
 			if got, want := names(g, lands), []string{"Forest"}; !slices.Equal(got, want) {
@@ -109,7 +109,7 @@ func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
 	before := g.LibrarySize(0)
 
 	mustCastWithManaInPool(t, g, 0, "Demonic Tutor", model.ColorBlack, model.ColorBlack)
-	passAll(g)
+	passAll(t, g)
 
 	if got := names(g, g.Hand(0)); !slices.Contains(got, "Sol Ring") {
 		t.Errorf("Hand(0) = %q, want it to hold Sol Ring", got)
@@ -221,7 +221,7 @@ func mustResolveASearch(t *testing.T, chooser engine.Chooser, name string, mana 
 	engine.EmptyLibrary(g, 0)
 	engine.PutOnTopOfLibrary(g, 0, library...)
 	mustCastWithManaInPool(t, g, 0, name, mana...)
-	passAll(g)
+	passAll(t, g)
 	return g
 }
 

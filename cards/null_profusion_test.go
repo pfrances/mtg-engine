@@ -25,7 +25,7 @@ func TestNullProfusionHasItsControllerSkipTheirDrawStep(t *testing.T) {
 		t.Errorf("len(Hand(1)) in the opponent's main phase = %d, want %d", got, want)
 	}
 	mustPassTo(t, g, 5, model.StepUpkeep)
-	passRound(g)
+	passRound(t, g)
 
 	if got, want := g.Step(), model.StepPrecombatMain; got != want {
 		t.Errorf("Step() after the upkeep of Null Profusion's controller = %v, want %v", got, want)

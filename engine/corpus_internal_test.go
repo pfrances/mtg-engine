@@ -81,7 +81,7 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 		if p, ok := DeclaringPlayer(g); ok {
 			mustDeclare(t, g, p)
 		} else {
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 		}
 		told()
 	}
@@ -124,7 +124,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 	told := func() { at(g, fmt.Sprintf("turn %d %v", g.world.Turn.Number(), g.world.Turn.Step())) }
 	passTo := func(turn int) {
 		for g.world.Turn.Number() != turn || g.world.Turn.Step() != model.StepPrecombatMain {
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 			told()
 		}
 	}
@@ -135,7 +135,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 		}
 		told()
 		for len(g.world.Objects.Stack()) > 0 {
-			g.PassPriority()
+			mustPass(t, g, waitedOn(g))
 			told()
 		}
 	}
@@ -181,7 +181,7 @@ func mustPlayStartAfterLeavers(t *testing.T, chooser Chooser, at func(g *Game, w
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
 	}
 	at(g, "started")
-	g.PassPriority()
+	mustPass(t, g, 3)
 	at(g, "passed")
 }
 
@@ -195,7 +195,7 @@ func mustCorpusGame(t *testing.T, chooser Chooser, n int) *Game {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
 	for g.world.Turn.Step() != model.StepPrecombatMain {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	return g
 }
@@ -305,7 +305,7 @@ func mustCorpus(t *testing.T) []state {
 		pump(gone, pumped, p, model.UntilEndOfYourNextTurn)
 	}
 	SetLife(gone, 1, 0)
-	gone.PassPriority()
+	mustPass(t, gone, 0)
 	if !gone.HasLost(1) {
 		t.Fatal("player 1 is still in the game of the state built without them")
 	}
@@ -315,7 +315,7 @@ func mustCorpus(t *testing.T) []state {
 	lone := mustCorpusGame(t, DefaultChooser{}, 2)
 	attacker := PutOntoBattlefield(lone, 0, "Grizzly Bears")
 	for lone.world.Turn.Step() != model.StepDeclareAttackers {
-		lone.PassPriority()
+		mustPass(t, lone, waitedOn(lone))
 	}
 	if err := lone.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
@@ -325,20 +325,20 @@ func mustCorpus(t *testing.T) []state {
 	// A cleanup step of the second turn in which players receive priority, as a state-based action was performed in it (514.3a).
 	cleanup := mustCorpusGame(t, DefaultChooser{}, 2)
 	for cleanup.world.Turn.Number() != 2 || cleanup.world.Turn.Step() != model.StepEnd {
-		cleanup.PassPriority() // before any creature is there to attack with
+		mustPass(t, cleanup, waitedOn(cleanup)) // before any creature is there to attack with
 	}
 	cutthroat := PutOntoBattlefield(cleanup, 0, "Zulaport Cutthroat")
-	cleanup.PassPriority()
+	mustPass(t, cleanup, 1)
 	PutCounters(cleanup, cutthroat, model.CounterKindMinusOneMinusOne, 1) // after the last check before the cleanup step
-	cleanup.PassPriority()
+	mustPass(t, cleanup, 0)
 	if cleanup.world.Turn.Step() != model.StepCleanup {
 		t.Fatalf("the state built in a cleanup step is at %v", cleanup.world.Turn.Step())
 	}
 	add("priority in a cleanup step", cleanup)
 
 	// The same step once its stack is empty, with damage and an effect of this turn to end: another cleanup step follows it (514.3a).
-	cleanup.PassPriority()
-	cleanup.PassPriority()
+	mustPass(t, cleanup, 1)
+	mustPass(t, cleanup, 0)
 	if cleanup.world.Turn.Step() != model.StepCleanup || len(cleanup.world.Objects.Stack()) > 0 {
 		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.world.Turn.Step(), len(cleanup.world.Objects.Stack()))
 	}
@@ -350,7 +350,7 @@ func mustCorpus(t *testing.T) []state {
 	// An end step with a state-based action to perform and nothing to trigger on it: it has the cleanup step give priority (514.3a), and leaves the passes counted (117.4).
 	unnoticed := mustCorpusGame(t, DefaultChooser{}, 3)
 	dying := PutOntoBattlefield(unnoticed, 0, "Grizzly Bears")
-	mustPassToEndStep(unnoticed)
+	mustPassToEndStep(t, unnoticed)
 	PutCounters(unnoticed, dying, model.CounterKindMinusOneMinusOne, 2)
 	add("a state-based action alone", unnoticed)
 
@@ -358,7 +358,7 @@ func mustCorpus(t *testing.T) []state {
 	lent := mustCorpusGame(t, DefaultChooser{}, 2)
 	loan := PutOntoBattlefield(lent, 0, "Grizzly Bears")
 	Create(lent, loan, 1, model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects{loan}, Mods: []model.Mod{model.GainControl{}}})
-	mustPassToEndStep(lent)
+	mustPassToEndStep(t, lent)
 	add("control lent until the next turn", lent)
 
 	// A tapped permanent of the active player that is phased out: it phases in, then untaps, in their untap step (502.1, 502.3).
@@ -378,7 +378,7 @@ func mustCorpus(t *testing.T) []state {
 	// The player with priority has lost, which ends the game (104.2a): the one left never received it.
 	over := mustFingerprintedGame(t)
 	SetLife(over, 0, 0)
-	over.PassPriority()
+	mustPass(t, over, 0)
 	if !over.outcome.Over() {
 		t.Fatal("the game goes on in the state built over")
 	}
@@ -461,8 +461,8 @@ func layeredStates(t *testing.T) []state {
 	if err := bestowed.CastSpell(0, rollicker, choices); err != nil {
 		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
 	}
-	bestowed.PassPriority()
-	bestowed.PassPriority()
+	mustPass(t, bestowed, 0)
+	mustPass(t, bestowed, 1)
 	Create(bestowed, host, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{host}, Mods: []model.Mod{
 		model.GrantAbility{Ability: model.Static{Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
@@ -526,7 +526,7 @@ func combatStates(t *testing.T) []state {
 	GiveUntilEndOfTurn(g, dreadmaw, model.NewKeywordSet(model.KeywordDeathtouch))
 	GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordDoubleStrike))
 	for p, ok := DeclaringPlayer(g); !ok || p != 0; p, ok = DeclaringPlayer(g) {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	add("attackers to declare", g)
 
@@ -541,7 +541,7 @@ func combatStates(t *testing.T) []state {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	for p, ok := DeclaringPlayer(g); !ok || p != 1; p, ok = DeclaringPlayer(g) {
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 	add("blockers to declare", g)
 
@@ -557,7 +557,7 @@ func combatStates(t *testing.T) []state {
 	// The first of two combat damage steps (510.4), in which players receive priority.
 	between := g.Clone()
 	for between.world.Turn.Step() != model.StepCombatDamage {
-		between.PassPriority()
+		mustPass(t, between, waitedOn(between))
 	}
 	add("between the combat damage steps", between)
 
@@ -656,9 +656,9 @@ func damageStates(t *testing.T) []state {
 		if err := shielded.CastSpell(0, blessing, CastChoices{Targets: [][]model.Target{{target}}}); err != nil {
 			t.Fatalf("CastSpell(Shieldmate's Blessing) returned unexpected error: %v", err)
 		}
-		shielded.PassPriority()
-		shielded.PassPriority()
-		shielded.PassPriority()
+		mustPass(t, shielded, 0)
+		mustPass(t, shielded, 1)
+		mustPass(t, shielded, 2)
 	}
 	if shielded.world.Effects.Count() < 3 {
 		t.Fatalf("the state built with shields has %d effects, want the three shields", shielded.world.Effects.Count())
@@ -672,7 +672,7 @@ func damageStates(t *testing.T) []state {
 	gone := g.Clone()
 	PutIntoGraveyard(gone, nighthawk)
 	SetLife(gone, 0, 0)
-	gone.PassPriority()
+	mustPass(t, gone, 0)
 	if !gone.HasLost(0) {
 		t.Fatal("player 0 is still in the game of the state built without them")
 	}
@@ -713,8 +713,8 @@ func settlingStates(t *testing.T) []state {
 	if err := hosts.CastSpell(0, rollicker, choices); err != nil {
 		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
 	}
-	hosts.PassPriority()
-	hosts.PassPriority()
+	mustPass(t, hosts, 0)
+	mustPass(t, hosts, 1)
 	if !Attach(hosts, PutOntoBattlefield(hosts, 0, "Colossus Hammer"), host) {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
@@ -734,7 +734,7 @@ func settlingStates(t *testing.T) []state {
 	}
 	Simultaneously(lent, func() { phasing.PhaseOut(&lent.world, (*asks)(lent), given[1:]) })
 	SetLife(lent, 2, 0)
-	lent.PassPriority()
+	mustPass(t, lent, 0)
 	if !lent.HasLost(2) || givenByEffects(lent) != 2 {
 		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", givenByEffects(lent))
 	}
@@ -755,7 +755,7 @@ func settlingStates(t *testing.T) []state {
 		t.Fatal("the Equipment isn't attached in the state built for what watches the exiles")
 	}
 	SetLife(watched, 2, 0)
-	watched.PassPriority()
+	mustPass(t, watched, 0)
 	if !watched.HasLost(2) || givenByEffects(watched) != 3 {
 		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", givenByEffects(watched))
 	}
@@ -837,13 +837,15 @@ func powerOfCard(name, target, read string) *model.OracleCard {
 }
 
 // mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.
-func mustPassToEndStep(g *Game) {
+func mustPassToEndStep(t *testing.T, g *Game) {
+	t.Helper()
+
 	for g.world.Turn.Step() != model.StepEnd {
 		if p, ok := DeclaringPlayer(g); ok {
 			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
 			continue
 		}
-		g.PassPriority()
+		mustPass(t, g, waitedOn(g))
 	}
 }
 

@@ -57,7 +57,7 @@ func TestLoyalRetainersCantBeActivatedOnceAttackersAreDeclared(t *testing.T) {
 		}
 	}
 	mustPassTo(t, g, 4, model.StepUpkeep)
-	g.PassPriority()
+	mustPass(t, g, 1)
 	if err := activateRetainers(g); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility() on the opponent's turn = %v, want %v", err, engine.ErrCantActivateNow)
 	}

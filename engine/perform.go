@@ -9,7 +9,6 @@ import (
 
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/paying"
-	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
@@ -32,6 +31,9 @@ var ErrNoSuchAction = errors.New("no such action")
 // passing without priority returns [ErrNoPriority]. A mana ability with no color to add, as one of a commander's color identity has for a colorless commander, adds none (903.4f, 106.5),
 // where [Game.TapForMana] asks for a color.
 func (g *Game) Perform(p model.PlayerID, a Action) error {
+	if a.Kind == ActionKindPass {
+		return g.PassPriority(p)
+	}
 	a.Optional = slices.Clone(a.Optional)
 	return g.act(performing{player: p, kind: a.Kind, object: a.Object, ability: a.Ability, byMorph: a.ByMorph, proposal: a.Proposal})
 }
@@ -48,22 +50,12 @@ type performing struct {
 
 // do does the action of [Game.Perform].
 func (a performing) do(g *Game) error {
-	if a.kind == ActionKindPass {
-		if err := g.checkInGame(a.player); err != nil {
-			return fmt.Errorf("passing priority: %w", err)
-		}
-		if !priority.Has(&g.world, (*asks)(g), a.player) {
-			return fmt.Errorf("passing priority: %w", ErrNoPriority)
-		}
-		priority.Pass(&g.world, (*asks)(g))
-		return nil
-	}
 	return g.duringAct(func() error { return a.play(g) })
 }
 
-// play does the action if it is another than passing: casting a spell, activating an ability or taking a special action.
+// play does the action, which is never a pass: casting a spell, activating an ability or taking a special action.
 func (a performing) play(g *Game) error {
-	switch a.kind { //nolint:exhaustive // passing is do's
+	switch a.kind { //nolint:exhaustive // a pass is a passing
 	case ActionKindPlayLand:
 		return special.PlayLand(&g.world, (*asks)(g), a.player, a.object, a.proposal.Way.Form)
 	case ActionKindCast:

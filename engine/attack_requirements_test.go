@@ -41,8 +41,8 @@ func TestRule508_1d_ACreatureThatAttacksIfAbleMayAttackAPlaneswalker(t *testing.
 	s.Battlefield[1].Owner, s.Battlefield[1].EnteredUnder = 0, 0
 	cyclops, walker := model.ObjectID(1), model.ObjectID(2)
 	g := mustStartAt(t, engine.Config{}, s)
-	passAll(g)
-	passAll(g)
+	passAll(t, g)
+	passAll(t, g)
 
 	want := []model.Attack{{Attacker: cyclops, Defender: 2}, {Attacker: cyclops, Defender: 0}, {Attacker: cyclops, Defender: 0, Planeswalker: walker}}
 	if got := g.AttackOptions(1); !slices.Equal(got, want) {
@@ -96,7 +96,7 @@ func TestRule508_1d_ACreatureThatLostItsRequirementMayStayBack(t *testing.T) {
 	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Bloodrock Cyclops"})
 	g := mustStartAt(t, engine.Config{}, s)
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(1)}}}, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 	mustReachDeclareAttackers(t, g)
 
 	mustDeclareAttackers(t, g)
@@ -125,7 +125,7 @@ func TestRule508_1_AttackOptionsAreThoseOfTheCreaturesThatCanAttack(t *testing.T
 	}
 	wantNone(1)
 	mustDeclareAttackers(t, g, want...)
-	passAll(g)
+	passAll(t, g)
 	wantNone(1) // the game waits on player 1 to declare blockers
 }
 

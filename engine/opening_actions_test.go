@@ -177,7 +177,7 @@ func TestRule103_8_WhatBeginsTheGameOnTheBattlefieldEnteredInNoTurn(t *testing.T
 	g := newLeylineGame(t, engine.DefaultChooser{}, [][]string{leylineHands(leylineOfSanctityName), leylineHands()}, probe)
 
 	mustCastWith(t, g, 0, "Entry Probe", engine.CastChoices{})
-	passAll(g)
+	passAll(t, g)
 
 	if entered != 0 || leylineEntered {
 		t.Errorf("permanents that entered this turn = %d, one of them on the battlefield %t, want none", entered, leylineEntered)

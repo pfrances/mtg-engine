@@ -21,7 +21,7 @@ func TestRule702_21a_FleshgorgersWardCountersASpellWhoseControllerCantPayTheLife
 	g := mustNewGameInMainPhase(t)
 	fleshgorger := engine.PutOntoBattlefield(g, 0, "Phyrexian Fleshgorger")
 	engine.SetLife(g, 1, 5)
-	g.PassPriority() // player 1 receives priority
+	mustPass(t, g, 0) // player 1 receives priority
 	mustSwordsAt(t, g, 1, fleshgorger)
 
 	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares", "Phyrexian Fleshgorger"}; !slices.Equal(got, want) {
@@ -48,7 +48,7 @@ func TestRule702_21a_FleshgorgersWardIsPaidWithLifeEqualToItsPower(t *testing.T)
 	fleshgorger := engine.PutOntoBattlefield(g, 0, "Phyrexian Fleshgorger")
 	engine.SetLife(g, 1, 20)
 	life := g.Life(0)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, fleshgorger)
 	resolveStack(t, g)
 
@@ -98,7 +98,7 @@ func TestRule608_2h_PrototypedFleshgorgersWardAsksForItsPowerAsItResolves(t *tes
 	resolveStack(t, g)
 	fleshgorger := lastIn(g.Permanents(0))
 	engine.SetLife(g, 1, 20)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, fleshgorger)
 	resolveStack(t, g)
 
@@ -138,7 +138,7 @@ func TestRule702_21a_GrovestridersWardCountersASpellWhoseControllerCantPayTheMan
 	if !engine.HasKeyword(g, grovestrider, model.KeywordWard) {
 		t.Error("HasKeyword(Harmonious Grovestrider, KeywordWard) = false, want true")
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, grovestrider)
 	resolveStack(t, g)
 
@@ -159,7 +159,7 @@ func TestRule702_21a_GrovestridersWardIsPaidWithMana(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Forest")
 	grovestrider := engine.PutOntoBattlefield(g, 0, "Harmonious Grovestrider")
 	plains := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, grovestrider)
 	resolveStack(t, g)
 
@@ -194,7 +194,7 @@ func TestRule702_21a_WardCountersAnAbilityThatTargetsItsPermanent(t *testing.T) 
 		t.Error("HasKeyword(Hullbreaker Horror, KeywordWard) = true, want false")
 	}
 	engine.SetLife(g, 1, 5)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, model.ColorBlue)
 	if got, want := names(g, g.Stack()), []string{"Opt", "Hullbreaker Horror", "Phyrexian Fleshgorger"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q: the ward ability above the Horror's", got, want)
@@ -214,10 +214,10 @@ func TestRule113_7a_WardOnTheStackCountersAfterItsPermanentLosesWard(t *testing.
 	g := mustNewGameInMainPhase(t)
 	fleshgorger := engine.PutOntoBattlefield(g, 0, "Phyrexian Fleshgorger")
 	engine.SetLife(g, 1, 5)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, fleshgorger)
 	for range 3 {
-		g.PassPriority() // players 1 to 3 pass, and player 0 receives priority with the ward ability on the stack
+		mustPass(t, g, waitedOn(g)) // players 1 to 3 pass, and player 0 receives priority with the ward ability on the stack
 	}
 	mustCastWith(t, g, 0, "Dress Down", engine.CastChoices{}, model.ColorBlue, model.ColorColorless)
 	resolveStack(t, g)
@@ -237,7 +237,7 @@ func TestRule613_1f_FleshgorgerWithoutAbilitiesHasNoWard(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	fleshgorger := engine.PutOntoBattlefield(g, 0, "Phyrexian Fleshgorger")
 	engine.PutOntoBattlefield(g, 0, "Dress Down")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, fleshgorger)
 
 	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares"}; !slices.Equal(got, want) {
@@ -259,7 +259,7 @@ func TestRule613_1f_AGrantedWardTriggers(t *testing.T) {
 	if !engine.HasKeyword(g, knight, model.KeywordWard) {
 		t.Error("HasKeyword(Youthful Knight, KeywordWard) = false, want true")
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, knight)
 	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares", "Youthful Knight"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q: the ward ability above the spell", got, want)
@@ -281,7 +281,7 @@ func TestRule613_1f_CoppercoatVanguardHasNoWardItself(t *testing.T) {
 	if engine.HasKeyword(g, vanguards[0], model.KeywordWard) {
 		t.Error("HasKeyword(Coppercoat Vanguard, KeywordWard) = true, want false")
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, vanguards[0])
 	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
@@ -301,7 +301,7 @@ func TestRule113_7a_GrantedWardOnTheStackCountersAfterItsGranterLeaves(t *testin
 
 	g := mustNewGameInMainPhase(t)
 	knight, vanguards := knightWithVanguards(g, 1)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, knight)
 	mustSwordsAt(t, g, 1, vanguards[0])
 	resolveStack(t, g)
@@ -322,7 +322,7 @@ func TestRule113_2c_EachInstanceOfWardTriggers(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	knight, _ := knightWithVanguards(g, 2)
 	plains := engine.PutOntoBattlefield(g, 1, "Plains")
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, knight)
 	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares", "Youthful Knight", "Youthful Knight"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q: two ward abilities", got, want)
@@ -346,7 +346,7 @@ func TestRule113_2c_EachInstanceOfWardIsPaid(t *testing.T) {
 	knight, _ := knightWithVanguards(g, 2)
 	plains := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
 	life := g.Life(0)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	mustSwordsAt(t, g, 1, knight)
 	resolveStack(t, g)
 

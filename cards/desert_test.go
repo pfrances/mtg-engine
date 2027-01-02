@@ -27,13 +27,13 @@ func TestDesertDamagesAnAttackingCreatureOnlyDuringTheEndOfCombatStep(t *testing
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	mustPassTo(t, g, 3, model.StepDeclareBlockers)
-	g.PassPriority()
+	mustPass(t, g, 0)
 
 	if err := activate(); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility() in the declare blockers step = %v, want %v", err, engine.ErrCantActivateNow)
 	}
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := activate(); err != nil {
 		t.Fatalf("ActivateAbility() in the end of combat step returned unexpected error: %v", err)
 	}

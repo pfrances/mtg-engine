@@ -25,12 +25,12 @@ func TestRule506_4_AnAttackerThatStopsBeingACreatureIsRemovedFromCombat(t *testi
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	becomeTreasure(g, bears)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Step(); got != model.StepDeclareBlockers {
 		t.Fatalf("Step() = %v, want the declare blockers step: an attacker was declared", got)
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := g.Step(); got != model.StepCombatDamage {
 		t.Fatalf("Step() = %v, want the combat damage step: an attacker was declared", got)
 	}
@@ -48,11 +48,11 @@ func TestRule506_4c_AnAttackedPlaneswalkerThatChangedControllersIsNotAttackedWhe
 	bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putTransformedWalker(g, 0, grist, 3)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
-	g.PassPriority() // player 1, who attacked, passes priority to player 2
+	mustPass(t, g, 1) // player 1, who attacked, passes priority to player 2
 	gainControlWithCharm(t, g, 2, walker)
 	resolveStack(t, g)
 	for p, ok := engine.PriorityPlayer(g); ok && p != 0; p, ok = engine.PriorityPlayer(g) {
-		g.PassPriority() // until player 0 has priority: the step ends only when all pass in a row
+		mustPass(t, g, waitedOn(g)) // until player 0 has priority: the step ends only when all pass in a row
 	}
 	gainControlWithCharm(t, g, 0, walker)
 	resolveStack(t, g)
@@ -81,7 +81,7 @@ func TestRule506_4_ABlockerThatStoppedBeingACreatureStaysOutOfCombatWhenItIsOneA
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: bears})
 	engine.Create(g, rats, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{rats}, Mods: []model.Mod{model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})
 	becomeAgain(g, rats, model.TypeLine{Types: model.NewTypeSet(model.CardTypeCreature)})
@@ -120,7 +120,7 @@ func attackJaceAndBlockWithIt(t *testing.T) (g *engine.Game, blocked, walker mod
 		model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)},
 		model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})},
 	}})
-	passAll(g)
+	passAll(t, g)
 	mustDeclareBlockers(t, g, 0, model.Block{Blocker: walker, Attacker: blocked})
 	return g, blocked, walker
 }

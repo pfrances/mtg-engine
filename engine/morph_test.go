@@ -29,7 +29,7 @@ func TestRule702_37a_ACardWithMorphIsCastFaceDownForThree(t *testing.T) {
 			t.Errorf("Mountain %d is untapped, want the three tapped: the spell costs {3}", id)
 		}
 	}
-	passAll(g)
+	passAll(t, g)
 	if got := mustObject(t, g, mustHiddenPermanent(t, g)); !isFaceDownCreature(got) {
 		t.Errorf("Object(%d) = %+v, want a face-down 2/2 creature with no other characteristic", got.ID, got)
 	}
@@ -49,7 +49,7 @@ func TestRule702_37c_AFaceDownSpellIsCounteredThoughItsCardCantBe(t *testing.T) 
 	spell := mustCastFaceDown(t, g)
 
 	mustCastWith(t, g, 0, "Counterspell", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(spell)}}}, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	if got := g.Graveyard(0); len(got) != 2 || mustObject(t, g, got[0]).Name != akroma || mustObject(t, g, got[0]).FaceDown {
 		t.Errorf("Graveyard(0) = %v, want Akroma face up and Counterspell", got)
@@ -133,7 +133,7 @@ func TestRule708_5_OnlyItsControllerLooksAtAFaceDownSpellOrPermanentCastWithMorp
 	}
 
 	check(mustCastFaceDown(t, g))
-	passAll(g)
+	passAll(t, g)
 	check(mustHiddenPermanent(t, g))
 }
 
@@ -150,12 +150,12 @@ func TestRule707_10_ACopyOfAFaceDownSpellIsFaceDown(t *testing.T) {
 	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, copying), engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(spell)}}}); err != nil {
 		t.Fatalf("CastSpell(0, Copy It) returned unexpected error: %v", err)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	if got := mustObject(t, g, copied); !isFaceDownCreature(got) {
 		t.Errorf("Object(%d) = %+v, want a face-down 2/2 creature spell", copied, got)
 	}
-	passRound(g)
+	passRound(t, g)
 
 	i := slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return mustObject(t, g, id).Token })
 	if i < 0 {
@@ -233,7 +233,7 @@ func TestRule702_37e_APermanentThatWouldHaveNoMorphFaceUpCantBeTurnedFaceUp(t *t
 	g := mustStartAt(t, engine.Config{}, morphStart(3))
 	id := mustEnterFaceDown(t, g)
 	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(id)}}}, model.ColorBlue, model.ColorBlue)
-	passAll(g)
+	passAll(t, g)
 
 	err := turnUpByMorph(g, id)
 
@@ -329,7 +329,7 @@ func mustEnterFaceDown(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	mustCastFaceDown(t, g)
-	passAll(g)
+	passAll(t, g)
 	return mustHiddenPermanent(t, g)
 }
 

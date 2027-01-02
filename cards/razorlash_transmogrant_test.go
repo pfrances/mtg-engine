@@ -87,7 +87,7 @@ func TestRazorlashTransmograntCantBlockNorActivateOnTheBattlefield(t *testing.T)
 	if err := g.DeclareBlockers(1, nil); err != nil {
 		t.Fatalf("DeclareBlockers(1, none) returned unexpected error: %v", err)
 	}
-	g.PassPriority()
+	mustPass(t, g, 0)
 	if err := g.ActivateAbility(1, defending[0], 1, engine.CastChoices{}); !errors.Is(err, engine.ErrNotFunctioning) {
 		t.Errorf("ActivateAbility on the battlefield = %v, want ErrNotFunctioning", err)
 	}
