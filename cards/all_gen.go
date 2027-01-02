@@ -1145,6 +1145,7 @@ func All() []*model.OracleCard {
 		whispersilkCloak(),
 		whiteSunsTwilight(),
 		wightOfPrecinctSix(),
+		willieLumpkinPostman(),
 		windbornMuse(),
 		windcragSiege(),
 		windfall(),

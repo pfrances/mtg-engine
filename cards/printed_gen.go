@@ -1145,6 +1145,7 @@ func generatedNames() []string {
 		"Whispersilk Cloak",
 		"White Sun's Twilight",
 		"Wight of Precinct Six",
+		"Willie Lumpkin, Postman",
 		"Windborn Muse",
 		"Windcrag Siege",
 		"Windfall",
@@ -9876,6 +9877,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "This creature gets +1/+1 for each creature card in your opponents' graveyards."}, true
+	case "Willie Lumpkin, Postman":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Willie Lumpkin, Postman",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Citizen"),
+			Power:      1,
+			Toughness:  3,
+		}, Oracle: "Willie Lumpkin can't be blocked.\nWhenever Willie Lumpkin deals combat damage to an opponent, you draw a card and that player may draw a card. If they do, that player can't attack you or permanents you control during their next turn."}, true
 	case "Windborn Muse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Windborn Muse",
@@ -18214,6 +18225,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Wight of Precinct Six"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Willie Lumpkin, Postman":
+		return printed{
+			Name: "Willie Lumpkin, Postman", Layout: "normal",
+			Faces:         []string{"Willie Lumpkin, Postman"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "Windborn Muse":
 		return printed{

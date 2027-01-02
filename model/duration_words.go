@@ -17,4 +17,6 @@ const (
 	DurationPointYourNextEndStep
 	// DurationPointThatPlayersNextTurn is "Until that player's next turn", as DurationPointYourNextTurn for the player the Duration names.
 	DurationPointThatPlayersNextTurn
+	// DurationPointEndOfThatPlayersNextTurn is "until the end of that player's next turn", as DurationPointEndOfYourNextTurn for the player the Duration names.
+	DurationPointEndOfThatPlayersNextTurn
 )

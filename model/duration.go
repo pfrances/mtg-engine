@@ -4,7 +4,7 @@ package model
 // "Your" in a point is the controller of what resolves.
 type Duration struct {
 	Point DurationPoint
-	// Player is the player whose turn DurationPointThatPlayersNextTurn says ([UntilNextTurnOf]).
+	// Player is the player whose turn DurationPointThatPlayersNextTurn and DurationPointEndOfThatPlayersNextTurn say ([UntilNextTurnOf], [UntilEndOfNextTurnOf]).
 	Player PlayerID
 	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
 	// and ends the moment it doesn't, for good. If it is false as the effect would begin, the effect begins only once it holds, later in the same resolution, and does nothing otherwise. nil for none.
@@ -38,6 +38,12 @@ var (
 // UntilNextTurnOf is "Until that player's next turn", p being that player.
 func UntilNextTurnOf(p PlayerID) Duration {
 	return Duration{Point: DurationPointThatPlayersNextTurn, Player: p}
+}
+
+// UntilEndOfNextTurnOf is "until the end of that player's next turn", p being that player: "during their next turn", for what can only happen in a turn of theirs, as their
+// attacks.
+func UntilEndOfNextTurnOf(p PlayerID) Duration {
+	return Duration{Point: DurationPointEndOfThatPlayersNextTurn, Player: p}
 }
 
 // Next returns the duration of an effect for the next occurrence only of what it is about, within d: Next(UntilEndOfTurn) is "the next ... this turn".
