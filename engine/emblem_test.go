@@ -25,7 +25,7 @@ func TestRule114_2_AnEmblemIsOwnedAndControlledByThePlayerWhoGetsIt(t *testing.T
 
 	o, ok := g.Object(emblem)
 	want := engine.Object{ID: emblem, Kind: model.ObjectKindEmblem, Zone: model.ZoneCommand, Owner: 0, Controller: 0, Source: emblem}
-	if diff := cmp.Diff(want, o, cmp.AllowUnexported(model.List[string]{}, model.Counters{})); !ok || diff != "" {
+	if diff := cmp.Diff(want, o, objectValues()); !ok || diff != "" {
 		t.Errorf("Object(emblem) mismatch (-want +got), want no characteristics:\n%s", diff)
 	}
 	if got := g.Permanents(0); len(got) != 0 {

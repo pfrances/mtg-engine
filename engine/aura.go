@@ -16,13 +16,19 @@ func targetingIn(c layers.Characteristics) objects.OnStack {
 	if !layers.IsAura(c) {
 		return cardtext.NoAbility{}
 	}
-	return enchantTargets{filter: c.Enchant}
+	return enchantTargets{filter: c.Enchant, player: c.EnchantPlayer}
 }
 
-// enchantTargets is an Aura spell's enchant ability, as what the spell targets (303.4a): one permanent the filter matches.
-type enchantTargets struct{ filter *model.ObjectFilter }
+// enchantTargets is an Aura spell's enchant ability, as what the spell targets (303.4a): one permanent the filter matches, or one player (702.5d).
+type enchantTargets struct {
+	filter *model.ObjectFilter
+	player *model.PlayerFilter
+}
 
 func (e enchantTargets) Announcement(*model.Triggering) model.Announcement {
+	if e.player != nil {
+		return model.NotModal(model.OneTarget(model.TargetSpec{Kind: model.TargetKindPlayer, Player: *e.player}))
+	}
 	return model.NotModal(model.OneTarget(model.TargetSpec{Kind: model.TargetKindPermanent, Filter: *e.filter}))
 }
 

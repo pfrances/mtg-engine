@@ -228,6 +228,11 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 		w.Flag(true)
 	}
 	w.Num(int(o.AttachedTo))
+	player, isPlayer := o.AttachedPlayer.Player()
+	object, _ := o.AttachedPlayer.Object()
+	w.Flag(isPlayer)
+	w.Num(int(player))
+	w.Num(int(object))
 	w.Num(o.turnedOver)
 	w.Num(o.sourceTurnedOver)
 	w.Num(int(o.phased.Under))

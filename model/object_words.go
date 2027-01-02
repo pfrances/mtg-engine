@@ -48,6 +48,8 @@ type Object struct {
 	FrontCost   ManaCost
 	// AttachedTo is, for a permanent, the object it is attached to (301.5a, 303.4b); 0 for none.
 	AttachedTo ObjectID
+	// AttachedPlayer is the player an Aura is attached to, the enchanted player (303.4b); the zero [Recipient] for none.
+	AttachedPlayer Recipient
 	// Chosen is what the permanent chose as it entered (607.2d).
 	Chosen Chosen
 }

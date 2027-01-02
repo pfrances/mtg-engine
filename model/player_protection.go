@@ -5,8 +5,7 @@ import "errors"
 // PlayerProtection is the rule that [Players] have protection from a quality (702.16a): no spell with it, nor ability of a source with it, can target them (702.16b).
 // A card puts it in force with [PlayerProtectionFrom], which prevents the damage such sources would deal to them too.
 //
-// TODO(#439): a player's protection from a player (702.16k), with its first card,
-// and what protection does to the Auras that enchant them, with the first Aura that enchants a player (702.16c).
+// TODO(#439): a player's protection from a player (702.16k), with its first card.
 type PlayerProtection struct {
 	Players PlayerFilter
 	// Quality is read from the source of the rule; the zero filter is everything (702.16j).

@@ -205,6 +205,7 @@ func (w *writer) face(f *cardtext.Face) {
 	}
 	w.close()
 	w.filter(v.Enchant)
+	w.playerFilter(v.EnchantPlayer)
 	w.flag(f.WatchesItself)
 }
 
@@ -403,6 +404,15 @@ func (w *writer) characteristics(c *layers.Characteristics) {
 	w.colors(c.Colors, c.Cost.Colors()|c.ColorIndicator)
 	w.bits(uint64(c.ColorIndicator))
 	w.filter(c.Enchant)
+	w.playerFilter(c.EnchantPlayer)
+}
+
+// playerFilter writes which players an enchant ability says, or that there is none.
+func (w *writer) playerFilter(f *model.PlayerFilter) {
+	if absent(w, f) {
+		return
+	}
+	w.num(int(*f))
 }
 
 // filter writes what the filter matches, but not the condition its code adds.
@@ -1130,6 +1140,7 @@ func (w *writer) object(o *model.Object) {
 	w.flag(o.Transformed)
 	w.manaCost(&o.FrontCost)
 	w.num(int(o.AttachedTo))
+	w.recipient(o.AttachedPlayer)
 	if o.Chosen != (model.Chosen{}) {
 		w.text(o.Chosen.CreatureType)
 		w.num(int(o.Chosen.Color))

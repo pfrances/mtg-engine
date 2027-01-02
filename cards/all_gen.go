@@ -52,6 +52,7 @@ func All() []*model.OracleCard {
 		archangelOfTithes(),
 		archfiendOfDespair(),
 		archmagesCharm(),
+		archnemesis(),
 		archonOfCruelty(),
 		ardenvaleTactician(),
 		aresGodOfWar(),

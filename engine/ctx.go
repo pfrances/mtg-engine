@@ -894,6 +894,12 @@ func (r *resolution) Attach(attachment, to model.ObjectID) bool {
 	return moved
 }
 
+func (r *resolution) AttachToPlayer(attachment model.ObjectID, p model.PlayerID) bool {
+	moved := false
+	r.together([]model.ObjectID{attachment}, func(id model.ObjectID) { moved = attaching.AttachToPlayer(&r.g.world, (*asks)(r.g), id, p) })
+	return moved
+}
+
 // Transform has the permanents that transform at once receive their new timestamps in APNAP order of their controllers, each controller's in the order they choose (613.7m, 613.7g).
 func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 	cannot := func(id model.ObjectID) bool {
@@ -1025,7 +1031,7 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 	attachTo, said := how.Attached.To()
 	self := r.selfReplacement(how)
 	for i, id := range ordered {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: attachTo, AttachSaid: said, SelfReplacement: self}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters, AttachTo: model.RecipientObject(attachTo), AttachSaid: said, SelfReplacement: self}
 	}
 	return zonechange.MoveInTurn(&r.g.world, (*asks)(r.g), ms)
 }

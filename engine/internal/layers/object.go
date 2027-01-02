@@ -66,6 +66,8 @@ type Object struct {
 	Counters      model.Counters
 	// AttachedTo is the object the permanent is attached to (303.4b); 0 for none.
 	AttachedTo model.ObjectID
+	// AttachedPlayer is the player the Aura is attached to (303.4b); the zero recipient for none. It is attached to an object or a player, never both (303.4d).
+	AttachedPlayer model.Recipient
 }
 
 // Characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
@@ -96,6 +98,8 @@ type Characteristics struct {
 	ColorIndicator model.Colors
 	// Enchant is its enchant ability (702.5a), which an Aura has; nil for none.
 	Enchant *model.ObjectFilter
+	// EnchantPlayer is its enchant ability of players (702.5d); nil for none.
+	EnchantPlayer *model.PlayerFilter
 }
 
 // MVRule is how an object's mana value is calculated (202.3).
@@ -114,20 +118,21 @@ const (
 // ValuesAs returns the characteristics that are the copiable values of the face (707.2), with the mana value calculated as mv says.
 func ValuesAs(def *cardtext.Face, mv MVRule) Characteristics {
 	c := Characteristics{
-		Values:       def,
-		MV:           mv,
-		Name:         def.Name,
-		Cost:         def.ManaCost,
-		Supertypes:   def.Supertypes,
-		Types:        def.Types,
-		Subtypes:     def.Subtypes,
-		Keywords:     def.Keywords,
-		Restrictions: def.Restrictions,
-		Abilities:    def.Abilities,
-		Colors:       def.Colors(),
-		Power:        def.Power,
-		Toughness:    def.Toughness,
-		Enchant:      def.Enchant,
+		Values:        def,
+		MV:            mv,
+		Name:          def.Name,
+		Cost:          def.ManaCost,
+		Supertypes:    def.Supertypes,
+		Types:         def.Types,
+		Subtypes:      def.Subtypes,
+		Keywords:      def.Keywords,
+		Restrictions:  def.Restrictions,
+		Abilities:     def.Abilities,
+		Colors:        def.Colors(),
+		Power:         def.Power,
+		Toughness:     def.Toughness,
+		Enchant:       def.Enchant,
+		EnchantPlayer: def.EnchantPlayer,
 	}
 	c.ColorIndicator = def.ColorIndicator
 	return c

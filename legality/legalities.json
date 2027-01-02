@@ -439,6 +439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Archnemesis": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Archon of Cruelty": {
 		"commander": "legal",
 		"legacy": "legal",

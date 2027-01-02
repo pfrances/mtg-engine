@@ -62,6 +62,8 @@ type Object struct {
 	// AttachedTo is, for a permanent, the object it is attached to (303.4b); 0 for none. The game treats a phased-out permanent as attached to nothing (702.26b),
 	// as it does one that has ceased to exist: the field keeps what it was attached to.
 	AttachedTo model.ObjectID
+	// AttachedPlayer is the player an Aura is attached to (303.4b); the zero recipient for none.
+	AttachedPlayer model.Recipient
 
 	// Source is its source (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since; for any other object, itself.
 	// It is 0 for an ability that has no source (726.2).
@@ -102,7 +104,7 @@ func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors, Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
-		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
+		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo, AttachedPlayer: seen.AttachedPlayer,
 		FaceDown: obj.Facing != layers.FaceUp,
 		Source:   g.source(id), Modes: targeting.Modes(&g.world, (*asks)(g), id, c), Targets: targeting.Targets(&g.world, id), Causes: g.causes(id),
 	}

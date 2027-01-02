@@ -180,6 +180,8 @@ type Ctx interface {
 	// Attach attaches the Aura or Equipment to the object (701.3a), and reports whether it moved: it doesn't if it can't be attached to it, or if it is attached to it already (701.3b),
 	// nor if the attachment isn't an Aura or Equipment on the battlefield.
 	Attach(attachment, to ObjectID) bool
+	// AttachToPlayer is [Ctx.Attach] to a player (303.4b), which only an Aura that can enchant them can be (702.5d).
+	AttachToPlayer(attachment ObjectID, p PlayerID) bool
 	// Counter counters the spells and abilities (701.6a), but those that can't be.
 	Counter(ids ...ObjectID) []LeftZone
 	// Destroy destroys the permanents (701.8a), but those with indestructible (702.12b).

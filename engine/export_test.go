@@ -450,7 +450,7 @@ func Attach(g *Game, id, to model.ObjectID) bool {
 // that leaves in the check of state-based actions that finds it.
 func ForceAttachedTo(g *Game, id, to model.ObjectID) {
 	setUp(g)
-	g.world.Objects.SetAttachedTo(id, to)
+	g.world.Objects.SetAttachedTo(id, model.RecipientObject(to))
 	g.world.Layers.Changed()
 	settled(g)
 }

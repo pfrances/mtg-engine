@@ -42,8 +42,10 @@ type CopiableValues struct {
 	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with what it allows: Rout's {2} for casting it as though it had flash, kicker (702.33a).
 	OptionalCosts []OptionalCost
 	// Enchant is its enchant ability, "Enchant [permanent]" (702.5a), which an Aura has: what the Aura spell targets (303.4a) and what the Aura can enchant (303.4c).
-	// nil for what isn't an Aura.
+	// nil for what isn't an Aura, and for an Aura that enchants a player.
 	Enchant *ObjectFilter
+	// EnchantPlayer is its enchant ability "Enchant [player]" (702.5d), which an Aura that enchants a player has instead of Enchant; nil for any other object.
+	EnchantPlayer *PlayerFilter
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
 	// AdditionalCostChoice are the additional costs of which its caster pays one, choosing which as they cast it (601.2b, 118.8): "discard a card or pay 3 life".

@@ -140,6 +140,21 @@ func (s SomePlayers) recipient(v View, r Recipient) (Recipient, bool) {
 	return playerRecipient(s, v, r)
 }
 
+// EnchantedPlayer is "enchanted player" (303.4b, 303.4m): the player the source is attached to.
+func EnchantedPlayer() Players { return enchantedPlayer{} }
+
+type enchantedPlayer struct{}
+
+func (enchantedPlayer) player(v View, p PlayerID) (Recipient, bool) {
+	return RecipientPlayer(p), v.Object(v.Source()).AttachedPlayer.Is(p)
+}
+
+func (enchantedPlayer) check() error { return nil }
+
+func (e enchantedPlayer) recipient(v View, r Recipient) (Recipient, bool) {
+	return playerRecipient(e, v, r)
+}
+
 // playerRecipient is what the players say of the recipient: nothing of an object.
 func playerRecipient(s Players, v View, r Recipient) (Recipient, bool) {
 	if p, ok := r.Player(); ok {

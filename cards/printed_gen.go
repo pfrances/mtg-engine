@@ -52,6 +52,7 @@ func generatedNames() []string {
 		"Archangel of Tithes",
 		"Archfiend of Despair",
 		"Archmage's Charm",
+		"Archnemesis",
 		"Archon of Cruelty",
 		"Ardenvale Tactician",
 		"Ares, God of War",
@@ -1525,6 +1526,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less."}, true
+	case "Archnemesis":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Archnemesis",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant opponent\nWhenever you attack enchanted player, that player loses 2 life. You draw a card and gain 2 life.\nWhenever a player attacks you, you may attach this Aura to that player."}, true
 	case "Archon of Cruelty":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Archon of Cruelty",
@@ -10514,6 +10522,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Archmage's Charm"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Archnemesis":
+		return printed{
+			Name: "Archnemesis", Layout: "normal",
+			Faces:         []string{"Archnemesis"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Enchant"},
 		}, true
 	case "Archon of Cruelty":
 		return printed{
