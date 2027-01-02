@@ -188,3 +188,33 @@ func TestRule109_2_BecomingTheTargetOfAnAbilityIsSaidApart(t *testing.T) {
 		})
 	}
 }
+
+// TestRule701_9c_ADiscardIntoAHiddenZoneShowsNoCharacteristics checks 701.9c: "discards a creature card" doesn't see the creature card that went to a library,
+// which "discards a card" still counts.
+func TestRule701_9c_ADiscardIntoAHiddenZoneShowsNoCharacteristics(t *testing.T) {
+	t.Parallel()
+
+	view := board{objects: map[model.ObjectID]model.Object{2: {Types: model.NewTypeSet(model.CardTypeCreature)}}}
+	aCard := model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{})), model.Do(nothing))
+	aCreature := model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.Do(nothing))
+	for _, tt := range []struct {
+		name             string
+		to               model.Zone
+		aCard, aCreature int
+	}{
+		{name: "into_a_graveyard", to: model.ZoneGraveyard, aCard: 1, aCreature: 1},
+		{name: "into_a_library", to: model.ZoneLibrary, aCard: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			events := model.Batch{Events: []model.Event{model.Discarded{Player: 0, Object: 2, To: tt.to}}}
+			if got := len(aCard.Triggers(view, events)); got != tt.aCard {
+				t.Errorf("discards a card triggered %d times, want %d", got, tt.aCard)
+			}
+			if got := len(aCreature.Triggers(view, events)); got != tt.aCreature {
+				t.Errorf("discards a creature card triggered %d times, want %d", got, tt.aCreature)
+			}
+		})
+	}
+}
