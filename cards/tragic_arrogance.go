@@ -23,7 +23,7 @@ func chooseOneOfEachTypePerPlayer(ctx model.Ctx, types ...model.CardType) []mode
 	var chosen []model.ObjectID
 	for _, p := range ctx.Players() {
 		for _, cardType := range types {
-			ofType := where(controlledBy(p, model.ObjectFilter{}), func(_ model.View, o model.Object) bool { return o.Types.Has(cardType) })
+			ofType := controlledBy(p, model.ObjectFilter{Types: model.NewTypeSet(cardType)})
 			if id, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionSacrifice}, ctx.Permanents(ofType)); ok {
 				chosen = append(chosen, id)
 			}

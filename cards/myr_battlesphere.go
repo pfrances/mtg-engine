@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func myrBattlesphere() *model.OracleCard {
-	untappedMyr := where(youControl(model.ObjectFilter{Subtypes: model.ListOf("Myr")}), func(_ model.View, o model.Object) bool { return !o.Tapped })
+	untappedMyr := youControl(model.ObjectFilter{Subtypes: model.ListOf("Myr"), Untapped: true})
 	return model.Permanent(face("Myr Battlesphere", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {

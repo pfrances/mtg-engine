@@ -687,11 +687,7 @@ func walkingBallista() *model.OracleCard {
 
 func voidWinnower() *model.OracleCard {
 	opponents := func(v model.View, c model.Casting) bool { return model.AnOpponent().Matches(v, c.Player) }
-	even := model.ObjectFilter{
-		Controller: model.AnOpponent(),
-		Types:      model.NewTypeSet(model.CardTypeCreature),
-		Where:      func(_ model.View, o model.Object) bool { return o.ManaValue()%2 == 0 },
-	}
+	even := model.ObjectFilter{Controller: model.AnOpponent(), Types: model.NewTypeSet(model.CardTypeCreature), ManaValue: model.Even()}
 	return model.Permanent(model.CopiableValues{
 		Name:      "Void Winnower",
 		ManaCost:  model.ManaCost{Generic: 9},
@@ -2587,7 +2583,10 @@ func serrasEmissary() *model.OracleCard {
 }
 
 func shiko() *model.OracleCard {
-	target := model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand), Where: func(v model.View, o model.Object) bool { return o.Owner == v.You() && o.ManaValue() <= 3 }}
+	target := model.ObjectFilter{
+		ExcludedTypes: model.NewTypeSet(model.CardTypeLand), ManaValue: model.AtMost(3),
+		Where: func(v model.View, o model.Object) bool { return o.Owner == v.You() },
+	}
 	return model.Permanent(model.CopiableValues{
 		Name:       "Shiko, Paragon of the Way",
 		ManaCost:   model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorRed: 1}},

@@ -918,20 +918,30 @@ func offering(f model.ObjectFilter) *model.OracleCard {
 	}), "what it does as it resolves, which no test uses")
 }
 
-// TestRule601_2h_AnUntappedCreatureToSacrificeIsNotTheOneTappedForItsMana checks 601.2g-h: "sacrifice an untapped creature" with two Birds of Paradise is payable,
-// one adding the {G} and the other sacrificed: what the cost asks reads whether a permanent is tapped, with no static ability in play.
+// TestRule601_2h_AnUntappedCreatureToSacrificeIsNotTheOneTappedForItsMana checks 601.2g-h, 110.5: "sacrifice an untapped creature" with two Birds of Paradise is payable,
+// one adding the {G} and the other sacrificed: what the cost asks reads whether a permanent is tapped, as a field of its filter or a condition of its own,
+// with no static ability in play.
 func TestRule601_2h_AnUntappedCreatureToSacrificeIsNotTheOneTappedForItsMana(t *testing.T) {
 	t.Parallel()
 
-	untapped := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return !o.Tapped }}
-	g, ids := newNamedCostGame(t, []*model.OracleCard{offering(untapped)}, "Birds of Paradise", "Birds of Paradise")
-	card := engine.PutInHand(g, 0, "Offering")[0]
+	creatures := model.NewTypeSet(model.CardTypeCreature)
+	for name, untapped := range map[string]model.ObjectFilter{
+		"field":     {Types: creatures, Untapped: true},
+		"condition": {Types: creatures, Where: func(_ model.View, o model.Object) bool { return !o.Tapped }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	if !mustPayable(t, g, card) {
-		t.Error("Actions(0) lists casting Offering Payable false, want true")
-	}
-	if err := g.CastSpell(0, card, naming(ids[0])); err != nil {
-		t.Errorf("CastSpell(0, Offering) sacrificing the first Birds of Paradise returned unexpected error: %v", err)
+			g, ids := newNamedCostGame(t, []*model.OracleCard{offering(untapped)}, "Birds of Paradise", "Birds of Paradise")
+			card := engine.PutInHand(g, 0, "Offering")[0]
+
+			if !mustPayable(t, g, card) {
+				t.Error("Actions(0) lists casting Offering Payable false, want true")
+			}
+			if err := g.CastSpell(0, card, naming(ids[0])); err != nil {
+				t.Errorf("CastSpell(0, Offering) sacrificing the first Birds of Paradise returned unexpected error: %v", err)
+			}
+		})
 	}
 }
 

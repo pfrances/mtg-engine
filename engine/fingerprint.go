@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/hex"
+	"fmt"
 	"strconv"
 
 	"mtg-engine/engine/choices"
@@ -415,6 +416,27 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.flag(f.Attacking)
 	w.flag(f.Goaded)
 	w.num(int(f.Controller))
+	// The fields below are written only when set, each under its name: a state whose filters set none of them doesn't change with the fields a filter has.
+	w.named("tapped", f.Tapped)
+	w.named("untapped", f.Untapped)
+	w.named("attached to a permanent", f.AttachedToPermanent)
+	if f.Counter != 0 {
+		w.text("counter")
+		w.num(int(f.Counter))
+	}
+	w.named("any counter", f.AnyCounter)
+	w.named("no counters", f.NoCounters)
+	if f.ManaValue != (model.Numbers{}) {
+		w.text("mana value")
+		w.b = fmt.Appendf(w.b, "%#v ", f.ManaValue) // every part of it, which only model names
+	}
+}
+
+// named writes the name of a field that is set.
+func (w *writer) named(name string, set bool) {
+	if set {
+		w.text(name)
+	}
 }
 
 // parts writes the modifications of an effect.

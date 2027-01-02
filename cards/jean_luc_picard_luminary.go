@@ -3,9 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func jeanLucPicardLuminary() *model.OracleCard {
-	historicOfThree := where(another(youControl(model.ObjectFilter{})), func(_ model.View, o model.Object) bool {
-		return historic(o) && o.ManaValue() >= 3
-	})
+	historicOfThree := withManaValue(where(another(youControl(model.ObjectFilter{})), func(_ model.View, o model.Object) bool { return historic(o) }), model.AtLeast(3))
 	spacecraft := model.ObjectFilter{Subtypes: model.ListOf("Spacecraft")}
 	return creatureCard(face("Jean-Luc Picard, Luminary", model.CopiableValues{
 		Abilities: []model.Ability{

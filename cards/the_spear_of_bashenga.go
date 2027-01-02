@@ -14,8 +14,7 @@ func theSpearOfBashenga() *model.OracleCard {
 			}},
 			model.WheneverThat(model.Attacks(model.A(equipped), model.TheMonarch()), func(attacks model.List[model.AttackerDeclared]) model.Effect {
 				a, _ := attacks.First()
-				tapped := where(nonland(), func(_ model.View, o model.Object) bool { return o.Tapped })
-				return model.On(model.TargetPermanent(controlledBy(a.Defending, tapped)), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })
+				return model.On(model.TargetPermanent(controlledBy(a.Defending, tapped(nonland()))), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })
 			}).Paragraph(3),
 			model.Equip(model.Cost{Mana: cost(2)}),
 		},

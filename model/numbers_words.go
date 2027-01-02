@@ -1,9 +1,9 @@
 package model
 
-// Numbers is a set of natural numbers, as a rule about casting names mana values: "mana value 4 or greater", "even mana values" (202.3).
+// Numbers is a set of natural numbers, as a rule about casting and an [ObjectFilter] name mana values: "mana value 4 or greater", "even mana values" (202.3).
 // It is data rather than a function so that the engine can tell which values of X give a spell a mana value in it (601.3a):
 // each set is a threshold or a parity, so a few values of X tell it for every one.
-// The zero Numbers holds no number: any mana value is AtLeast(0).
+// The zero Numbers holds no number, and any mana value is AtLeast(0); but a filter whose [ObjectFilter.ManaValue] is the zero Numbers asks nothing of mana values.
 type Numbers struct {
 	kind numbersKind
 	n    int

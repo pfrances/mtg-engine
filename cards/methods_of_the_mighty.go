@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func methodsOfTheMighty() *model.OracleCard {
-	tappedCreature := where(creature(), func(_ model.View, o model.Object) bool { return o.Tapped })
+	tappedCreature := tapped(creature())
 	return model.Instant(face("Methods of the Mighty", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Choose(1, 3,

@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func wkabiShieldOfTheNation() *model.OracleCard {
-	bigArtifact := youControlA(withManaValueAtLeast(artifact(), 4))
+	bigArtifact := youControlA(withManaValue(artifact(), model.AtLeast(4)))
 	attack := model.Attacks(model.OneOrMore(youOwn(commander())).ControlledBy(model.You())).If(func(v model.View, _ model.List[model.AttackerDeclared]) bool {
 		return bigArtifact(v)
 	})

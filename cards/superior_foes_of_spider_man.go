@@ -7,7 +7,7 @@ import (
 )
 
 func superiorFoesOfSpiderMan() *model.OracleCard {
-	atLeastFour := where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.ManaValue() >= 4 })
+	atLeastFour := model.ObjectFilter{ManaValue: model.AtLeast(4)}
 	return model.Permanent(face("Superior Foes of Spider-Man", model.CopiableValues{
 		Keywords: keywords(model.KeywordTrample),
 		Abilities: []model.Ability{

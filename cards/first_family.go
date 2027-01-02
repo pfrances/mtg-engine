@@ -8,7 +8,7 @@ func firstFamily() *model.OracleCard {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				x := 0
 				for _, color := range []model.Color{model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
-					permanents := youControl(where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.Colors.Has(color) }))
+					permanents := youControl(model.ObjectFilter{Colors: model.NewColors(color)})
 					if len(ctx.Permanents(permanents)) > 0 || ctx.SpellsCast(model.ObjectFilter{Controller: model.You(), Colors: model.NewColors(color)}) > 0 {
 						x++
 					}

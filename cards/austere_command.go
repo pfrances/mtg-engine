@@ -3,8 +3,8 @@ package cards
 import "mtg-engine/model"
 
 func austereCommand() *model.OracleCard {
-	atMostThree := where(creature(), func(_ model.View, o model.Object) bool { return o.ManaValue() <= 3 })
-	atLeastFour := where(creature(), func(_ model.View, o model.Object) bool { return o.ManaValue() >= 4 })
+	atMostThree := withManaValue(creature(), model.AtMost(3))
+	atLeastFour := withManaValue(creature(), model.AtLeast(4))
 	mode := func(text string, f model.ObjectFilter) model.Mode { return model.NewMode(text, destroyAll(f)) }
 	return model.Sorcery(face("Austere Command", model.CopiableValues{
 		Abilities: []model.Ability{

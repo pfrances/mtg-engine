@@ -3,7 +3,8 @@ package cards
 import "mtg-engine/model"
 
 func mccoyNotABricklayer() *model.OracleCard {
-	countered := where(creatureYouControl(), func(_ model.View, o model.Object) bool { return !o.Counters.IsZero() })
+	countered := creatureYouControl()
+	countered.AnyCounter = true
 	return creatureCard(face("McCoy, Not a Bricklayer", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.A(thisOr(youControl(model.ObjectFilter{Subtypes: model.ListOf("Doctor")})))), model.Do(func(ctx model.Ctx) {

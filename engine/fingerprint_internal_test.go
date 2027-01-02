@@ -390,6 +390,20 @@ func TestFingerprintTellsAModificationThatReadsFromAFixedOne(t *testing.T) {
 	}
 }
 
+// TestFingerprintTellsAFiltersManaValuesApart checks that two filters saying other mana values with the same number are told apart (#140).
+func TestFingerprintTellsAFiltersManaValuesApart(t *testing.T) {
+	t.Parallel()
+
+	written := func(values model.Numbers) string {
+		w := writer{}
+		w.filter(&model.ObjectFilter{ManaValue: values})
+		return string(w.b)
+	}
+	if atMost := written(model.AtMost(3)); written(model.AtLeast(3)) == atMost {
+		t.Errorf("filter with mana value 3 or greater written = %q, want it unlike the one with 3 or less", atMost)
+	}
+}
+
 // mustFingerprintedGame returns a two-player game of its own catalog, which the test may change, in which player 0 controls a Grizzly Bears and a Hill Giant token
 // that got +1/+1 until end of turn, and player 1's Grizzly Bears died. Its caches and fast paths are checked at each read, and what the checks tell fails the test.
 func mustFingerprintedGame(t *testing.T) *Game {

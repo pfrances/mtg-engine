@@ -151,3 +151,104 @@ func TestRule701_15b_AFilterOfGoadedCreaturesIsNotTheZeroValue(t *testing.T) {
 		t.Errorf("IsZero() of a filter of goaded objects = true, want false")
 	}
 }
+
+// TestRule110_5d_OnlyAPermanentIsTappedOrUntapped checks 110.5, 110.5d, 614.12: "tapped" and "untapped" each keep a permanent with that status, and no card or spell elsewhere,
+// which has none. A permanent about to enter is read as it would be on the battlefield, though it is still a card.
+func TestRule110_5d_OnlyAPermanentIsTappedOrUntapped(t *testing.T) {
+	t.Parallel()
+
+	tapped := model.Object{ID: 1, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield, Tapped: true}
+	untapped := model.Object{ID: 2, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield}
+	card := model.Object{ID: 3, Kind: model.ObjectKindCard, Zone: model.ZoneGraveyard}
+	spell := model.Object{ID: 4, Kind: model.ObjectKindSpell, Zone: model.ZoneStack}
+	entering := model.Object{ID: 5, Kind: model.ObjectKindCard, Zone: model.ZoneBattlefield}
+	tests := []struct {
+		name                                    string
+		filter                                  model.ObjectFilter
+		tapped, untapped, card, spell, entering bool
+	}{
+		{name: "tapped", filter: model.ObjectFilter{Tapped: true}, tapped: true},
+		{name: "untapped", filter: model.ObjectFilter{Untapped: true}, untapped: true, entering: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for o, want := range map[*model.Object]bool{&tapped: tc.tapped, &untapped: tc.untapped, &card: tc.card, &spell: tc.spell, &entering: tc.entering} {
+				if got := tc.filter.Matches(watching{}, *o); got != want {
+					t.Errorf("Matches(object %d) = %t, want %t", o.ID, got, want)
+				}
+			}
+			if tc.filter.IsZero() {
+				t.Error("IsZero() = true, want false")
+			}
+		})
+	}
+}
+
+// TestRule303_4b_AFilterForAttachedToAPermanentKeepsWhatIsAttached checks 301.5a, 303.4b: "attached to a permanent" keeps a permanent attached to one, and no other.
+func TestRule303_4b_AFilterForAttachedToAPermanentKeepsWhatIsAttached(t *testing.T) {
+	t.Parallel()
+
+	attached := model.ObjectFilter{AttachedToPermanent: true}
+	aura := model.Object{ID: 1, Kind: model.ObjectKindPermanent, AttachedTo: 2}
+
+	if !attached.Matches(watching{}, aura) {
+		t.Error("Matches(an Aura attached to a permanent) = false, want true")
+	}
+	if attached.Matches(watching{}, model.Object{ID: 3, Kind: model.ObjectKindPermanent}) {
+		t.Error("Matches(a permanent attached to nothing) = true, want false")
+	}
+	if attached.IsZero() {
+		t.Error("IsZero() = true, want false")
+	}
+}
+
+// TestRule122_1_AFilterSaysWhichCountersAnObjectHas checks 122.1: "with a slime counter on it", "with a counter on it" and "with no counters on it".
+func TestRule122_1_AFilterSaysWhichCountersAnObjectHas(t *testing.T) {
+	t.Parallel()
+
+	slimed := model.Object{ID: 1, Kind: model.ObjectKindPermanent, Counters: model.CountersOf(model.CounterKindSlime, 1)}
+	grown := model.Object{ID: 2, Kind: model.ObjectKindPermanent, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 2)}
+	bare := model.Object{ID: 3, Kind: model.ObjectKindPermanent}
+	tests := []struct {
+		name                 string
+		filter               model.ObjectFilter
+		slimed, grown, plain bool
+	}{
+		{name: "a_slime_counter", filter: model.ObjectFilter{Counter: model.CounterKindSlime}, slimed: true},
+		{name: "a_counter", filter: model.ObjectFilter{AnyCounter: true}, slimed: true, grown: true},
+		{name: "no_counters", filter: model.ObjectFilter{NoCounters: true}, plain: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for o, want := range map[*model.Object]bool{&slimed: tc.slimed, &grown: tc.grown, &bare: tc.plain} {
+				if got := tc.filter.Matches(watching{}, *o); got != want {
+					t.Errorf("Matches(object %d) = %t, want %t", o.ID, got, want)
+				}
+			}
+			if tc.filter.IsZero() {
+				t.Error("IsZero() = true, want false")
+			}
+		})
+	}
+}
+
+// TestRule202_3_AFilterSaysWhichManaValuesAnObjectHas checks 202.3, 202.3a: "with mana value 3 or less" keeps an object of mana value 3 and one with no mana cost, whose
+// mana value is 0, and not one of mana value 4.
+func TestRule202_3_AFilterSaysWhichManaValuesAnObjectHas(t *testing.T) {
+	t.Parallel()
+
+	atMostThree := model.ObjectFilter{ManaValue: model.AtMost(3)}
+	for generic, want := range map[int]bool{0: true, 3: true, 4: false} {
+		o := model.Object{ID: 1, Kind: model.ObjectKindPermanent, ManaCost: model.ManaCost{Generic: generic}}
+		if got := atMostThree.Matches(watching{}, o); got != want {
+			t.Errorf("Matches(mana value %d) = %t, want %t", generic, got, want)
+		}
+	}
+	if atMostThree.IsZero() {
+		t.Error("IsZero() = true, want false")
+	}
+}

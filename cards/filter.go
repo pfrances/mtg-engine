@@ -73,9 +73,10 @@ func withPowerAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
 	return where(f, func(_ model.View, o model.Object) bool { return o.Power >= n })
 }
 
-// withManaValueAtLeast is "[what matches] with mana value n or greater".
-func withManaValueAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.ManaValue() >= n })
+// withManaValue is "[what matches] with mana value [in values]": "3 or less", "4 or greater".
+func withManaValue(f model.ObjectFilter, values model.Numbers) model.ObjectFilter {
+	f.ManaValue = values
+	return f
 }
 
 // artifactCreature is "artifact creature": a creature that is an artifact too.
@@ -180,11 +181,6 @@ func nonland() model.ObjectFilter {
 func controlledBy(p model.PlayerID, f model.ObjectFilter) model.ObjectFilter {
 	f.Controller = model.ThatPlayer(p)
 	return f
-}
-
-// withNoCounters is what the filter says, "with no counters on it".
-func withNoCounters(f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.Counters.IsZero() })
 }
 
 // where is what the filter says, and the condition.
@@ -297,7 +293,8 @@ func isKlingonOrWarrior(o model.Object) bool {
 
 // tapped is "tapped" and what the filter says (110.5).
 func tapped(f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.Tapped })
+	f.Tapped = true
+	return f
 }
 
 // withTheGreatestPowerAmongTheirs is what the filter says, "with the greatest power among [those] they control".
