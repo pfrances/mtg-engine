@@ -14,6 +14,8 @@ type board struct {
 	objects map[model.ObjectID]model.Object
 	players []model.PlayerID
 	life    map[model.PlayerID]int
+
+	permanents []model.ObjectID // those on the battlefield that [model.View.Permanents] lists
 }
 
 func (b board) Object(id model.ObjectID) model.Object {
@@ -46,4 +48,14 @@ func (c casting) SpellsCast(f model.ObjectFilter) int {
 		}
 	}
 	return n
+}
+
+func (b board) Permanents(f model.ObjectFilter) []model.ObjectID {
+	var ids []model.ObjectID
+	for _, id := range b.permanents {
+		if f.Matches(b, b.Object(id)) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
