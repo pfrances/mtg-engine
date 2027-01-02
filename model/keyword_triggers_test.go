@@ -152,3 +152,18 @@ func TestRule702_23a_RampageCountsTheBlockersBeyondTheFirst(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_130a_AfflictHasTheDefendingPlayerLoseTheLife checks 702.130a: the player who loses life is the defending one of the creature as it became blocked.
+func TestRule702_130a_AfflictHasTheDefendingPlayerLoseTheLife(t *testing.T) {
+	t.Parallel()
+
+	view := board{}
+	block := model.BlockerDeclared{Blocker: 2, Attacker: 1, Attacked: model.RecipientObject(5), Defending: 3}
+	ctx := &pumpingCtx{}
+	for _, triggering := range model.Afflict(2).Triggers(view, model.Batch{Events: []model.Event{block}}) {
+		triggering.Effect().Resolve(ctx, []int{0}, nil, nil)
+	}
+	if want := []string{"players [3] lose 2"}; !slices.Equal(ctx.actions, want) {
+		t.Errorf("actions = %q, want %q", ctx.actions, want)
+	}
+}
