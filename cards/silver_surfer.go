@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 // Silver Surfer, Galactus's Herald, a colorless commander for the deck construction tests: its color identity is empty (903.4).
 func silverSurferGalactussHerald() *model.OracleCard {
-	return creatureCard(face("Silver Surfer, Galactus's Herald", model.CopiableValues{
+	return creatureCard(face(galactussHerald, model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {

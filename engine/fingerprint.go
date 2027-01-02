@@ -901,6 +901,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.flag(m.OnlyPlayer)
 	case model.AttacksIfAble:
 		w.text("attacksIfAble")
+	case model.AttacksOpponentWithMostLifeIfAble:
+		w.text("attacksOpponentWithMostLifeIfAble")
 	case model.Goaded:
 		w.text("goaded")
 	case model.AttacksPlayerIfAble:

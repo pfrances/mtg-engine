@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // Continuous is a continuous effect (611): what a static ability of a permanent generates while it is on the battlefield and has it (611.3), or one of an emblem (114.4), or a resolving spell or ability
 // creates through [Ctx.Create] (611.2). It modifies the characteristics and control of the objects of its Objects scope with Mods, and the rules of the game with Rules (613.11).
 // It has a part in each layer some of its Mods are in (613.1, 613.4, 613.6), applied there in the order of the list: Opalescence's [AddTypes] in layer 4 and its
@@ -180,8 +182,8 @@ func (CantBlockUnlessPaid) isRulesMod() {} // 509.1d, 613.11
 // each counted alone. A creature declared as no attacker obeys none.
 type AttackRequirement interface {
 	RulesMod
-	// ObeyedBy reports whether attacking the player or the planeswalker obeys the requirement.
-	ObeyedBy(attacked Recipient) bool
+	// ObeyedBy reports whether attacking the player or the planeswalker obeys the requirement, v being the view of the rule's source.
+	ObeyedBy(v View, attacked Recipient) bool
 }
 
 // AttacksIfAble is "[the creatures of the Scope] attack each combat if able" (508.1d): attacking any player or planeswalker obeys it.
@@ -190,7 +192,7 @@ type AttacksIfAble struct{}
 func (AttacksIfAble) isRulesMod() {} // 508.1d, 613.11
 
 // ObeyedBy implements [AttackRequirement].
-func (AttacksIfAble) ObeyedBy(Recipient) bool { return true }
+func (AttacksIfAble) ObeyedBy(View, Recipient) bool { return true }
 
 // Goaded is "[the creatures of the Scope] are goaded" (701.15b), by the player the effect's "you" is, the controller of the permanent, spell or ability that says so:
 // a goaded creature attacks each combat if able, and a player other than that one if able. Each player who goaded it adds that pair of requirements to attack (701.15c)
@@ -206,7 +208,21 @@ type AttacksPlayerIfAble struct{ Player PlayerID }
 func (AttacksPlayerIfAble) isRulesMod() {} // 508.1d, 613.11
 
 // ObeyedBy implements [AttackRequirement].
-func (r AttacksPlayerIfAble) ObeyedBy(attacked Recipient) bool { return attacked.Is(r.Player) }
+func (r AttacksPlayerIfAble) ObeyedBy(_ View, attacked Recipient) bool { return attacked.Is(r.Player) }
+
+// AttacksOpponentWithMostLifeIfAble is "[the creatures of the Scope] attack an opponent with the most life among your opponents each combat if able" (508.1d):
+// attacking any of those tied for the most obeys it, and attacking one of their planeswalkers doesn't, as a planeswalker isn't a player. The opponents' life totals
+// are read as attackers are declared.
+type AttacksOpponentWithMostLifeIfAble struct{}
+
+func (AttacksOpponentWithMostLifeIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (AttacksOpponentWithMostLifeIfAble) ObeyedBy(v View, attacked Recipient) bool {
+	p, ok := attacked.Player()
+	opponents := v.Opponents()
+	return ok && slices.Contains(opponents, p) && !slices.ContainsFunc(opponents, func(q PlayerID) bool { return v.Life(q) > v.Life(p) })
+}
 
 // CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
 type CantBlock struct{ Attackers ObjectFilter }

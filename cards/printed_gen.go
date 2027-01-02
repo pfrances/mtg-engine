@@ -396,6 +396,7 @@ func generatedNames() []string {
 		"Gaddock Teeg",
 		"Gagh Slinger",
 		"Galactic Wayfarer",
+		"Galactus, Devourer of Worlds",
 		"Galerider Sliver",
 		"Galvanic Iteration",
 		"Galvanizing Tenor",
@@ -4083,6 +4084,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "When this creature enters, create a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")"}, true
+	case "Galactus, Devourer of Worlds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Galactus, Devourer of Worlds",
+			ManaCost:   model.ManaCost{Generic: 10},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elder", "Alien"),
+			Power:      12,
+			Toughness:  12,
+		}, Oracle: "Flying, trample, indestructible\nWhen Galactus enters, exile target permanent.\nInsatiable Hunger — Galactus attacks an opponent with the most life among your opponents each combat if able unless you control a creature named Silver Surfer, Galactus's Herald."}, true
 	case "Galerider Sliver":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Galerider Sliver",
@@ -12921,6 +12932,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Galactic Wayfarer"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Galactus, Devourer of Worlds":
+		return printed{
+			Name: "Galactus, Devourer of Worlds", Layout: "normal",
+			Faces:     []string{"Galactus, Devourer of Worlds"},
+			ManaValue: 10,
+			Keywords:  []string{"Flying", "Indestructible", "Insatiable Hunger", "Trample"},
 		}, true
 	case "Galerider Sliver":
 		return printed{

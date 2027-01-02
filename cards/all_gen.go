@@ -396,6 +396,7 @@ func All() []*model.OracleCard {
 		gaddockTeeg(),
 		gaghSlinger(),
 		galacticWayfarer(),
+		galactusDevourerOfWorlds(),
 		galeriderSliver(),
 		galvanicIteration(),
 		galvanizingTenor(),

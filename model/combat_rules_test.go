@@ -51,7 +51,7 @@ func TestRule508_1d_AttacksThatPlayerIfAbleIsObeyedByAttackingThem(t *testing.T)
 		{attacked: model.RecipientPlayer(2)},
 		{attacked: model.RecipientObject(5)},
 	} {
-		if got := requirement.ObeyedBy(tt.attacked); got != tt.want {
+		if got := requirement.ObeyedBy(board{}, tt.attacked); got != tt.want {
 			t.Errorf("ObeyedBy(%v) = %t, want %t", tt.attacked, got, tt.want)
 		}
 	}
